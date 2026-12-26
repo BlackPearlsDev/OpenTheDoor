@@ -19,7 +19,7 @@ public final class Workbench {
     private Workbench() {}
 
     public static final String VERSION = Objects.requireNonNullElse(
-            Workbench.class.getPackage().getImplementationVersion(), "3.0.0-dev.1");
+            Workbench.class.getPackage().getImplementationVersion(), "3.0.0-dev.2");
 
     public static ScanResult analyze(Path source) throws IOException {
         return new ApkScanner(source.toString()).scan();

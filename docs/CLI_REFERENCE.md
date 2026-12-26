@@ -1,4 +1,4 @@
-# Command-line reference · 3.0.0-dev.1
+# Command-line reference · 3.0.0-dev.2
 
 In the extracted Windows application directory use `OpenTheDoor-cli.exe`. The source-build equivalent is `java -jar target/OpenTheDoor.jar` with target/lib beside the JAR.
 
@@ -57,5 +57,7 @@ targetHost=127.0.0.1
 targetPort=9090
 savePackets=false
 ```
+
+JavaFX owns the persistent project workspace. CLI and Swing retain the original independent console and optional recording directory. A console line confirms output to the stream only. When the writer is saturated, check warnings and the final incomplete or rejected count. No automatic pruning is performed.
 
 Limits for archive work are set programmatically through ScanLimits. There is no CLI switch for them yet. The [protocol matrix](PROTOCOL_ENGINE.md) lists the evidence available in each mode.

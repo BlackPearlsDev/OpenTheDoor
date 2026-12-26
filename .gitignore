@@ -27,6 +27,13 @@
 /clients/
 /projects/
 /exports/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.otd-backup
+.openthedoor.lock
+/workspace/
+/backups/
 /.openthedoor/
 /mocks/*
 !/mocks/default.json

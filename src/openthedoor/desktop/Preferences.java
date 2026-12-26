@@ -28,9 +28,36 @@ final class Preferences {
     boolean light() { return "light".equals(values.getProperty("theme")); }
     boolean readable() { return readable; }
 
+    Path workspace() {
+        var fallback = file.toAbsolutePath().resolveSibling("workspace");
+        try {
+            return Path.of(values.getProperty("workspace", fallback.toString())).toAbsolutePath().normalize();
+        } catch (java.nio.file.InvalidPathException e) {
+            readable = false;
+            return fallback;
+        }
+    }
+
+    String lastProject(Path folder) { return values.getProperty(key(folder), ""); }
+
+    private String key(Path folder) {
+        byte[] path = folder.toAbsolutePath().normalize().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return "active." + java.util.UUID.nameUUIDFromBytes(path);
+    }
+
+    boolean remember(Path folder, String id) {
+        values.setProperty("workspace", folder.toString());
+        values.setProperty(key(folder), id);
+        return save();
+    }
+
     boolean change(boolean french, boolean light) {
         values.setProperty("language", french ? "fr" : "en");
         values.setProperty("theme", light ? "light" : "dark");
+        return save();
+    }
+
+    private boolean save() {
         if (!readable) return false;
         try {
             PropertyFiles.save(file, values);

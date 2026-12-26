@@ -4,7 +4,8 @@ Instantané de la machine de développement, sans identifiants matériels, adres
 
 | Élément | Observation |
 | --- | --- |
-| Dépôt | OpenTheDoor, branche main, HEAD initial 119923b, suivi local origin/main, dépôt de travail initialement propre. URL origin conforme au [dépôt annoncé](https://github.com/BlackPearlsDev/OpenTheDoor). Aucune synchronisation distante. |
+| Dépôt | OpenTheDoor, branche main, HEAD initial de la phase 00.2 a5421a3, suivi local origin/main, dépôt de travail initialement propre. URL origin conforme au [dépôt annoncé](https://github.com/BlackPearlsDev/OpenTheDoor). Aucune synchronisation distante. |
+| Banc de test | Ryzen 5 3600, 6 cœurs, 12 processeurs logiques, 17 086 861 312 octets de mémoire physique, volume E sur disque SATA ST1000DM010-2EP102. |
 | Système | Windows 10 x64, build 19045, session sans élévation. Écriture vérifiée dans le dépôt. |
 | Outillage | Git 2.46.2.windows.1, Codex CLI 0.177.1. Configuration utilisateur présente, aucune modification globale. Profils de projet sous .codex. |
 | Java | Temurin 21.0.12.1 actif au départ, javac, jar, jlink et jpackage disponibles. Installations Java 8, 11 et 17 également repérées. La distribution a été produite avec Temurin x64 21.0.13.1+2 dans out/tools. |

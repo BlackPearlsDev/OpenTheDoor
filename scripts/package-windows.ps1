@@ -44,21 +44,23 @@ try {
     $javafx = $pom.project.properties.'javafx.version'
     $archive = "OpenTheDoor-$version-windows-x64.zip"
 
-    if ($TestDesktop) { & .\build.bat '-Dotd.ui=true' }
-    else { & .\build.bat }
+    # Do not clean the development launcher or its locked libraries while it is running.
+    $build = 'target/windows-release'
+    if ($TestDesktop) { & .\build.bat "-Dotd.buildDirectory=$build" '-Dotd.ui=true' }
+    else { & .\build.bat "-Dotd.buildDirectory=$build" }
     if ($LASTEXITCODE -ne 0) { throw 'Build or tests failed.' }
 
     # Keep local settings, mocks, sessions and arbitrary files out of the image.
-    $stage = New-Item -ItemType Directory -Path 'target/windows'
+    $stage = New-Item -ItemType Directory -Path "$build/windows"
     $inputDir = New-Item -ItemType Directory -Path "$stage/input"
-    Copy-Item -LiteralPath 'target/OpenTheDoor.jar' -Destination $inputDir
+    Copy-Item -LiteralPath "$build/OpenTheDoor.jar" -Destination $inputDir
     New-Item -ItemType Directory -Path "$inputDir/lib" | Out-Null
-    Copy-Item -Path 'target/lib/*.jar' -Destination "$inputDir/lib"
+    Copy-Item -Path "$build/lib/*.jar" -Destination "$inputDir/lib"
     Write-LauncherIcon "$root/resources/openthedoor/ui/app-icon.png" "$stage/OpenTheDoor.ico"
     Set-Content -LiteralPath "$stage/cli.properties" -Value 'win-console=true' -Encoding Ascii
 
     # jpackage calls jlink. JavaFX stays on the module path with its native libraries.
-    $modules = 'java.desktop,java.logging,java.management,java.naming,java.net.http,java.prefs,java.sql,java.xml,jdk.crypto.ec,jdk.localedata,jdk.unsupported,jdk.unsupported.desktop,jdk.zipfs'
+    $modules = 'java.desktop,java.logging,java.management,java.naming,java.net.http,java.prefs,java.sql,java.sql.rowset,java.xml,jdk.crypto.ec,jdk.localedata,jdk.unsupported,jdk.unsupported.desktop,jdk.zipfs'
     $options = @(
         '--type', 'app-image', '--name', 'OpenTheDoor', '--vendor', 'Black Pearl',
         '--app-version', ($version -split '-')[0], '--description', "OpenTheDoor $version",
@@ -81,7 +83,7 @@ try {
     Copy-Item -LiteralPath 'LICENSE','config.example.properties' -Destination $image
     Copy-Item -LiteralPath 'mocks/default.json' -Destination "$image/mocks"
     Copy-Item -LiteralPath 'docs/USER_GUIDE_EN.md','docs/USER_GUIDE_FR.md' -Destination "$image/docs"
-    Copy-Item -LiteralPath "distribution/licenses/netty-$netty.txt","distribution/licenses/openjfx-$javafx.txt" -Destination "$image/licenses"
+    Copy-Item -LiteralPath "distribution/licenses/netty-$netty.txt","distribution/licenses/openjfx-$javafx.txt","distribution/licenses/storage.txt" -Destination "$image/licenses"
     Copy-Item -LiteralPath "$Jdk/release" -Destination "$image/licenses/jdk-release.txt"
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem

@@ -11,19 +11,22 @@ One Maven application, Java 21. Packages separate responsibilities. Production s
 | Core | Workbench orchestrates offline analysis, report output and explicit listener startup. SampleArchive generates the local demonstration. |
 | Configuration | ServerConfig validates Java properties. PropertyFiles writes through a temporary sibling. Desktop preferences are separate from listener configuration. |
 | Client and archive | ApkScanner reads a digest stream. ArchiveReader meters every nested entry, checks names and end records. ScanLimits bounds work. |
-| Endpoint and report | UrlExtractor removes common secrets. ScanResult stores first sources. EndpointCandidate ranks static evidence. ScanReport renders Markdown. |
+| Endpoint and report | UrlExtractor removes common secrets. ScanResult keeps first-source summaries plus distinct origins per run. EndpointCandidate ranks static evidence. ScanReport renders Markdown. |
 | Network | ListenerHandle owns the bound channel, workers and logger. net.tcp, net.http and net.proxy install specialized pipelines. MockFiles resolves local test files. |
-| Protocol and storage | detect supplies read-level hypotheses. log.SessionLogger serializes optional compatibility files on one bounded writer. util.HexDump formats a bounded preview. |
+| Transport evidence | detect supplies read-level hypotheses. CaptureFlow manages connection IDs, pause and resume. SessionLogger batches and acknowledges events after writing. CompatibilitySession serves legacy outputs and SqliteSession stores project captures. |
+| Workspace | ProjectStore manages the lock, migration, settings and evidence history. Sessions performs bounded list and event queries. ShareArchive writes selected metadata or explicitly requested raw data. See [storage architecture](docs/STORAGE_ARCHITECTURE.md). |
 | Diagnostics | LocalChecks inspects runtime and optional tool files, then binds and releases a loopback port only upon request. |
 | Delivery | Maven wrapper, JUnit, scripts and GitHub Actions build without the legacy JAR. |
 
-No JavaFX dependency is needed by the core services. The scanner never resolves domains. CLI runs blocking work directly. JavaFX runs scans off its application thread. Closing interrupts scanning and schedules listener shutdown after any pending bind. HTTP file work uses separate ordered channel executors. Logger overload increments a visible counter. No database or project state is implied.
+No JavaFX dependency is needed by the core services. The scanner never resolves domains. CLI runs blocking work directly. JavaFX runs scans off its application thread. Closing interrupts scanning and schedules listener shutdown after any pending bind. HTTP file work uses separate ordered channel executors. The desktop has a single workspace executor, a listener worker and one capture writer per run. It waits for the writer before releasing the workspace lock. Reads can use a separate SQLite snapshot. The application stores no credentials for external services.
+
+A transport event is a read, request or response body observation. A lifecycle transition opens or closes a connection separately. The technical log contains activity and errors. Application messages require evidence of framing. TCP pressure starts at 75% of the event or byte budget and clears below or at 50% of both. The network event loop never waits for space. The direct synthetic producer can wait. See [capture evidence](docs/CAPTURE_BENCHMARKS.md).
 
 ## Target boundaries
 
 Introduce interfaces when there are consumers and testable contracts. Keep dependencies pointed from front ends to application services to narrow storage and transport interfaces.
 
-- Project Manager will own paths, versioned JSON, notes and file references. Storage Engine and Session Manager will index bounded binary records using SQLite, independent of protocol decoding.
+- Keep project and session storage independent of future protocol decoding. Add external body segments only if measured benefits justify cross-file recovery.
 - Environment Detector and Diagnostic Engine will return evidence and suggested actions. Capture Engine will import PCAP/PCAPNG and optionally use Npcap after consent. Separate passive observations from active listeners.
 - Protocol Engine will turn directional streams into candidate frames. Packet Inspector and Protocol Lab will consume immutable records with provenance and confidence. Server Builder will run explicit scenarios against synthetic clients.
 - Security and report components will enforce output boundaries and exclusions. A reviewed Plugin API, automation CLI and local AI adapter will expose scoped operations. Neither plugins nor AI are required to run the application.

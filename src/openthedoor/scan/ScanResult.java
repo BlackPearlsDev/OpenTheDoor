@@ -5,15 +5,36 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-/** A static observation keeps its first source even if the same string occurs later. */
+/** Legacy summaries keep the first source. The project journal retains distinct origins. */
 public class ScanResult {
     public record Finding(String value, String source, String kind) {}
+    public record Evidence(String category, String confidence, String reason) {}
+    private final Set<Finding> origins = new LinkedHashSet<>();
+
+    public List<Finding> occurrences() { return List.copyOf(origins); }
+
+    public Evidence evidence(Finding f) {
+        if (!"URL".equals(f.kind())) return new Evidence("UNKNOWN", "LOW", "domain literal");
+        var candidate = EndpointCandidate.from(f.value());
+        String category = switch (candidate.reason()) {
+            case "reference or documentation" -> "REFERENCE";
+            case "possible third-party service or telemetry" -> "THIRD_PARTY";
+            case "possible CDN or resource host" -> "CDN";
+            case "local or private address" -> "LOCAL";
+            case "possible API or service route" -> "API";
+            case "configuration or resource file" -> "CONFIG";
+            case "dynamic HTTP route" -> "DYNAMIC";
+            default -> "UNKNOWN";
+        };
+        return new Evidence(category, candidate.confidence(), candidate.reason());
+    }
 
     private final Map<String, String> urls = new TreeMap<>();
     private final Map<String, String> domains = new TreeMap<>();
@@ -62,7 +83,7 @@ public class ScanResult {
     }
 
     private boolean hasRoom() {
-        if (urls.size() + domains.size() + paths.size() < maxFindings) return true;
+        if (origins.size() + paths.size() < maxFindings) return true;
         limited = true;
         return false;
     }
@@ -75,9 +96,12 @@ public class ScanResult {
     void addUrls(Set<String> values, String source) {
         for (String value : values) {
             String safe = UrlExtractor.safeUrl(value);
-            if (safe == null || urls.containsKey(safe)) continue;
+            if (safe == null) continue;
+            Finding f = new Finding(safe, source, "URL");
+            if (origins.contains(f)) continue;
             if (!hasRoom()) return;
-            urls.put(safe, source);
+            origins.add(f);
+            urls.putIfAbsent(safe, source);
             URI uri = URI.create(safe);
             protocolHints.add(uri.getScheme());
             String host = uri.getHost();
@@ -92,7 +116,11 @@ public class ScanResult {
     }
 
     private void addDomain(String name, String source) {
-        if (!domains.containsKey(name) && hasRoom()) domains.put(name, source);
+        Finding f = new Finding(name, source, "DOMAIN");
+        if (!origins.contains(f) && hasRoom()) {
+            origins.add(f);
+            domains.putIfAbsent(name, source);
+        }
     }
 
     void addDomains(Set<String> values, String source) {

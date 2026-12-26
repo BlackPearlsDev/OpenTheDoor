@@ -10,7 +10,7 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot prepare dependency inventory.' }
     $components = @{}
     function Add-PublicComponent([string]$group, [string]$artifact, [string]$version) {
-        if ($group -notmatch '^(io\.netty|org\.openjfx|org\.junit\.(platform|jupiter)|org\.apiguardian|org\.opentest4j|org\.jspecify|org\.apache\.maven(\.wrapper|\.plugins)?)$') {
+        if ($group -notmatch '^(org\.xerial|com\.google\.(code\.gson|errorprone)|io\.netty|org\.openjfx|org\.junit\.(platform|jupiter)|org\.apiguardian|org\.opentest4j|org\.jspecify|org\.apache\.maven(\.wrapper|\.plugins)?)$') {
             throw "Review the new component group locally before updating the allowlist: $group"
         }
         $coordinate = $group + ':' + $artifact

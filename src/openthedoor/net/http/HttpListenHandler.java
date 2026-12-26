@@ -10,6 +10,7 @@ import io.netty.handler.codec.http.*;
 import openthedoor.config.ServerConfig;
 import openthedoor.log.SessionLogger;
 import openthedoor.log.TrafficDirection;
+import openthedoor.net.CaptureFlow;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -31,7 +32,8 @@ public class HttpListenHandler extends SimpleChannelInboundHandler<FullHttpReque
         int size = request.content().readableBytes();
         // Keep only a synthetic request line and the length. Credentials can occur in any URI or header.
         String header = method + " /[redacted] " + request.protocolVersion().text() + "\r\nContent-Length: " + size;
-        logger.logHttp(TrafficDirection.HTTP_REQUEST, ctx.channel().remoteAddress(), ctx.channel().localAddress(),
+        long connection = CaptureFlow.id(ctx.channel());
+        logger.logHttp(connection, TrafficDirection.HTTP_REQUEST, ctx.channel().remoteAddress(), ctx.channel().localAddress(),
                 dump(header, request.content()), size, "HTTP " + method);
 
         boolean valid = request.decoderResult().isSuccess();
@@ -54,7 +56,7 @@ public class HttpListenHandler extends SimpleChannelInboundHandler<FullHttpReque
         ChannelFuture write = ctx.writeAndFlush(response);
         write.addListener(future -> {
             if (future.isSuccess()) {
-                logger.logHttp(TrafficDirection.HTTP_RESPONSE, ctx.channel().localAddress(), ctx.channel().remoteAddress(),
+                logger.logHttp(connection, TrafficDirection.HTTP_RESPONSE, ctx.channel().localAddress(), ctx.channel().remoteAddress(),
                         responseDump, bodyBytes, "HTTP " + mock.status());
             } else {
                 System.err.println("[HTTP] Response write failed");
@@ -66,7 +68,7 @@ public class HttpListenHandler extends SimpleChannelInboundHandler<FullHttpReque
 
     private byte[] dump(String headers, ByteBuf body) {
         if (!logger.recording()) return null;
-        byte[] prefix = (headers + "\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1);
+        byte[] prefix = logger.managed() ? new byte[0] : (headers + "\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1);
         byte[] data = Arrays.copyOf(prefix, prefix.length + body.readableBytes());
         body.getBytes(body.readerIndex(), data, prefix.length, body.readableBytes());
         return data;

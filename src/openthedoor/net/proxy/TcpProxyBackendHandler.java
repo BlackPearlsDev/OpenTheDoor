@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.*;
 import openthedoor.log.SessionLogger;
 import openthedoor.log.TrafficDirection;
+import openthedoor.net.CaptureFlow;
 
 public class TcpProxyBackendHandler extends ChannelInboundHandlerAdapter {
     private final Channel inboundChannel;
@@ -16,7 +17,7 @@ public class TcpProxyBackendHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelActive(ChannelHandlerContext ctx) {
-        ctx.read();
+        CaptureFlow.readWhenReady(ctx.channel(), logger);
     }
 
     @Override
@@ -24,10 +25,11 @@ public class TcpProxyBackendHandler extends ChannelInboundHandlerAdapter {
         ByteBuf buf = (ByteBuf) msg;
         byte[] bytes = new byte[buf.readableBytes()];
         buf.getBytes(buf.readerIndex(), bytes);
-        logger.logPacket(TrafficDirection.SERVER_TO_CLIENT, ctx.channel().remoteAddress(), inboundChannel.remoteAddress(), bytes);
+        logger.tryLogPacket(CaptureFlow.id(inboundChannel), TrafficDirection.SERVER_TO_CLIENT,
+                ctx.channel().remoteAddress(), inboundChannel.remoteAddress(), bytes);
 
         inboundChannel.writeAndFlush(buf).addListener((ChannelFutureListener) future -> {
-            if (future.isSuccess()) ctx.channel().read();
+            if (future.isSuccess()) CaptureFlow.readWhenReady(ctx.channel(), logger);
             else future.channel().close();
         });
     }

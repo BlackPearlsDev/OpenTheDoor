@@ -1,4 +1,4 @@
-# OpenTheDoor 3.0.0-dev.1 · Windows guide
+# OpenTheDoor 3.0.0-dev.2 · Windows guide
 
 ## First run
 
@@ -10,13 +10,21 @@
 
 ## Analyze an authorized file
 
-Drop one file onto the overview or select **Choose archive**. The scanner treats APK, XAPK, APKS, APKM, AAB, ZIP and JAR as classic ZIP containers. It never runs their contents. Cancel to stop a scan. The latest successful results stay in memory until you close the app.
+Drop one file onto the overview or select **Choose archive**. The scanner treats APK, XAPK, APKS, APKM, AAB, ZIP and JAR as classic ZIP containers. It never runs their contents. Cancel to stop a scan. Each successful scan adds a report to the project. Check Activity for confirmation. If storage fails, export the current view before closing.
 
 Click a header to sort. An address may come from documentation or an unused SDK. A string alone cannot confirm a connection. Use SHA-256 to compare file content.
 
 **Export Markdown** creates an English summary readable in Notepad. Choose a separate .md file. The report covers the whole scan regardless of search and shows up to 40 URLs, 25 domains and 30 paths, with omissions indicated. URL user information, queries and fragments are stripped. Review remaining names, paths and addresses before sharing.
 
 Encrypted, split and ZIP64 archives are unsupported. Defaults allow a 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root and 20,000 entries. The 20,000 finding cap marks results as partial if reached. For read errors, check the format, permissions and size.
+
+## Return to a project
+
+The app creates a first project and reopens the most recent project automatically. In **Projects**, select **New project** or **Edit** to set a name, notes and hypotheses. Stop the listener and let any pending tasks finish before selecting another project and choosing **Open**.
+
+- **Copy settings** creates an empty project with the same listener configuration and limit. **Archive** keeps all data. Select the archived project and **Reopen archive** to use it again. Confirmed deletion is permanent.
+- **Files and reports** keeps references and fingerprints. Select **Locate…** to reconnect a moved file. Its SHA-256 must match. Original files stay separate and are never deleted. The built-in sample leaves no client file.
+- **Endpoints** brings discoveries together. Search by address, source file or annotation. Open a row to inspect sources, change a category or save a note. Later scans add evidence and keep your edits.
 
 ## Test a local connection
 
@@ -29,8 +37,24 @@ The listener accepts local clients on this computer only. TCP receives data with
 
 ADB and Npcap are optional. Detection checks local files only. The app does not start passive capture, connect to emulators or change Windows settings.
 
+## Read a capture
+
+Each desktop listener run creates a session. By default only metadata and lengths are recorded. For an authorized test, enable raw recording before starting. This choice resets on stop. Raw HTTP data includes only the bodies. A TCP read can span message boundaries.
+
+If a warning appears, slow down your client. Stop the listener, wait for the pending count to reach zero and check the incomplete and rejected counts. An interrupted session may have lost an unknown number of queued events. If the disk is full, make space before starting another session.
+
+Use **Sessions** to find, sort, filter or rename a session and read events by page. Select a row and choose **Compare**, then repeat for a second row. The session ZIP includes statistics and an event table. Including recorded bytes requires an extra selection. Raw data may contain secrets.
+
+## Back up and share
+
+In **Projects → Storage and transfers**, **Change workspace** opens a different folder and leaves the old one in place. The default folder is `%USERPROFILE%\.openthedoor\workspace`. Use a private local disk outside the application. **Check integrity** verifies storage. **Reclaim space** compacts remaining data after manual deletion. The default limit per project is 4 GiB. Keep free space for working files and backups. No session is automatically deleted.
+
+- **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
+- **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
+- **Export for Codex** creates a seven-file local ZIP with summary statistics and address aliases. It excludes free text, names, paths, clients and raw captures. Review before sharing. Nothing is uploaded automatically.
+
 ## Existing configurations
 
 **Classic editor** opens the separate English editor for advanced settings, TCP proxy and legacy reports. To reuse a profile, keep a backup and place a copy of `config.properties` in the launch directory alongside your test folders. Review older settings before starting. Some may open access to other devices or record private data. Running a scan or listener in the classic editor saves the form.
 
-JavaFX keeps these options separate, listens only on this computer and never stores raw bodies. For upgrades extract to another folder and keep your own files, reports and settings separate. This development build is unsigned.
+In **Storage and transfers**, **Use old mode and port** reads a local listener profile. JavaFX retains local access only and leaves raw recording disabled. For upgrades extract to another folder and keep your own files, reports and settings separate. This development build is unsigned.

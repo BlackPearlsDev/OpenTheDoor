@@ -7,6 +7,7 @@ import io.netty.channel.socket.nio.NioSocketChannel;
 import openthedoor.config.ServerConfig;
 import openthedoor.log.SessionLogger;
 import openthedoor.log.TrafficDirection;
+import openthedoor.net.CaptureFlow;
 
 public class TcpProxyFrontendHandler extends ChannelInboundHandlerAdapter {
     private final ServerConfig config;
@@ -41,7 +42,7 @@ public class TcpProxyFrontendHandler extends ChannelInboundHandlerAdapter {
                     future.channel().close();
                 } else {
                     System.out.println("[PROXY] Connected to target");
-                    inboundChannel.read();
+                    CaptureFlow.readWhenReady(inboundChannel, logger);
                 }
             } else {
                 System.err.println("[PROXY] Target connection failed: " + future.cause().getClass().getSimpleName());
@@ -60,10 +61,11 @@ public class TcpProxyFrontendHandler extends ChannelInboundHandlerAdapter {
         ByteBuf buf = (ByteBuf) msg;
         byte[] bytes = new byte[buf.readableBytes()];
         buf.getBytes(buf.readerIndex(), bytes);
-        logger.logPacket(TrafficDirection.CLIENT_TO_SERVER, ctx.channel().remoteAddress(), outboundChannel.remoteAddress(), bytes);
+        logger.tryLogPacket(CaptureFlow.id(ctx.channel()), TrafficDirection.CLIENT_TO_SERVER,
+                ctx.channel().remoteAddress(), outboundChannel.remoteAddress(), bytes);
 
         outboundChannel.writeAndFlush(buf).addListener((ChannelFutureListener) future -> {
-            if (future.isSuccess()) ctx.channel().read();
+            if (future.isSuccess()) CaptureFlow.readWhenReady(ctx.channel(), logger);
             else future.channel().close();
         });
     }

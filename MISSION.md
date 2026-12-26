@@ -16,4 +16,4 @@ Give people a local way to study authorized game clients, understand how a test 
 
 ## Current commitment
 
-Phase 00.1 establishes a verified baseline, shared services, a JavaFX entry point, safer archive and network handling, automated tests and a portable development package. Each future milestone has its own acceptance tests. The working feature list is in [README](README.md) and the [delivery report](docs/DELIVERY_00_1.md).
+Phase 00.2 builds on the verified 00.1 baseline with local project history, evidence management, review exports and measurable capture reliability. A file discovery remains a hypothesis. A completed session refers to events delivered to the logger. Check the [feature list](README.md), [delivery report](docs/DELIVERY_00_2.md) and [measured limits](docs/CAPTURE_BENCHMARKS.md).

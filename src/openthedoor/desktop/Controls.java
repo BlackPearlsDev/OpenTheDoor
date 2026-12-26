@@ -60,6 +60,9 @@ final class Controls {
         var path = new SVGPath();
         path.setContent(switch (key) {
             case "overview" -> "M2 2H10V10H2Z M14 2H22V10H14Z M2 14H10V22H2Z M14 14H22V22H14Z";
+            case "projects" -> "M2 21V4H10L13 7H22V21Z M2 11H22";
+            case "sessions" -> "M3 5V11H9 M3 11A9.5 9.5 0 1 1 5 18 M12 7V13L16 15";
+            case "endpoints" -> "M3 3H9V9H3Z M15 15H21V21H15Z M9 6H18V11 M6 13V18H15";
             case "analysis" -> "M10 2A8 8 0 1 1 9.99 2 M16 16L22 22 M6 10H14 M10 6V14";
             case "listener" -> "M1 12H6L10 3L14 21L18 12H23";
             case "doctor" -> "M12 2L21 6V12Q21 19 12 23Q3 19 3 12V6Z M8 12L11 15L16 9";

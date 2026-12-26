@@ -11,6 +11,7 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.util.concurrent.DefaultEventExecutorGroup;
 import io.netty.util.concurrent.EventExecutorGroup;
 import io.netty.util.concurrent.RejectedExecutionHandlers;
+import openthedoor.capture.CaptureStats;
 import openthedoor.config.ServerConfig;
 import openthedoor.log.SessionLogger;
 
@@ -47,7 +48,13 @@ public final class ListenerHandle implements AutoCloseable {
             handle.server = new ServerBootstrap()
                     .group(handle.group)
                     .channel(NioServerSocketChannel.class)
-                    .childHandler(pipeline.create(handle.logger, handle.group, handle.mockReaders))
+                    .childHandler(new ChannelInitializer<SocketChannel>() {
+                        private final ChannelInitializer<SocketChannel> protocol =
+                                pipeline.create(handle.logger, handle.group, handle.mockReaders);
+                        @Override protected void initChannel(SocketChannel child) {
+                            child.pipeline().addLast(new CaptureFlow(handle.logger), protocol);
+                        }
+                    })
                     .option(ChannelOption.SO_BACKLOG, mode == Mode.HTTP_LISTEN ? 128 : 1024)
                     .childOption(ChannelOption.AUTO_READ, mode != Mode.TCP_PROXY)
                     .childOption(ChannelOption.SO_KEEPALIVE, true)
@@ -57,11 +64,16 @@ public final class ListenerHandle implements AutoCloseable {
             if (mode == Mode.HTTP_LISTEN) System.out.println("[BOOT] Plain HTTP only. TLS is not enabled.");
             return handle;
         } finally {
-            if (handle.server == null) handle.close();
+            if (handle.server == null) {
+                handle.logger.bindFailed();
+                handle.close();
+            }
         }
     }
 
     public int port() { return ((InetSocketAddress) server.localAddress()).getPort(); }
+    public String sessionId() { return logger.sessionId(); }
+    public CaptureStats stats() { return logger.stats(); }
     public long events() { return logger.events(); }
     public long bytes() { return logger.bytes(); }
     public long droppedEvents() { return logger.droppedEvents(); }

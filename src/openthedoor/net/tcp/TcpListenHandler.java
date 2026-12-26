@@ -6,6 +6,7 @@ import io.netty.channel.SimpleChannelInboundHandler;
 import openthedoor.config.ServerConfig;
 import openthedoor.log.SessionLogger;
 import openthedoor.log.TrafficDirection;
+import openthedoor.net.CaptureFlow;
 
 public class TcpListenHandler extends SimpleChannelInboundHandler<ByteBuf> {
     private final SessionLogger logger;
@@ -28,7 +29,8 @@ public class TcpListenHandler extends SimpleChannelInboundHandler<ByteBuf> {
     protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) {
         byte[] bytes = new byte[msg.readableBytes()];
         msg.getBytes(msg.readerIndex(), bytes);
-        logger.logPacket(TrafficDirection.CLIENT_TO_LISTENER, ctx.channel().remoteAddress(), ctx.channel().localAddress(), bytes);
+        logger.tryLogPacket(CaptureFlow.id(ctx.channel()), TrafficDirection.CLIENT_TO_LISTENER,
+                ctx.channel().remoteAddress(), ctx.channel().localAddress(), bytes);
     }
 
     @Override

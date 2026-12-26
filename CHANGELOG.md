@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-dev.2 · 2026-12-26 · Phase 00.2
+
+- Added local projects, per-folder resume, referenced client files, hash verification, report history, notes, migration, backups and recovery.
+- Added SQLite-backed session and endpoint browsers, annotations, comparison, paged event queries, explicit raw export and a local summary ZIP for Codex.
+- Replaced one-task-per-event logging with a bounded writer, grouped transactions, TCP read pressure, verified counters and a draining shutdown. Desktop raw recording resets on stop.
+- Updated the dashboard, bilingual guidance, live status and portable tests. Retained CLI and classic logging. See the [benchmark report](docs/CAPTURE_BENCHMARKS.md).
+
 ## 3.0.0-dev.1 · 2026-12-26 · Phase 00.1
 
 - Added a bilingual JavaFX desktop, local diagnostics, theme preferences, synthetic example, searchable evidence table and live listener counters.

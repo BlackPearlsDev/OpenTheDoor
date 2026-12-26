@@ -17,13 +17,15 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import openthedoor.core.Workbench;
 import openthedoor.diagnostic.LocalChecks;
+import openthedoor.storage.*;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
 
 import static openthedoor.desktop.Controls.*;
 
@@ -32,12 +34,31 @@ final class Workspace implements AutoCloseable {
     final Stage stage;
     final AnalyzerPane analyzer = new AnalyzerPane(this);
     final ListenerPane listener = new ListenerPane(this);
+    final ProjectsPane projects = new ProjectsPane(this);
+    private final ExecutorService io = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().name("openthedoor-workspace").factory());
+    private volatile ProjectStore store;
+    private volatile Project project;
+    private boolean switching;
+    private volatile boolean closed;
+    private int operations;
+    private final Label busy = new Label();
+    private final Button active = button("", () -> navigate("projects"), "compact", "project-name");
+    private final Button share = button("", () -> projects.codex(), "compact");
+    private final Label warning = label("", "warning");
+    private VBox overviewStats;
     private final Preferences preferences;
     private final BorderPane root = new BorderPane();
     private final BorderPane main = new BorderPane();
     private final TextArea console = new TextArea();
     private final Image icon = new Image(getClass().getResource("/openthedoor/ui/app-icon.png").toExternalForm());
-    private final Timeline timer = new Timeline(new KeyFrame(Duration.seconds(1), e -> listener.refresh()));
+    private int refreshTicks;
+    private final Timeline timer = new Timeline(new KeyFrame(Duration.seconds(1), e -> tick()));
+
+    private void tick() {
+        listener.refresh();
+        if (++refreshTicks % 3 == 0 && !switching && listener.busy() && operations == 0) refreshOverview();
+    }
     private ResourceBundle messages;
     private String page = "overview";
     private LocalChecks.Environment env;
@@ -57,7 +78,7 @@ final class Workspace implements AutoCloseable {
         stage.getIcons().add(icon);
         stage.setMinWidth(Math.min(920, bounds.getWidth()));
         stage.setMinHeight(Math.min(640, bounds.getHeight()));
-        var scene = new Scene(root, Math.min(1150, bounds.getWidth() - 24), Math.min(780, bounds.getHeight() - 66));
+        var scene = new Scene(root, Math.min(1220, bounds.getWidth() - 24), Math.min(845, bounds.getHeight() - 66));
         scene.getStylesheets().add(getClass().getResource("workspace.css").toExternalForm());
         stage.setScene(scene);
         console.setEditable(false);
@@ -69,7 +90,8 @@ final class Workspace implements AutoCloseable {
         clear.disableProperty().bind(console.textProperty().isEmpty());
         clear.setOnAction(e -> console.clear());
         activity.getStyleClass().add("eyebrow");
-        var tools = row(10, activity, space(), clear);
+        busy.getStyleClass().add("muted");
+        var tools = row(10, activity, busy, space(), clear);
         tools.setPadding(new Insets(2, 16, 0, 24));
         var logs = new VBox(tools, console);
         logs.setMinHeight(72);
@@ -81,16 +103,135 @@ final class Workspace implements AutoCloseable {
         split.setOrientation(Orientation.VERTICAL);
         split.setDividerPositions(0.82);
         root.setCenter(split);
+        active.setId("activeProject");
+        active.setMinWidth(0);
+        active.setMaxWidth(270);
+        share.setId("codex");
+        switching = true;
         rebuild();
         stage.show();
         timer.setCycleCount(Timeline.INDEFINITE);
         timer.play();
         log(t("ready"));
         if (!preferences.readable()) log(t("prefError"));
-        CompletableFuture.supplyAsync(LocalChecks::environment).thenAccept(result -> Platform.runLater(() -> {
-            env = result;
-            if (page.equals("overview") || page.equals("doctor")) render();
-        }));
+        env = null;
+        openFolder(preferences.workspace(), true);
+    }
+
+    Project project() { return project; }
+    ProjectStore store() { return store; }
+    boolean idle() { return !switching && !analyzer.busy() && !listener.busy() && operations == 0; }
+    boolean canSwitch() {
+        if (!idle()) {
+            log(t("finishWork"));
+            return false;
+        }
+        return true;
+    }
+
+    <T> void async(Callable<T> operation, Consumer<T> success) {
+        async(operation, success, () -> {});
+    }
+
+    <T> void async(Callable<T> operation, Consumer<T> success, Runnable failure) {
+        if (closed) return;
+        operations++;
+        busy.setText(t("workingLocal"));
+        io.execute(() -> {
+            try {
+                var result = operation.call();
+                Platform.runLater(() -> {
+                    if (closed) return;
+                    if (--operations == 0) busy.setText("");
+                    success.accept(result);
+                });
+            } catch (Exception | LinkageError error) {
+                Platform.runLater(() -> {
+                    if (closed) return;
+                    if (--operations == 0) busy.setText("");
+                    log(t("operationError") + " (" + error.getClass().getSimpleName() + ")");
+                    failure.run();
+                });
+            }
+        });
+    }
+
+    private record Opened(ProjectStore store, Project project, LocalChecks.Environment env) {}
+
+    private void openFolder(Path path, boolean initial) {
+        String fallback = t("defaultProject");
+        String preferred = preferences.lastProject(path);
+        ProjectStore prior = store;
+        async(() -> {
+            var next = new ProjectStore(path);
+            try {
+                var available = next.list().stream().filter(p -> !p.archived()).toList();
+                var selected = available.stream().filter(p -> p.id().equals(preferred)).findFirst()
+                        .orElseGet(() -> available.isEmpty() ? next.create(fallback,"") : available.getFirst());
+                var opened = new Opened(next, selected, LocalChecks.environment());
+                if (closed) next.close();
+                return opened;
+            } catch (Exception e) {
+                next.close();
+                throw e;
+            }
+        }, opened -> {
+            store = opened.store();
+            env = opened.env();
+            if (prior != null) prior.close();
+            activate(opened.project(), initial ? "overview" : "projects");
+            if (store.unavailableProjects() > 0) log(t("unreadableProjects") + " " + store.unavailableProjects());
+        }, () -> {
+            switching = false;
+            log(t("folderUnavailable"));
+            render();
+        });
+    }
+
+    void chooseWorkspace(Path path) {
+        if (!canSwitch()) return;
+        Path folder = path.toAbsolutePath().normalize();
+        if (store != null && folder.equals(store.root())) return;
+        String launcher = System.getProperty("jpackage.app-path");
+        if ((launcher != null && folder.startsWith(Path.of(launcher).getParent()))
+                || folder.startsWith(Path.of("target").toAbsolutePath())
+                || folder.startsWith(Path.of("build").toAbsolutePath())
+                || (store != null && folder.startsWith(store.root().resolve("projects")))) {
+            log(t("unsafeFolder"));
+            return;
+        }
+        switching = true;
+        render();
+        openFolder(folder,false);
+    }
+
+    void select(Callable<Project> operation) {
+        if (!canSwitch()) return;
+        switching = true;
+        render();
+        async(operation, p -> activate(p,"projects"), () -> {
+            switching = false;
+            render();
+        });
+    }
+
+    void setProjectDetails(Project updated) {
+        project = updated;
+        active.setText(updated.name());
+        active.setTooltip(new Tooltip(t("projects") + "  /  " + updated.name()));
+    }
+
+    private void activate(Project selected, String destination) {
+        if (project == null || !project.database().equals(selected.database())) {
+            analyzer.reset();
+            console.clear();
+        }
+        setProjectDetails(selected);
+        listener.onProjectChanged();
+        switching = false;
+        if (!preferences.remember(store.root(),selected.id())) log(t("prefError"));
+        log(t("activeProject") + "   " + selected.name());
+        navigate(destination);
     }
 
     String t(String key) { return messages.getString(key); }
@@ -114,13 +255,13 @@ final class Workspace implements AutoCloseable {
         logo.setFitWidth(34);
         logo.setFitHeight(34);
         var brand = row(8, logo, label("OpenTheDoor", "brand"));
-        brand.setPadding(new Insets(6, 0, 26, 3));
-        var nav = new VBox(7, brand, label(t("workspace"), "eyebrow"));
+        brand.setPadding(new Insets(6, 0, 18, 3));
+        var nav = new VBox(5, brand, label(t("workspace"), "eyebrow"));
         nav.getStyleClass().add("sidebar");
         nav.setPrefWidth(218);
         nav.setMinWidth(218);
         navigation.clear();
-        for (String id : List.of("overview", "analysis", "listener", "doctor")) {
+        for (String id : List.of("overview", "projects", "analysis", "endpoints", "listener", "sessions", "doctor")) {
             Button b = navButton(id, () -> navigate(id));
             navigation.put(id, b);
             nav.getChildren().add(b);
@@ -141,6 +282,7 @@ final class Workspace implements AutoCloseable {
         nav.getChildren().addAll(filler, legacy, new Separator(), bottom);
         root.setLeft(nav);
         clear.setText(t("clear"));
+        share.setText(t("codex"));
         activity.setText(t("activity"));
         navigate(page);
     }
@@ -164,16 +306,31 @@ final class Workspace implements AutoCloseable {
     }
 
     void render() {
-        var header = new VBox(5, row(10, label(t(page), "title"), space(), badge), note(t(page + "Hint")));
-        header.setPadding(new Insets(0, 0, 20, 0));
+        boolean ready = !switching && project != null;
+        navigation.values().forEach(b -> b.setDisable(!ready));
+        active.setDisable(!ready);
+        share.setDisable(!ready);
+        var header = new VBox(6, row(10, label(t(page), "title"), space(), active, share, badge), note(t(page + "Hint")));
+        warning.setText(store != null && store.unavailableProjects() > 0 ? t("unreadableProjects") + " " + store.unavailableProjects() : "");
+        if (!warning.getText().isEmpty()) header.getChildren().add(warning);
+        header.setPadding(new Insets(0, 0, 16, 0));
         main.setTop(header);
+        if (!ready) {
+            main.setCenter(switching ? row(12,new ProgressIndicator(),note(t("openingWorkspace")))
+                    : panel(16,note(t("folderUnavailable")), button(t("chooseWorkspace"), projects::folder)));
+            return;
+        }
         Node content = switch (page) {
+            case "projects" -> projects.view();
             case "analysis" -> analyzer.view();
+            case "endpoints" -> new EndpointPane(this).view();
+            case "sessions" -> new SessionPane(this).view();
             case "listener" -> listener.view();
             case "doctor" -> listener.diagnostics(environment());
             default -> overview();
         };
-        if (page.equals("analysis") && analyzer.hasResults()) {
+        if (page.equals("sessions") || page.equals("endpoints") || page.equals("projects")
+                || (page.equals("analysis") && analyzer.hasResults())) {
             main.setCenter(content);
         } else {
             var scroll = new ScrollPane(content);
@@ -193,7 +350,7 @@ final class Workspace implements AutoCloseable {
         var fill = new Region();
         VBox.setVgrow(fill, Priority.ALWAYS);
         var local = panel(12, row(12, icon("listener"), label(t("listener"), "section")),
-                listener.summary(), note(t("listenerBrief")), fill, button(t("configure"), () -> navigate("listener")));
+                listener.dashboard(), fill, button(t("configure"), () -> navigate("listener")));
         var system = panel(12, row(12, icon("doctor"), label(t("environment"), "section")),
                 environment(), button(t("runChecks"), () -> navigate("doctor")));
         var grid = new GridPane();
@@ -204,7 +361,35 @@ final class Workspace implements AutoCloseable {
             grid.getColumnConstraints().add(column);
         }
         grid.addRow(0, local, system);
-        return new VBox(18, analyzer.welcome(), grid);
+        overviewStats = new VBox(6,note(t("workingLocal")));
+        refreshOverview();
+        return new VBox(14, overviewStats, analyzer.welcome(), grid);
+    }
+
+    void refreshOverview() {
+        if (!"overview".equals(page) || store == null || project == null) return;
+        var target = overviewStats;
+        var current = project;
+        var database = store;
+        record Stats(ProjectStore.Summary scan, Sessions.Totals network) {}
+        async(() -> new Stats(database.summary(current),new Sessions(current).totals()), stats -> {
+            if (overviewStats != target || current != project) return;
+            var scan = stats.scan();
+            var net = stats.network();
+            var metrics = row(6, metric("files",scan.artifacts()), space(), metric("endpoints",scan.endpoints()),
+                    space(), metric("sessions",net.sessions()), space(), metric("networkEvents",net.events()),
+                    space(), metric("storageUsed",ProjectsPane.size(scan.usedBytes())));
+            metrics.getStyleClass().add("metrics");
+            target.getChildren().setAll(metrics, row(8, label(t("lastAnalysis"),"muted"),
+                    label(scan.lastAnalysis()==0 ? t("noneYet") : ProjectsPane.date(scan.lastAnalysis()),"mono"),
+                    space(), label(t("storageReady"),"success")));
+            if (net.failed()>0) target.getChildren().add(label(t("previousError") + " " + net.failed(),"warning"));
+            if (net.missing()>0) target.getChildren().add(label(t("previousLoss") + " " + net.missing(),"warning"));
+        }, () -> target.getChildren().setAll(label(t("storageFailure"),"warning")));
+    }
+
+    private VBox metric(String key, Object value) {
+        return new VBox(3, label(String.valueOf(value),"metric"), label(t(key),"muted"));
     }
 
     private VBox environment() {
@@ -232,8 +417,14 @@ final class Workspace implements AutoCloseable {
     }
 
     @Override public void close() {
+        if (closed) return;
+        closed = true;
         timer.stop();
         analyzer.close();
-        listener.close();
+        io.execute(() -> {
+            try { listener.closeAndAwait(); }
+            finally { if (store != null) store.close(); }
+        });
+        io.shutdown();
     }
 }

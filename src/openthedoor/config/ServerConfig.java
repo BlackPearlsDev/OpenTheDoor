@@ -7,6 +7,10 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public class ServerConfig {
+    // Managed recording is a runtime decision. A legacy properties file cannot opt into a project.
+    private openthedoor.capture.CaptureTarget capture;
+    public openthedoor.capture.CaptureTarget getCapture() { return capture; }
+    public void setCapture(openthedoor.capture.CaptureTarget target) { capture = target; }
     private String host = "127.0.0.1";
     private int port = 8080;
     private String mode = "auto";

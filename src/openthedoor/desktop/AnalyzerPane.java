@@ -42,12 +42,19 @@ final class AnalyzerPane {
 
     private String t(String key) { return ui.t(key); }
     boolean hasResults() { return task == null && result != null; }
+    boolean busy() { return task != null || exporting; }
+    void reset() {
+        result = null;
+        source = null;
+        filter = "";
+        error = null;
+    }
 
     Node welcome() {
         var zone = panel(10);
         zone.getStyleClass().add("drop-zone");
         zone.setAlignment(Pos.CENTER);
-        zone.setMinHeight(225);
+        zone.setMinHeight(194);
         if (task != null) {
             var bar = new ProgressBar();
             bar.setPrefWidth(300);
@@ -108,6 +115,13 @@ final class AnalyzerPane {
             source = file;
             filter = "";
             task = null;
+            var snapshot = result;
+            var project = ui.project();
+            var store = ui.store();
+            ui.async(() -> store.recordScan(project, file, snapshot), run -> {
+                ui.log(t("analysisSaved"));
+                ui.refreshOverview();
+            }, () -> ui.log(t("analysisUnsaved")));
             ui.log(name() + "   ·   " + counts());
             if (result.limited()) ui.log(t("limited"));
             ui.render();
@@ -203,6 +217,8 @@ final class AnalyzerPane {
         var chooser = new FileChooser();
         chooser.setTitle(t("export"));
         chooser.setInitialFileName("OpenTheDoor.md");
+        var initial = ui.store().root().resolve("reports").toFile();
+        if (initial.isDirectory()) chooser.setInitialDirectory(initial);
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Markdown", "*.md"));
         File dest = chooser.showSaveDialog(ui.stage);
         if (dest == null) return;

@@ -10,8 +10,10 @@ public final class WorkspaceApp extends Application {
     public static void open() { launch(WorkspaceApp.class); }
 
     @Override public void start(Stage stage) {
-        workspace = new Workspace(stage, new Preferences(Path.of(System.getProperty("user.home"),
-                ".openthedoor", "desktop.properties")));
+        String home = System.getenv("OPENTHEDOOR_HOME");
+        Path profile = home == null || home.isBlank() ? Path.of(System.getProperty("user.home"), ".openthedoor")
+                : Path.of(home).toAbsolutePath();
+        workspace = new Workspace(stage, new Preferences(profile.resolve("desktop.properties")));
         workspace.show();
     }
 

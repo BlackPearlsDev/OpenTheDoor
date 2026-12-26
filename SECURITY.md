@@ -4,12 +4,13 @@ OpenTheDoor is for authorized local tests, preservation and interoperability. Us
 
 ## Default protections and limits
 
-- JavaFX starts idle, binds to 127.0.0.1 only when requested and does not record raw data. The classic editor and CLI honor explicit settings, including wildcard interfaces and raw recording. Older configurations require review.
+- JavaFX starts idle, binds to 127.0.0.1 only when requested and records metadata by default. Raw bytes require explicit selection for the current run. The classic editor and CLI honor explicit settings, including wildcard interfaces and raw recording. Older configurations require review.
 - Keep the mock directory dedicated to public test files. Requests cannot select an absolute path or a parent component. Real paths are checked against the trusted root. Avoid links and concurrent untrusted filesystem writers. Missing paths return 404. Request and mock file limits are 10 MiB each. HTTP uses plaintext and a 30-second read timeout.
 - The scanner reads entries as streams without extracting or executing them. It checks paths, end records, size, depth and entry limits. ZIP validation covers the supported subset. It does not attest to the safety or authenticity of the client. SHA-256 identifies content.
-- Reports omit URL credentials, queries and fragments. Some common token path patterns are redacted. Filenames, paths, literal values and hosts can still identify people or services. Review before sharing. Only regular Markdown or text reports are written. No automatic upload.
+- Reports omit URL credentials, queries and fragments. Some common token path patterns are redacted. Filenames, paths, literal values and hosts can still identify people or services. Review before sharing. The scanner writes regular Markdown or text reports. No automatic upload.
 - When explicitly enabled, raw recording may contain credentials, private messages, addresses and binary secrets. HTTP request dumps omit the URI and request headers. Bodies remain byte-for-byte, including any secrets. Provide a private log directory with appropriate permissions and delete unneeded sessions.
-- A per-listener queue limits pending work to 256 events and 32 MiB of snapshot data. On saturation, events can be missing from the journal. Incomplete events are counted and warnings emitted. Counters do not imply durable storage. The compatibility log format still has no disk quota or automatic retention policy.
+- The writer bounds queued and in-flight work to 8,192 ordinary entries and 32 MiB of snapshots, plus 256 reserved lifecycle slots. TCP readers slow down at the high watermark. Rejections and incomplete writes are reported separately. A broken storage device may also prevent the final status update. Check interrupted sessions after restart. The compatibility file output has no quota.
+- SQLite project files, backups and exports are local and unencrypted. Keep a private local workspace and restore only trusted backups. A default Codex archive excludes free text, client files, private identifiers and payloads. Review the remaining numeric data for indirect identification. Session byte exports are opt-in. The full private backup includes all recorded bytes.
 - Neither archives nor projects load plugins. The desktop has no passive capture, remote control plane, TLS interception or automatic proxy configuration.
 
 ## Dependency review · 2026-12-26
@@ -19,12 +20,14 @@ OpenTheDoor is for authorized local tests, preservation and interoperability. Us
 | Temurin | 21.0.13.1+2 Windows x64, bundled jlink runtime | OpenJDK legal directory and release metadata included |
 | JavaFX | 21.0.13.1, base, graphics, controls and swing | GPLv2 with Classpath Exception and third-party notices |
 | Netty | 4.1.142.Final, resolved transport and codec modules | Apache 2.0 and upstream notices |
+| SQLite JDBC | 3.55.0.0, [Xerial](https://github.com/xerial/sqlite-jdbc/releases) | Apache 2.0 and bundled Zentus notice |
+| Gson and Error Prone annotations | [Gson](https://github.com/google/gson/releases) 2.15.0 and annotations 2.50.0 | Apache 2.0 |
 | JUnit Jupiter | 6.1.3, tests only | EPL 2.0. API Guardian, JSpecify and OpenTest4J are test dependencies under Apache 2.0. |
 | Maven and wrapper | 3.10.3 and 3.4.0, build only | Apache 2.0. Wrapper distribution checksums are pinned. |
 
 The historical Netty 4.1.68.Final JAR includes modules affected by published advisories, including [GHSA-pvjx-v7vp-62vq](https://github.com/netty/netty/security/advisories/GHSA-pvjx-v7vp-62vq). The new build excludes that JAR. The module-specific OSV query for old netty-codec-http returned 21 records. The equivalent aggregate netty-all name was insufficient for the check.
 
-A targeted [OSV](https://osv.dev/) batch query by Maven coordinate returned no matching records for the 29 current coordinates checked, including 12 runtime and nine test components, Maven, wrapper and six declared Maven plugins. This does not certify absence of vulnerabilities. Native components, transitive plugin dependencies, the complete JDK and CI actions were outside this query. Recheck advisories and [Netty support dates](https://github.com/netty/netty/security) before each release. Plan an upgrade before 4.1 support ends on 1 July 2027. See also [Netty releases](https://netty.io/downloads.html) and the [OpenJFX October update](https://gluonhq.com/news/2026-10-20-oct-2026-critical-patch-update/).
+A targeted [OSV](https://osv.dev/) batch query by Maven coordinate returned no matching records for the 32 current coordinates checked, including 15 runtime and nine test components, Maven, wrapper and six declared Maven plugins. This does not certify absence of vulnerabilities. Native components, transitive plugin dependencies, the complete JDK and CI actions were outside this query. Recheck advisories and [Netty support dates](https://github.com/netty/netty/security) before each release. Plan an upgrade before 4.1 support ends on 1 July 2027. See also [Netty releases](https://netty.io/downloads.html) and the [OpenJFX October update](https://gluonhq.com/news/2026-10-20-oct-2026-critical-patch-update/).
 
 Upstream notices are under distribution/licenses. Check source availability obligations and signing before public distribution. This build is unsigned and local.
 

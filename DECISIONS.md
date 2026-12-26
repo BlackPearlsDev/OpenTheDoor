@@ -1,4 +1,4 @@
-# Décisions techniques · 00.1
+# Décisions techniques · 00.1 et 00.2
 
 | Décision | Motivation et conséquence |
 | --- | --- |
@@ -11,4 +11,14 @@
 | D07 · Réponses HTTP | 404 en l’absence de route. Un fichier default.json répond seulement à /default.json. La suppression du faux succès modifie volontairement les tests reposant sur le fallback implicite. |
 | D08 · Distribution | Image jpackage avec runtime jlink et lanceur CLI séparé. Un ancien dossier de build portable est conservé sous un nom horodaté. Le ZIP n’inclut aucun profil local. La publication reste manuelle. |
 
-Les prochaines décisions portent sur le format de projet versionné, la migration des données et la politique de rétention. Aucun format persistant de session 3.x n’est encore figé.
+## Phase 00.2
+
+| Décision | Motivation et conséquence |
+| --- | --- |
+| D09 · Profil indépendant | Le dossier du profil conserve langue, thème, chemin de travail et dernier UUID par emplacement. Changer de dossier ouvre un autre espace. L’ancien reste intact. |
+| D10 · Une base SQLite par projet | Verrou exclusif de l’espace, schéma versionné, WAL, validation complète et clés étrangères. Chaque sauvegarde privée est autonome. La restauration génère un nouvel UUID. |
+| D11 · Données brutes facultatives | Une référence session et séquence désigne un BLOB dans la transaction de l’événement. Les essais à un million d’événements justifient ce premier choix simple. Aucune comparaison avec des segments externes effectuée. |
+| D12 · Pression et comptage | File limitée à 8 192 entrées et 32 Mio, réserve de 256 transitions. Producteur direct régulé, lecture TCP suspendue aux seuils, enregistrement validé après transaction. Comptage distinct des refus et des échecs. |
+| D13 · Conservation manuelle | Quota initial de 4 Gio de pages utilisées par projet, marge nécessaire pour le WAL. Aucun effacement automatique. Une session interrompue garde une fin inconnue. |
+| D14 · Partage local | La sauvegarde privée contient les données du projet. Les réglages JSON ne transportent que mode, port et quota. L’export Codex se limite aux statistiques et aux indications anonymisées. Les octets de session nécessitent un choix séparé. |
+| D15 · Compatibilité | Le bureau historique et la CLI gardent leurs sorties. L’import explicite d’un ancien profil dans JavaFX reprend seulement le mode local et le port. Le lancement ne démarre aucune écoute. |
