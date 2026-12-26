@@ -84,6 +84,10 @@ public final class ShareArchive {
         codex(store,p,file,4);
     }
 
+    public static void codexV5(ProjectStore store,Project p,Path file) throws SQLException,IOException {
+        codex(store,p,file,5);
+    }
+
     private static void codex(ProjectStore store,Project p,Path file,int schema) throws SQLException,IOException {
         boolean extended=schema>=2;
         create(file, zip -> {
@@ -210,7 +214,8 @@ public final class ShareArchive {
                     "TCP fragments and WS frames are not application message boundaries.",
                     "UDP losses before receipt cannot be measured. Classification is a hypothesis."));
         }
-        entry(zip,"MANIFEST.json",JSON.toJson(manifest));
+
+        if(schema<5)entry(zip,"MANIFEST.json",JSON.toJson(manifest));
         array(zip,"ARTIFACT_INVENTORY.json",report::files);
         array(zip,"TECHNOLOGY_REPORT.json",out->report.facts(row->{
             if (row.kind().equals("ENGINE") || row.kind().equals("PROTOCOL")) out.add(row);
@@ -248,6 +253,10 @@ public final class ShareArchive {
         }
         entry(zip,"HYPOTHESES.md",notes.toString());
         if(schema>=4)NetworkShare.write(zip,store,p,sessions,hypotheses);
+        if(schema>=5)try(var db=store.connect(p)){
+            new CaptureShare(db,zip,aliases,hypotheses).write(manifest);
+            entry(zip,"MANIFEST.json",JSON.toJson(manifest));
+        }
         var counts=new TreeMap<String,Map<String,Integer>>();
         var changes=new LinkedHashMap<String,String>();
         if (runs.size()>1) {

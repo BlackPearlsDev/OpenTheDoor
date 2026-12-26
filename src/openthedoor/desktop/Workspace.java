@@ -34,6 +34,7 @@ final class Workspace implements AutoCloseable {
     final Stage stage;
     final AnalyzerPane analyzer = new AnalyzerPane(this);
     final ListenerPane listener = new ListenerPane(this);
+    final DiscoveryPane discovery = new DiscoveryPane(this);
     final NetworkPane network = new NetworkPane(this);
     final ProjectsPane projects = new ProjectsPane(this);
     private final ExecutorService io = Executors.newSingleThreadExecutor(
@@ -50,6 +51,7 @@ final class Workspace implements AutoCloseable {
     private VBox overviewStats;
     private final Preferences preferences;
     private final BorderPane root = new BorderPane();
+    final SaveProgress saving = new SaveProgress(this, root);
     private final BorderPane main = new BorderPane();
     private final TextArea console = new TextArea();
     private final Image icon = new Image(getClass().getResource("/openthedoor/ui/app-icon.png").toExternalForm());
@@ -59,6 +61,7 @@ final class Workspace implements AutoCloseable {
     private void tick() {
         listener.refresh();
         network.refresh();
+        discovery.refresh();
         if (++refreshTicks % 3 == 0 && !switching && (listener.busy() || network.active()) && operations == 0) refreshOverview();
     }
     private ResourceBundle messages;
@@ -83,6 +86,14 @@ final class Workspace implements AutoCloseable {
         var scene = new Scene(root, Math.min(1220, bounds.getWidth() - 24), Math.min(845, bounds.getHeight() - 66));
         scene.getStylesheets().add(getClass().getResource("workspace.css").toExternalForm());
         stage.setScene(scene);
+        stage.setOnCloseRequest(event -> {
+            if (closed) { event.consume(); return; }
+            if (listener.busy() || network.active() || discovery.active()) {
+                event.consume();
+                saving.closing();
+                shutdown(true);
+            }
+        });
         console.setEditable(false);
         console.setWrapText(true);
         console.setId("console");
@@ -122,8 +133,9 @@ final class Workspace implements AutoCloseable {
 
     Project project() { return project; }
     ProjectStore store() { return store; }
+    boolean discoveryVisible() { return page.equals("discovery") && !switching && !closed; }
     boolean networkVisible() { return page.equals("listener") && !switching; }
-    boolean idle() { return !switching && !analyzer.busy() && !listener.busy() && !network.active() && operations == 0; }
+    boolean idle() { return !switching && !analyzer.busy() && !listener.busy() && !network.active() && !discovery.active() && operations == 0; }
     boolean canSwitch() {
         if (!idle()) {
             log(t("finishWork"));
@@ -232,6 +244,7 @@ final class Workspace implements AutoCloseable {
         setProjectDetails(selected);
         listener.onProjectChanged();
         network.activate();
+        discovery.activate();
         switching = false;
         if (!preferences.remember(store.root(),selected.id())) log(t("prefError"));
         log(t("activeProject") + "   " + selected.name());
@@ -279,7 +292,7 @@ final class Workspace implements AutoCloseable {
         nav.setMinWidth(218);
         navigation.clear();
         for (String id : List.of("overview", "projects", "analysis", "endpoints", "investigation",
-                "comparison", "listener", "sessions", "doctor")) {
+                "comparison", "listener", "discovery", "sessions", "doctor")) {
             Button b = navButton(id, () -> navigate(id));
             navigation.put(id, b);
             nav.getChildren().add(b);
@@ -324,13 +337,14 @@ final class Workspace implements AutoCloseable {
     }
 
     void render() {
+        if (closed) return;
         boolean ready = !switching && project != null;
         navigation.values().forEach(b -> b.setDisable(!ready));
         active.setDisable(!ready);
         share.setDisable(!ready);
         String hint = page.equals("analysis") && analyzer.hasResults() ? "resultsHint" : page + "Hint";
         var heading = label(t(page), "title");
-        if (page.equals("listener")) {
+        if (page.equals("listener") || page.equals("discovery")) {
             heading.styleProperty().bind(javafx.beans.binding.Bindings.when(main.widthProperty().lessThan(840))
                     .then("-fx-font-size: 19px;").otherwise(""));
             heading.setMinWidth(Region.USE_PREF_SIZE);
@@ -353,17 +367,19 @@ final class Workspace implements AutoCloseable {
             case "endpoints" -> new EndpointPane(this).view();
             case "sessions" -> new SessionPane(this).view();
             case "listener" -> network.view();
+            case "discovery" -> discovery.view();
             case "doctor" -> new VBox(10, button(t("netManage"),network::listeners), note(t("netEmulator")),
                     listener.diagnostics(environment()));
             default -> overview();
         };
         if (page.equals("investigation") || page.equals("comparison") || page.equals("listener")
-                || (page.equals("analysis") && analyzer.hasResults())) {
+                || page.equals("discovery") || (page.equals("analysis") && analyzer.hasResults())) {
             // Leave all controls reachable when the log divider is raised or the screen is short.
-            if (content instanceof Region region && !page.equals("analysis") && !page.equals("listener")) region.setMinHeight(page.equals("investigation") ? 440 : 395);
+            if (content instanceof Region region && !page.equals("analysis") && !page.equals("listener") && !page.equals("discovery")) region.setMinHeight(page.equals("investigation") ? 440 : 395);
             var scroll = new ScrollPane(content);
             if (page.equals("analysis")) scroll.setId("analysisScroll");
             if (page.equals("listener")) scroll.setId("networkScroll");
+            if (page.equals("discovery")) scroll.setId("discoveryScroll");
             scroll.setFitToWidth(true);
             scroll.setFitToHeight(true);
             main.setCenter(scroll);
@@ -388,7 +404,7 @@ final class Workspace implements AutoCloseable {
         var fill = new Region();
         VBox.setVgrow(fill, Priority.ALWAYS);
         var local = panel(12, row(12, icon("listener"), label(t("listener"), "section")),
-                network.dashboard(), fill, listener.dashboard());
+                network.dashboard(), discovery.assistantButton(), fill, listener.dashboard());
         var system = panel(12, row(12, icon("doctor"), label(t("environment"), "section")),
                 environment(), button(t("runChecks"), () -> navigate("doctor")));
         var grid = new GridPane();
@@ -454,17 +470,23 @@ final class Workspace implements AutoCloseable {
         }
     }
 
-    @Override public void close() {
+    @Override public void close() { shutdown(false); }
+
+    private void shutdown(boolean interactive) {
         if (closed) return;
         closed = true;
         timer.stop();
+        discovery.stopAll();
         analyzer.close();
         io.execute(() -> {
-            try { listener.closeAndAwait(); }
-            finally {
-                try { network.close(); }
-                finally { if (store != null) store.close(); }
+            boolean error = false;
+            for (Runnable close : List.<Runnable>of(listener::closeAndAwait, network::close, discovery::close,
+                    () -> { if (store != null) store.close(); })) {
+                try { close.run(); }
+                catch (RuntimeException | LinkageError failure) { error = true; }
             }
+            boolean failed = error;
+            if (interactive) Platform.runLater(() -> saving.finished(failed));
         });
         io.shutdown();
     }

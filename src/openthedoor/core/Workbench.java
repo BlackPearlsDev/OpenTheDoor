@@ -20,7 +20,7 @@ public final class Workbench {
     private Workbench() {}
 
     public static final String VERSION = Objects.requireNonNullElse(
-            Workbench.class.getPackage().getImplementationVersion(), "3.0.0-dev.5");
+            Workbench.class.getPackage().getImplementationVersion(), "3.0.0-dev.6");
 
     public static ScanResult analyze(Path source) throws IOException {
         return ScanResult.from(new UniversalAnalyzer().analyze(source,Analysis.Options.DEFAULT,n -> {}),source);

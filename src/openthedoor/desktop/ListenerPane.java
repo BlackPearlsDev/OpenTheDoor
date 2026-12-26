@@ -39,7 +39,12 @@ final class ListenerPane {
     private Label events, bytes, missed, recorded, pending, rejected, activeCount, pauses;
     private Label readRate, writeRate, heap, queue, state;
     private long announced;
-    private CaptureStats stats;
+    private volatile CaptureStats stats;
+
+    SaveProgress.Counts counts() {
+        var current = handle;
+        return SaveProgress.Counts.of(current == null ? stats : current.stats());
+    }
 
     ListenerPane(Workspace ui) { this.ui = ui; }
 
@@ -313,6 +318,7 @@ final class ListenerPane {
         Platform.runLater(() -> {
             changing = false;
             problem = error;
+            if ("stopped".equals(success)) ui.saving.done(this, error != null);
             if ("stopped".equals(success) || error != null) raw = false;
             ui.log(error == null ? t(success) + "   " + address() : t(error));
             ui.render();
@@ -320,6 +326,7 @@ final class ListenerPane {
     }
 
     private void stop() {
+        ui.saving.watch(this, this::counts);
         changing = true;
         check = null;
         ui.render();
@@ -331,8 +338,8 @@ final class ListenerPane {
             } catch (RuntimeException e) {
                 error = "captureError";
             } finally {
+                stats = previous.stats();
                 handle = null;
-                Platform.runLater(() -> stats = previous.stats());
             }
             finish(error, "stopped");
         });
@@ -389,9 +396,14 @@ final class ListenerPane {
 
     /** Called off the UI thread, before the workspace lock is released. */
     void closeAndAwait() {
-        worker.execute(() -> {
-            if (handle != null) handle.close();
-            handle = null;
+        var finished = worker.submit(() -> {
+            var current = handle;
+            if (current == null) return;
+            try { current.close(); }
+            finally {
+                stats = current.stats();
+                handle = null;
+            }
         });
         worker.shutdown();
         boolean interrupted = false;
@@ -403,5 +415,7 @@ final class ListenerPane {
             }
         }
         if (interrupted) Thread.currentThread().interrupt();
+        if (finished.state() == java.util.concurrent.Future.State.FAILED)
+            throw new IllegalStateException("Listener close failed", finished.exceptionNow());
     }
 }

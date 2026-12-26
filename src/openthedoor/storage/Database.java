@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Project database schema, transaction boundaries and connection-local settings. */
 final class Database {
-    static final int VERSION = 6;
+    static final int VERSION = 7;
     private static final int APPLICATION = 0x4F544444; // OTDD
     private Database() {}
 
@@ -68,6 +68,7 @@ final class Database {
                             s.execute("ALTER TABLE observations ADD COLUMN analyzer_version TEXT NOT NULL DEFAULT ''");
                         }
                         case 6 -> NetworkData.migrate(s);
+                        case 7 -> DiscoverySchema.migrate(s);
                         default -> throw new SQLException("Unknown migration");
                     }
                     s.execute("PRAGMA user_version=" + step);
@@ -149,6 +150,7 @@ final class Database {
                 || number(db,"SELECT count(*) FROM projects") != 1) return false;
         // v1/v2 have no capture tables. The backup must retain its pre-upgrade schema.
         if (number(db,"PRAGMA user_version")<3) return true;
+        if(number(db,"PRAGMA user_version")>=7 && !DiscoverySchema.intact(db))return false;
         // Every committed V2 observation and peer has exactly one private detail row.
         if (number(db,"PRAGMA user_version")>=6 && number(db,"""
                 SELECT EXISTS(SELECT 1 FROM listener_sessions l JOIN sessions s ON l.session_id=s.id

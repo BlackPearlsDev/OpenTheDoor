@@ -88,7 +88,9 @@ final class EndpointPane {
             open.disableProperty().bind(grid.table.getSelectionModel().selectedItemProperty().isNull());
             copy.disableProperty().bind(open.disableProperty());
             grid.openWith(this::open);
-            var actions = row(10, label(project.name(), "muted"), space(), copy, open);
+            var matches = ui.discovery.matchesButton(() -> grid.selected().id());
+            matches.disableProperty().bind(open.disableProperty());
+            var actions = row(10, label(project.name(), "muted"), space(), matches, copy, open);
             var list = new VBox(9, filters, grid.table, grid.pager, actions);
             grid.load(() -> {
                 int offset = grid.offset();

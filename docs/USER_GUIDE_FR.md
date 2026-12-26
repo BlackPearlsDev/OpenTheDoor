@@ -1,4 +1,19 @@
-# OpenTheDoor 3.0.0-dev.5 · Guide Windows
+# OpenTheDoor 3.0.0-dev.6 · Guide Windows
+
+## Découvrir les communications en cinq étapes
+
+1. Dans un projet de test, ouvrez **Analyse du jeu** et analysez [discovery-client.json](examples/discovery-client.json), fourni dans le dossier docs/examples. Vous pouvez aussi commencer directement par la démo.
+2. Ouvrez **Découverte réseau → Assistant de découverte**. Gardez **Exemple hors ligne**, vérifiez le périmètre et démarrez. Aucun pilote nécessaire. Les dix trames restent dans le projet.
+3. Examinez les deux flux et la vue DNS. La réponse associe api.game.example à 198.51.100.42 pendant 120 secondes. Un flux TCP atteint cette adresse. Le nom est aussi visible dans HTTP.
+4. Dans les corrélations, ouvrez le paquet puis la preuve du client. Si vous avez analysé le fichier après la capture, recalculez les rapprochements. L’avis que vous inscrivez reste distinct de l’indice automatique.
+5. Ouvrez la carte. Faites glisser la vue et choisissez une destination pour retrouver ses paquets. Le volume règle l’épaisseur des liens. Le regroupement concerne la page affichée.
+
+### Avec vos propres données
+
+- Importez ou déposez un seul PCAP ou PCAPNG local autorisé. Par défaut, le projet conserve une référence, les métadonnées et le SHA-256. Gardez le fichier en place. La copie facultative conserve les octets capturés des trames, sans reproduire le conteneur. Après une interruption, **Reprendre l’import** exige le même original et une empreinte déjà calculée. L’annulation avant cette empreinte exige un nouvel import.
+- Pour le direct sous Windows x64, choisissez une interface et le port d’un service de test autorisé. Le pilote facultatif vient du [site de Npcap](https://npcap.com/). Contrôlez le filtre, les limites et le périmètre avant de confirmer. L’attribution du processus est un indice facultatif. **Figer la vue** laisse l’enregistrement actif. Arrêtez puis attendez la sauvegarde.
+- Dans **Android et diagnostic**, consultez les limites du poste ou importez une capture Android compatible. Aucun réglage d’appareil n’est changé.
+- Vérifiez erreurs, troncatures, rejets et pertes. Indisponible signifie inconnu. Les données chiffrées et les messages répartis sur plusieurs trames peuvent masquer le domaine. Un rapport JSON, CSV ou Markdown utilise des alias pour toute la capture sélectionnée. Le filtre visuel ne la réduit pas. Un PCAP ou PCAPNG brut peut contenir des secrets. Supprimer la capture préserve l’original externe et les sauvegardes.
 
 ## Essayer le réseau en une minute
 
@@ -49,7 +64,7 @@ La fin des tâches indique que les lectures prévues sont terminées. Le détail
 
 **Mode expert** modifie les analyses suivantes jusqu’au changement de projet ou à la fermeture. Vous pouvez choisir les familles d’analyse, limiter la mémoire utilisée par les résultats et ajouter une règle par ligne, par exemple `example.test=API`. Les réglages initiaux autorisent 1 Gio pour le fichier, 512 Mio par entrée, 1 Gio décompressé au total, deux niveaux imbriqués sous la racine, 20 000 entrées et 10 000 chaînes. Le texte en flux peut dépasser les 16 premiers Mio réservés aux structures. Les ZIP chiffrés, multivolumes et ZIP64 ne sont pas pris en charge. Un format reconnu peut rester partiel. Les métadonnées IL2CPP couvertes se limitent à certaines structures des versions 24, 27, 29, 31 et 112. Le profil 112 testé provient de Unity 6000.7.0f1 WebGL.
 
-Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. Avant une migration sur place, OpenTheDoor crée et contrôle une copie privée dans le dossier `backups`. Gardez assez d’espace libre pour un double du projet. Si la copie échoue, le projet reste indisponible et son schéma est préservé. La migration vers le schéma 6 est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
+Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. Avant une migration sur place, OpenTheDoor crée et contrôle une copie privée dans le dossier `backups`. Gardez assez d’espace libre pour un double du projet. Si la copie échoue, le projet reste indisponible et son schéma est préservé. La migration vers le schéma 7 est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
 
 ## Retrouver son travail
 
@@ -68,7 +83,7 @@ Un premier projet est créé au démarrage. Cliquez sur **Projets** puis **Nouve
 
 Seuls les clients de ce PC peuvent se connecter à cette écoute. TCP reçoit des fragments sans répondre. HTTP reste en clair, même sur le port 443. Pour HTTPS ou WSS, utilisez les écoutes gérées avec un certificat local. Le volume HTTP compte les corps des requêtes et réponses. Si le nombre de journaux incomplets augmente, ralentissez le client puis recommencez.
 
-ADB et Npcap sont facultatifs. Leur présence indique uniquement la détection de fichiers locaux. Aucune capture passive, connexion à un émulateur ou modification Windows ne se produit.
+ADB et Npcap sont facultatifs. Le diagnostic peut consulter la liste des appareils du service ADB local déjà actif.
 
 ## Lire une capture
 
@@ -84,7 +99,7 @@ Dans **Projets → Stockage et transferts**, **Changer de dossier** ouvre un aut
 
 - **Exporter le projet** crée une sauvegarde privée non chiffrée, captures comprises. **Importer un projet** restaure une copie indépendante. Utilisez uniquement des sauvegardes fiables. Les archives clientes restent séparées.
 - **Exporter les réglages** et **Importer les réglages** transfèrent le mode, le port et la limite dans un projet neuf. Choisissez toujours un nouveau nom de fichier.
-- **Exporter pour Codex** crée un ZIP local de 29 fichiers au format V4 avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Le résumé réseau comprend les transports, les volumes, les contrôles, les hypothèses et l’intégrité. Arrêtez les écoutes et vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
+- **Exporter pour Codex** crée un ZIP local de 40 fichiers au format V5 avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Le résumé réseau comprend les transports, les volumes, les contrôles, les hypothèses et l’intégrité. Arrêtez les écoutes et captures puis vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
 
 ## Reprendre l’ancien environnement
 

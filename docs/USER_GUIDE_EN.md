@@ -1,4 +1,19 @@
-# OpenTheDoor 3.0.0-dev.5 · Windows guide
+# OpenTheDoor 3.0.0-dev.6 · Windows guide
+
+## Discover communications in five steps
+
+1. In a test project, scan the supplied [discovery-client.json](examples/discovery-client.json) in the game analyzer. You can also start with the example alone.
+2. Open **Network Discovery** and the assistant. Choose **Offline example**, confirm the scope and start. No driver is required. The ten generated frames stay in your project.
+3. Inspect the two flows and DNS. A reply associates api.game.example with 198.51.100.42 for 120 seconds. A TCP flow reaches that address and HTTP carries the same name.
+4. Open the packet and client evidence from the correlations view. Recalculate matches if you scanned the file later. Manual decisions remain separate from automatic signals.
+5. Open the map. Drag and choose a destination to inspect the packets. Edge width reflects bytes. Grouping applies to the current page.
+
+### Using your own data
+
+- Import or drop one authorized local PCAP or PCAPNG. The default stores metadata, a reference and a SHA-256 digest. Keep the original in place. Optional copying retains captured frame bytes without duplicating the container. Resume requires the original and a completed initial hash. Restart if cancelled before that hash.
+- For live capture on Windows x64, select an interface and an authorized test service port. The optional driver is available from [Npcap](https://npcap.com/). Check scope, filter and limits before confirming. Process attribution provides optional clues. Pausing the view leaves recording active. Stop and wait for saving to finish.
+- Open Android diagnostics to check host visibility or import a compatible Android capture. No device settings are changed.
+- Review errors, truncation, rejection and losses. Unavailable means unknown. Encryption and messages split across frames can hide names. JSON, CSV and Markdown use aliases and cover the selected recording independent of display filters. Raw PCAP and PCAPNG may contain secrets. Deleting a recording leaves the external original and backups intact.
 
 ## Try the network in a minute
 
@@ -49,7 +64,7 @@ A finished task list means the planned work ended. Structural coverage describes
 
 **Expert mode** changes subsequent scans until you switch projects or close the application. Select analysis families, set resource limits or add one rule per line such as `example.test=API`. Defaults allow 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root, 20,000 entries and 10,000 strings. Streaming text can go beyond the first 16 MiB used for structural analysis. Encrypted, split and ZIP64 archives are unsupported. Recognized files may be partial. IL2CPP metadata support covers selected layouts of versions 24, 27, 29, 31 and 112. The tested 112 layout comes from Unity 6000.7.0f1 WebGL.
 
-Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Before an in-place migration the app creates and checks a private copy under `backups`. Keep enough free space for a second copy. If the backup fails, the project stays unavailable and its schema remains unchanged. Migration to schema 6 is automatic. Older versions cannot open the new schema.
+Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Before an in-place migration the app creates and checks a private copy under `backups`. Keep enough free space for a second copy. If the backup fails, the project stays unavailable and its schema remains unchanged. Migration to schema 7 is automatic. Older versions cannot open the new schema.
 
 ## Return to a project
 
@@ -68,7 +83,7 @@ The app creates a first project and reopens the most recent project automaticall
 
 The listener accepts local clients on this computer only. TCP receives data without replying. A read can contain part of a message or multiple messages. HTTP counts body bytes. If incomplete logs increase, slow down the test client and repeat. HTTP is plaintext even on port 443. Use a managed listener with a local certificate for HTTPS or WSS.
 
-ADB and Npcap are optional. Detection checks local files only. The app does not start passive capture, connect to emulators or change Windows settings.
+ADB and Npcap are optional. Requested diagnostics may list devices through an already running local ADB daemon.
 
 ## Read a capture
 
@@ -84,7 +99,7 @@ In **Projects → Storage and transfers**, **Change workspace** opens a differen
 
 - **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
 - **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
-- **Export for Codex** creates a 29-file local V4 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and review before sharing. Nothing is uploaded automatically.
+- **Export for Codex** creates a 40-file local V5 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and captures and review before sharing. Nothing is uploaded automatically.
 
 ## Existing configurations
 

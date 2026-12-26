@@ -46,6 +46,12 @@
 .version { -fx-font-size: 12px; }
 .brand { -fx-font-size: 19px; -fx-font-weight: bold; }
 .title { -fx-font-size: 27px; -fx-font-weight: bold; }
+#dc-screen .titled-pane > .title {
+    -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 7 11;
+    -fx-background-color: -rail; -fx-border-color: -edge; -fx-border-radius: 4;
+}
+#dc-screen .titled-pane > .content { -fx-background-color: -surface; -fx-border-color: -edge; }
+#dc-pause { -fx-font-size: 12px; -fx-padding: 5 9; -fx-cursor: hand; }
 .section { -fx-font-size: 17px; -fx-font-weight: bold; }
 .count { -fx-font-size: 23px; -fx-font-weight: bold; }
 .mono, .console, .badge { -fx-font-family: "Consolas"; }

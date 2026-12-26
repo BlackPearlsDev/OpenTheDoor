@@ -1,6 +1,8 @@
 # OpenTheDoor contributor instructions
 
-Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_5.md) before changing behavior. Respond to the owner in plain French. Keep both messages and messagesNetwork key sets paired in English and French. Use the [network guide](docs/NETWORK_ENGINE.md) for session boundaries and [transport matrix](docs/SUPPORTED_PROTOCOLS.md) for measured support. Verify facts and record evidence.
+Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_6.md) before changing behavior. Respond to the owner in plain French. Keep messages, messagesNetwork, messagesDiscovery and messagesTools key sets paired in English and French. Use the [network guide](docs/NETWORK_ENGINE.md) for session boundaries and [transport matrix](docs/SUPPORTED_PROTOCOLS.md) for measured support. Verify facts and record evidence.
+
+Consult [capture mode boundaries](docs/CAPTURE_ENGINE.md) and [privacy controls](docs/CAPTURE_PRIVACY.md). Use generated data for tests. Keep native integration tests explicit and confined to owned loopback endpoints. Keep unknown loss statistics nullable.
 
 ## Coordination
 

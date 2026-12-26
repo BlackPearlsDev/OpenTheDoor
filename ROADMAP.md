@@ -1,6 +1,6 @@
 # OpenTheDoor roadmap
 
-See the [00.5 report](docs/DELIVERY_00_5.md) for delivered scope. Later stages are proposals subject to validation.
+See the [00.6 report](docs/DELIVERY_00_6.md) for delivered scope. Later stages are proposals subject to validation.
 
 | Stage | Work and completion evidence |
 | --- | --- |
@@ -9,7 +9,8 @@ See the [00.5 report](docs/DELIVERY_00_5.md) for delivered scope. Later stages a
 | 00.3 · 3.0.0-dev.3 | Offline structural readers, expert limits, engine and protocol hypotheses, persistent investigations, version comparator, privacy-filtered reports and Codex V2 |
 | 00.4 · 3.0.0-dev.4 | Measured detection quality, compiled Android resources, selected Mono and IL2CPP layouts, one optional SDK adapter, evidence provenance, coverage and Codex V3 |
 | 00.5 · 3.0.0-dev.5 | Managed local listeners and clients on six transports, JSSE identities, monitoring, evidence links, diagnostics, V4 export and schema 6 |
-| 00.6 · next | Network Discovery, Passive Capture & PCAP. Plan explicit opt-in, authorized sources, offline fixtures and separate accounting for observed and dropped traffic. |
+| 00.6 · 3.0.0-dev.6 | Optional Npcap, streaming PCAP and PCAPNG, flow and DNS evidence, graph, links to investigations, Codex V5 and schema 7. Physical adapters and Android captures need further validation. |
+| 00.7 · next | Packet Inspector, Stream Reconstruction & Binary Analysis. Preserve gaps, order, provenance and explicit limits. |
 | 3.0 | Finish client analysis, provenance, explicit limit controls, generic endpoint explorer, engine evidence, project dashboard, full French parity and migration from the classic editor |
 | 3.1 | Consolidate authorized passive discovery and capture import after 00.6. Extend network diagnostics and cross-client interoperability. |
 | 3.2 | Packet inspector and protocol lab, TCP stream reconstruction, framing, comparisons, decoder profiles, indexed sessions, quotas and rotation |

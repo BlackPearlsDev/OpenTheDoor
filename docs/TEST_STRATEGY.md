@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Phase 00.6
+
+Run the full JDK 21 suite with the desktop enabled. Compare named tests against the previous JAR build. Exercise sustained and interrupted writes, quota, concurrent imports and explicit provider rejection. See [fixtures](CAPTURE_VALIDATION_CORPUS.md), [migration](DISCOVERY_MIGRATION.md) and [benchmarks](CAPTURE_BENCHMARKS_00_6.md). The optional native integration uses dedicated loopback sockets only.
+
 ## Phase 00.5
 
 Run the [listener benchmarks](NETWORK_BENCHMARKS.md), the [two-version migration](NETWORK_MIGRATION.md), the [TLS checks](TLS_CONFIGURATION.md) and the existing desktop tests on isolated profiles. Compare all 227 baseline case names. Verify both pairs of language bundles and archive redactions. Use synthetic data on loopback and an empty workspace. The local demo records the approved synthetic example. Retain the separate storage fault controls.

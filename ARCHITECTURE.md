@@ -1,5 +1,9 @@
 # Architecture
 
+## Discovery · 00.6
+
+[CaptureService](src/openthedoor/discovery/CaptureService.java) manages file and live jobs independently of the Netty listeners. Wire carries raw ticks, typed links and captured bytes. CaptureBatch persists structured metadata, optional snapshots and bounded flow state using the fair project write lock. [Details](docs/CAPTURE_ENGINE.md) · [Evidence](docs/CORRELATION_ENGINE.md) · [Migration](docs/DISCOVERY_MIGRATION.md).
+
 ## Current module boundaries
 
 One Maven application, Java 21. Packages separate responsibilities. Production sources under `src/openthedoor` retain the historical layout, tests live under `src/test/java`. Only the application packages and listed resources go into the JAR.
@@ -39,7 +43,7 @@ Research keys its immutable cache on the input digest, policy, reader descriptor
 Introduce interfaces when there are consumers and testable contracts. Keep dependencies pointed from front ends to application services to narrow storage and transport interfaces.
 
 - Keep project and session storage independent of future protocol decoding. Add external body segments only if measured benefits justify cross-file recovery.
-- Environment Detector and Diagnostic Engine will return evidence and suggested actions. Capture Engine will import PCAP/PCAPNG and optionally use Npcap after consent. Separate passive observations from active listeners.
+- Environment Detector and Diagnostic Engine will return evidence and suggested actions. Capture Engine now imports offline files and supports explicit Npcap acquisition.
 - Protocol Engine will turn directional streams into candidate frames. Packet Inspector and Protocol Lab will consume immutable records with provenance and confidence. Server Builder will run explicit scenarios against synthetic clients.
 - Security and report components will enforce output boundaries and exclusions. A reviewed Plugin API, automation CLI and local AI adapter will expose scoped operations. Neither plugins nor AI are required to run the application.
 

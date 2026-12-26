@@ -1,6 +1,7 @@
 package openthedoor;
 
 import openthedoor.cli.Commands;
+import openthedoor.cli.DiscoveryCommands;
 import openthedoor.core.Workbench;
 import openthedoor.desktop.WorkspaceApp;
 import openthedoor.ui.DesktopUi;
@@ -34,10 +35,16 @@ public final class Main {
                       --cli [config.properties [host [port]]]
                       --doctor [port]                   Local environment and port check
                       --network <workspace> <project-id> [listener-id ...]   Local V2, no payloads
+                      --capture interfaces               Local inventory only
+                      --capture <workspace> <project-id> demo | history | import <path> [--copy]
+                      --capture <workspace> <project-id> correlate <id> | view <id> <table> [offset] --private
+                      --capture <workspace> <project-id> resume <id> | export <id> <format> <path> [--raw]
+                      --capture <workspace> <project-id> live <device> "<targeted filter>" <seconds> --authorized
                       --version
                     Modes: auto, tcp-listen, http-listen (plain HTTP), tcp-proxy, apk-scan
                     """);
             case "--network" -> Commands.network(args);
+            case "--capture" -> DiscoveryCommands.run(args);
             case "--doctor" -> Commands.doctor(args);
             default -> {
                 int offset = command.equals("--cli") ? 1 : 0;

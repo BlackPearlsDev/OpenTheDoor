@@ -1,4 +1,49 @@
-# Command-line reference · 3.0.0-dev.5
+# Command-line reference · 3.0.0-dev.6
+
+## Capture and discovery
+
+Use `OpenTheDoor-cli.exe` in the extracted Windows application directory or `java -jar target/OpenTheDoor.jar` with `target/lib` beside the JAR. Close the desktop before opening the same workspace. Use an existing local workspace and the project UUID from its directory under `projects`. Opening an older workspace uses the [same migration and backup procedure](DISCOVERY_MIGRATION.md) as the desktop.
+
+```text
+OpenTheDoor-cli.exe --capture interfaces
+OpenTheDoor-cli.exe --capture <workspace> <project-id> demo
+OpenTheDoor-cli.exe --capture <workspace> <project-id> history
+OpenTheDoor-cli.exe --capture <workspace> <project-id> import <path> [--copy]
+OpenTheDoor-cli.exe --capture <workspace> <project-id> correlate <id>
+OpenTheDoor-cli.exe --capture <workspace> <project-id> view <id> <table> [offset] --private
+OpenTheDoor-cli.exe --capture <workspace> <project-id> resume <id>
+OpenTheDoor-cli.exe --capture <workspace> <project-id> export <id> <format> <path> [--raw]
+OpenTheDoor-cli.exe --capture <workspace> <project-id> live <device> "<targeted filter>" <seconds> --authorized
+```
+
+### Offline workflow
+
+The optional `view` command prints up to 100 local records as JSON from packets, flows, destinations, dns, tls, processes, protocols, interfaces, correlations, names, errors or map. Offset starts at zero. It can expose names, addresses and annotations. Keep the output private. It never prints frame bodies. Use `correlate` to refresh links after scanning a client.
+
+1. Use `demo` to store ten synthetic Ethernet frames in the selected project. No driver or network access is needed. The command prints a numeric capture ID.
+2. Use `history` for the latest 500 captures, including the copy and resume flags. It omits paths, filters, addresses and packet contents.
+3. Use `import` for a local PCAP or PCAPNG file you have permission to examine. The default retains metadata and a reference to the source file. Keep the original in place for later byte access. Pass `--copy` to store the packet bytes in the private project. Either mode may store sensitive metadata.
+4. If `resumable=true`, use `resume <id>` after a cancellation, interruption or recoverable failure. The original source must pass a fingerprint check. A live session is never resumed automatically.
+5. Use `export` with a new file in an existing local directory. JSON, CSV and Markdown use per-export address and domain aliases. Review reports before sharing. PCAP and PCAPNG require `--raw` and available packet data. Raw captures can include credentials, names and other private data. A referenced source must still match its fingerprint.
+
+| Format argument | File suffix | Required switch |
+| --- | --- | --- |
+| `json`, `csv`, `markdown` | `.json`, `.csv`, `.md` | None |
+| `pcap`, `pcapng` | `.pcap`, `.pcapng` | `--raw` |
+
+### Authorized local capture
+
+`interfaces` reads local inventory without opening a capture. It shows Npcap status, interface type, availability, loopback and virtual flags. Each available device has a local `nic-…` selector derived from the native ID. The selector can remain stable across runs. Keep it private. There is no default adapter. Missing or ambiguous selectors fail.
+
+Use `live` only for communications you are authorized to observe. It requires a device, a quoted targeted filter, a duration of 1–86,400 seconds and explicit `--authorized`. For example, on a loopback adapter with your own local TCP test service, use the filter `"tcp and host 127.0.0.1 and port 17883"`. The filter allows numeric hosts and conjunctions with `and`. A port requires TCP or UDP. A transport alone, empty filter, hostname or disjunction is rejected. Shell history may retain command arguments.
+
+The CLI uses a 65,535-byte snapshot limit, a 256 MiB volume limit and metadata storage. Process attribution and raw recording are disabled for CLI live capture. Ctrl+C requests a stop and drains accepted writes. Forced termination can still interrupt work. Check `history` afterwards.
+
+### Accounting and exit status
+
+The final line separates provider counters (`observed`, `dropped`) from application counters. `UNKNOWN` means the provider supplied no value. `delivered` counts frames delivered to the application, `accepted` those admitted and `stored` those committed. `bytes` counts captured bytes even when only metadata is kept. Inspect `rejected`, `incomplete`, `pending`, `truncated`, `pressure` and `warnings` separately. Inspect the [decoder limits](DECODERS_00_6.md) before treating protocol hints as evidence.
+
+A complete job or the requested live duration (`state=LIMIT issue=DURATION`) exits successfully when there are no reported losses or truncations. A partial job, volume limit, failed command or reported loss returns nonzero. History remains available for committed rows.
 
 ## Managed project listeners
 
@@ -62,6 +107,6 @@ targetPort=9090
 savePackets=false
 ```
 
-JavaFX owns the persistent project workspace. CLI and Swing retain the original independent console and optional recording directory. A console line confirms output to the stream only. When the writer is saturated, check warnings and the final incomplete or rejected count. No automatic pruning is performed.
+JavaFX, `--network` and `--capture` use the persistent project workspace. The classic `--cli` and Swing paths retain the independent console and optional recording directory. A console line confirms output to the stream only. When the writer is saturated, check warnings and the final incomplete or rejected count. No automatic pruning is performed.
 
 The CLI uses the offline analyzer with the default profile and a compatibility Markdown summary. It can include host names and paths. Review before sharing. The JavaFX expert panel controls desktop analysis limits and rules. There is no CLI switch for them yet. The [protocol matrix](PROTOCOL_ENGINE.md) lists the evidence available in each mode.

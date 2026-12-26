@@ -131,6 +131,7 @@ class WorkspaceTest {
             capture("short-fr");
             verifyClientSummary();
             NetworkWorkflow.check(this);
+            DiscoveryWorkflow.check(this);
             if (uiError.get() != null) throw new AssertionError("JavaFX event failed", uiError.get());
         } finally {
             fx(() -> {
@@ -495,7 +496,7 @@ class WorkspaceTest {
         assertNotNull(editor);
         await(ui::idle);
         assertSame(editor, fx(() -> ui.stage.getScene().lookup("#inquiryTitle")));
-        assertEquals(before.size() + 1, history.runs().size());
+        assertEquals(before.size() + 1, history.runs().size(), fx(this::log));
         long latest=history.runs().getFirst().id();
         fx(() -> { ui.inspect(latest, "wss://"); return null; });
         select("evidenceTable", 0);

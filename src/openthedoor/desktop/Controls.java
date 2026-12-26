@@ -66,6 +66,7 @@ final class Controls {
             case "analysis" -> "M10 2A8 8 0 1 1 9.99 2 M16 16L22 22 M6 10H14 M10 6V14";
             case "comparison" -> "M9 5H3V20H9Z M15 5H21V20H15Z M12 2V3 M12 7V9 M12 13V15 M12 19V22";
             case "investigation" -> "M18 10V3H4V21H10 M8 8H14 M8 12H10 M16 12A4 4 0 1 1 15.99 12 M19 19L22 22";
+            case "discovery" -> "M12 2 A10 10 0 1 1 2 12 M12 7 A5 5 0 1 1 7 12 M12 12 L3 3";
             case "listener" -> "M1 12H6L10 3L14 21L18 12H23";
             case "doctor" -> "M12 2L21 6V12Q21 19 12 23Q3 19 3 12V6Z M8 12L11 15L16 9";
             case "legacy" -> "M4 3H20Q22 3 22 5V19Q22 21 20 21H4Q2 21 2 19V5Q2 3 4 3Z M2 8H22 M7 12L10 15L7 18 M13 18H17";

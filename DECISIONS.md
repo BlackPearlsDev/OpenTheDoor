@@ -1,7 +1,9 @@
-# Décisions techniques · 00.1 à 00.3
+# Décisions techniques · 00.1 à 00.6
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.6 · Capture | JNA 5.17.0 sous Apache 2.0, Npcap facultatif et externe, lecteurs Java hors ligne. [Choix et alternatives](docs/NPCAP_INTEGRATION.md) |
+| 00.6 · Données | Référence SHA-256 par défaut, copie des trames sur accord, statistiques absentes laissées inconnues, liens entre preuves consultables. [Moteur](docs/CAPTURE_ENGINE.md) |
 | D01 · Java 21 et Maven Wrapper | Remplacer les listes manuelles de sources et le classpath non reproductible. Les scripts restent des entrées compatibles. Le JAR actif est dans target avec son dossier lib. Les deux binaires historiques suivis par Git sont préservés, exclus du build et du ZIP. |
 | D02 · Paquets Java par responsabilité | Stabiliser les interfaces avec des tests avant d’introduire plusieurs artefacts Maven. Sept anciennes classes directement dans net étaient exclues par les deux builds et sans appelant. Les implémentations actives restent sous net.http, net.tcp, net.proxy et detect. |
 | D03 · Deux bureaux durant la migration | JavaFX est le démarrage par défaut. Swing reste accessible via --ui et Éditeur classique pour ne pas perdre l’édition des propriétés, le proxy ou la lecture d’anciens rapports. Il ouvre son propre processus. |

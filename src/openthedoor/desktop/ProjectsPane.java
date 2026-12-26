@@ -97,6 +97,7 @@ final class ProjectsPane {
                         return fallback(store);
                     });
                 },"danger"));
+        actions.getChildren().add(ui.discovery.importButton());
         var controls = panel(12,label(p.name(),"section"),description,
                 label(t("created") + "   " + date(p.created()) + "       " + t("modified") + "   " + date(p.modified()),"muted"),
                 actions);
@@ -318,7 +319,7 @@ final class ProjectsPane {
         if (!ui.canSwitch()) return;
         var p = ui.project();
         var store = ui.store();
-        if (confirm("codex", t("shareHint"))) save("codex","zip","exports",file -> ShareArchive.codexV4(store,p,file));
+        if (confirm("codex", t("shareHint"))) save("codex","zip","exports",file -> ShareArchive.codexV5(store,p,file));
     }
 
     private void style(Dialog<?> dialog,String title) {

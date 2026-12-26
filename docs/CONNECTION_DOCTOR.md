@@ -1,4 +1,8 @@
-# Diagnostic de connexion · Version 2
+# Diagnostic de connexion · Version 3
+
+Dans **Découverte réseau → Android et diagnostic**, vérifiez fournisseur et sélection, espace, file, avertissements, empreinte du fichier, indices ADB, liaisons et pertes. Le filtre est vérifié localement. Seule une ouverture demandée établit les droits réels. Les contrôles portent sur le projet et la session sélectionnés. Le rapport texte local écarte adresses, noms et identifiants. [Parcours Android](ANDROID_CAPTURE_WORKFLOW.md).
+
+## Écoutes locales
 
 Dans **Moniteur réseau → Écoutes**, sélectionnez une seule ligne et cliquez sur **Diagnostic**. Pour HTTPS ou WSS, fournissez le mot de passe de l’identité locale. Le diagnostic utilise le service choisi. Il peut ouvrir un pair et envoyer un exemple ou GET /, donc produire des événements dans la session. Arrêtez les autres essais si vous voulez les distinguer. Le diagnostic général conserve les vérifications de présence des outils et de disponibilité d’un port TCP.
 

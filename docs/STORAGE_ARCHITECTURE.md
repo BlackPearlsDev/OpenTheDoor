@@ -1,4 +1,8 @@
-# Persistent storage in 3.0.0-dev.5
+# Persistent storage in 3.0.0-dev.6
+
+## Schema 7
+
+[Verified migration](DISCOVERY_MIGRATION.md) adds captures, interfaces, packets, flows, DNS, TLS, processes, name records, issues, matches and reviews. Source metadata and statistics belong to captures. References point to external files and offsets. Optional byte retention uses one BLOB per frame. A private backup includes that data and retains external references. A new workspace cannot retrieve missing originals. [Batch boundaries and failure handling](CAPTURE_ENGINE.md).
 
 ## Workspace ownership
 

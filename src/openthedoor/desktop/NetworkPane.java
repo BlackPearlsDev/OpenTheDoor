@@ -76,6 +76,18 @@ final class NetworkPane {
     }
     void close(){shutdown(service,client,packets);}
 
+    SaveProgress.Counts counts(Set<String> ids) {
+        if (service == null) return SaveProgress.Counts.EMPTY;
+        var total = SaveProgress.Counts.EMPTY;
+        for (var view : service.listeners()) {
+            if (ids != null && !ids.contains(view.config().id())) continue;
+            total = total.plus(SaveProgress.Counts.of(view.stats()));
+            if (view.state() == State.FAILED && !view.session().isEmpty())
+                total = total.plus(new SaveProgress.Counts(0,0,true));
+        }
+        return total;
+    }
+
     private void navigate(int page) {
         tab=page;
         ui.navigate("listener");
@@ -254,7 +266,7 @@ final class NetworkPane {
         private final Button peers=action(ui,"netPeers","netShowPeers",()->openPeers(selected));
         private final Button add=action(ui,"netNew","netNew",()->edit(ListenerConfig.local(Transport.TCP,0),false),"primary");
         private final Button all=action(ui,"netStartAll","netStartAll",this::startAll);
-        private final Button stopAll=action(ui,"netStopAll","netStopAll",()->work(()->{service.stopAll();return true;},ok->ui.log(t("stopped"))));
+        private final Button stopAll=action(ui,"netStopAll","netStopAll",()->stop(service.listeners()));
         private boolean updating;
 
         private ListenerView current(){return table.getSelectionModel().getSelectedItem();}
@@ -399,8 +411,30 @@ final class NetworkPane {
         }
 
         private void stop(){
-            var list=selection().stream().filter(v->v.state()==State.RUNNING).toList();
-            work(()->{for(var v:list)service.stop(v.config().id());return list.size();},n->ui.log(t("netStopped")+" "+n));
+            stop(selection());
+        }
+
+        private void stop(List<ListenerView> list){
+            if (changing || !ready) return;
+            var ids = new LinkedHashSet<String>();
+            for (var v : list) if (v.state() == State.RUNNING) ids.add(v.config().id());
+            if (ids.isEmpty()) return;
+            changing = true;
+            ui.saving.watch(NetworkPane.this, () -> counts(ids));
+            refresh();
+            ui.async(() -> {
+                ids.forEach(service::stop);
+                return counts(ids);
+            }, result -> {
+                changing = false;
+                ui.saving.done(NetworkPane.this, result.failed());
+                if (!result.failed()) ui.log(t("netStopped")+" "+ids.size());
+                refresh();
+            }, () -> {
+                changing = false;
+                ui.saving.done(NetworkPane.this, true);
+                refresh();
+            });
         }
 
         private void duplicate(){

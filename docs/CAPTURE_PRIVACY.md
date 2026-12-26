@@ -1,0 +1,26 @@
+# Données privées et partage · 00.6
+
+La découverte nécessite une source choisie explicitement. Les imports restent hors ligne. Le direct utilise une interface et une règle numérique ciblée. Le choix du port peut inclure plusieurs applications. Réduisez le périmètre, la durée et le volume à ce qui est autorisé. L’enregistrement brut et l’attribution de processus sont désactivés par défaut pour le direct. L’inventaire et le diagnostic ne démarrent aucune capture.
+
+## Ce qui reste local
+
+- Le projet SQLite, son journal, les sauvegardes et les dossiers de test sont privés et en clair. Leurs droits dépendent du compte et du stockage choisi. Le nom du fichier, son empreinte, le chemin, les interfaces, filtres, horodatages, noms lisibles, adresses, ports, associations et notes sont potentiellement identifiants. Des indices de PID et de nom de processus sont possibles sur demande.
+- Par défaut, l’import conserve une référence et les métadonnées. Une copie autorisée conserve les trames dans la base, même si elles contiennent des données personnelles. Le lecteur saute les blocs DSB. Il ne collecte pas de champs d’authentification et n’exécute pas le contenu du fichier. Gardez les originaux et leurs sauvegardes sous contrôle.
+- Figer, masquer ou filtrer l’affichage ne modifie aucune donnée persistée. La suppression confirmée d’une capture terminée retire ses lignes et ses liens. Elle ne modifie ni le fichier original, ni les sauvegardes, ni les notes d’investigation conservées. Elle ne garantit pas un effacement physique des pages du disque.
+- Un export local échoue si le nom existe déjà. Le PCAP et le PCAPNG demandent un choix explicite. Ils peuvent révéler les échanges complets, des attributs de carte et des noms. Les [limites de réécriture](PCAP_COMPATIBILITY.md) précisent les pertes de métadonnées. Le JSON, le CSV et le Markdown de découverte donnent les flux avec des alias propres au rapport. Ils couvrent la capture sélectionnée indépendamment du filtre d’affichage.
+
+## Export for Codex V5
+
+Le bureau crée un ZIP local de **40 fichiers**. Les quatre versions historiques restent disponibles dans l’API. L’archive V5 comprend les 29 fichiers de V4 et les onze entrées suivantes.
+
+| Entrées | Lecture |
+| --- | --- |
+| CAPTURE_SUMMARY.json, CAPTURE_INTERFACES.json, CAPTURE_STATISTICS.json | Source, période UTC en millisecondes lorsqu’elle existe, état, alias de filtre, liaison, résolution et compteurs. Une valeur nulle signale une statistique indisponible. |
+| NETWORK_FLOWS.json, OBSERVED_ENDPOINTS.json | Paires pseudonymisées, transport, ports, temps, débits déductibles et volumes par sens. |
+| DNS_OBSERVATIONS.json, TLS_OBSERVATIONS.json, PROCESS_OBSERVATIONS.json | Noms et valeurs remplacés par des alias, type, durée, indices de négociation et confiance d’attribution. |
+| STATIC_DYNAMIC_CORRELATIONS.json | Lien entre alias d’endpoint, paquet témoin, flux, règle, niveau et décision d’enquête. |
+| CAPTURE_LIMITATIONS.md, DISCOVERY_REPORT.md | Limites et parcours de lecture pour reprendre l’investigation. |
+
+Le manifeste précise la version du producteur, le schéma, les sources et la période, le nombre de filtres et de statistiques disponibles ou inconnues, les exclusions et la portée des preuves. Les expressions exactes sont remplacées par un alias dans le résumé. Les neuf tables de découverte sont lues dans une même transaction. Arrêtez toutes les écritures avant de comparer plusieurs modules. Une capture active ne fournit qu’un état provisoire des données validées.
+
+Les entrées de découverte excluent les trames et fichiers originaux, chemins, notes libres, noms de processus, PID, identifiants de carte et filtres littéraux. Les alias salés permettent de comparer des lignes du même ZIP. Les ports, volumes, dates, associations et empreintes de l’inventaire peuvent encore identifier un contexte. Relisez le ZIP avant partage. Le logiciel ne l’envoie à aucun service.

@@ -119,6 +119,7 @@ final class ProjectExchange {
                 execute(c,"UPDATE projects SET id=?,name=?,archived=0,modified=?",id,name,System.currentTimeMillis());
                 execute(c,"UPDATE sessions SET project_id=?",id);
                 CaptureSchema.recover(c);
+                DiscoverySchema.recover(c);
                 return null;
             });
         }

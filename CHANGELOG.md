@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-dev.6 · 2026-12-26 · Phase 00.6
+
+- Added Network Discovery, streaming PCAP and PCAPNG, optional targeted Npcap capture, CLI and Android diagnostics.
+- Added DNS, visible TLS metadata, flow grouping, process hints, a map, static evidence links and Codex V5.
+- Added verified schema 7 migration, cancellation and resumption, separate loss counters and progress while saving.
+- See [measurements and limitations](docs/DELIVERY_00_6.md).
+
 ## 3.0.0-dev.5 · 2026-12-26 · Phase 00.5
 
 - Added the network monitor, managed local listeners, test client and doctor for TCP, UDP, HTTP/1.1, HTTPS, WS and WSS. TLS uses per-environment PKCS#12 identities.

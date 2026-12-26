@@ -91,7 +91,7 @@ final class SessionPane {
             compareBar.managedProperty().bind(compareBar.visibleProperty());
             clearComparison();
             grid.openWith(this::open);
-            var actions = row(7, open, rename, export, compare, space(), remove);
+            var actions = NetworkControls.actions(open, rename, export, compare, ui.discovery.importButton(), remove);
             var list = new VBox(8, filters, compareBar, grid.table, grid.pager, headline, actions);
             grid.load(() -> {
                 int page = grid.page();

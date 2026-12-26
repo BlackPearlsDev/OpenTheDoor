@@ -1,4 +1,6 @@
-# Preuves et décisions · Phase 00.4
+# Preuves et décisions · Phase 00.6
+
+Les [rapprochements](CORRELATION_ENGINE.md) séparent l’adresse trouvée dans le client, le paquet enregistré, la règle utilisée et l’avis de l’enquêteur. La [version V5](CAPTURE_PRIVACY.md) ajoute onze fichiers à la V4.
 
 ## Savoir ce que l’on peut conclure
 
@@ -30,7 +32,7 @@ Le projet, ses aperçus, les chaînes et les sauvegardes SQLite sont privés et 
 - Markdown et HTML présentent la synthèse, les fichiers, les rôles, les preuves techniques, les avertissements et l’état des hypothèses. Les longues séries de chaînes, classes et méthodes restent dans le JSON ou le CSV. Le HTML est autonome et n’exécute aucun script.
 - Le CSV du rapport contient les lignes structurées. Le CSV filtré des chaînes contient par défaut la provenance pseudonymisée, la catégorie, la longueur et l’encodage. Une case décochée par défaut autorise explicitement les valeurs locales. Le programme neutralise les préfixes courants de formule et double les guillemets. Relire le fichier avant tout envoi.
 - L’export historique Codex V2 garde les sept documents historiques et ajoute le manifeste, l’inventaire, les technologies, le rapport moteur, les rôles, les observations, les hypothèses, les différences, les limites et les prochaines étapes. Les alias des hôtes sont propres au ZIP. Le détail porte sur la dernière analyse enrichie. Les adresses, sessions et hypothèses sont celles du projet. Les liens anciens sont comptés. VERSION_DIFF compare les deux dernières lectures, même si elles ont un contenu identique. Ce ZIP de 17 fichiers ne suffit pas pour restaurer le projet. Aucun téléversement.
-- Le bureau produit **Codex V3**, 21 documents. ANALYSIS_COVERAGE.json détaille la dernière analyse enrichie. ANALYZER_CAPABILITIES.json sépare les capacités du logiciel actuel des lecteurs ayant effectivement produit des preuves. VALIDATION_SUMMARY.md précise la portée des observations. PRIORITY_FINDINGS.json retient les rôles potentiels BACKEND, LOGIN et API dont la confiance dépasse LOW. Une priorité reste une hypothèse.
+- Le socle **Codex V3** comprend 21 documents. ANALYSIS_COVERAGE.json détaille la dernière analyse enrichie. ANALYZER_CAPABILITIES.json sépare les capacités du logiciel actuel des lecteurs ayant effectivement produit des preuves. VALIDATION_SUMMARY.md précise la portée des observations. PRIORITY_FINDINGS.json retient les rôles potentiels BACKEND, LOGIN et API dont la confiance dépasse LOW. Une priorité reste une hypothèse.
 - Reliez le champ related de ROLE à une première preuve, puis cherchez toutes les preuves dont related correspond à ref du rôle. L’alias file mène à l’empreinte de l’inventaire. Les versions antérieures au schéma 5 ne reçoivent pas de provenance inventée. Les annotations et les compteurs réseau sont séparés. Les catégories présentes dans l’historique global peuvent incorporer des choix humains. Les valeurs d’adresse et le contexte libre restent privés.
 - FRAGMENT garde une chaîne suspecte hors de la liste des adresses. L’examiner dans les preuves permet d’identifier une éventuelle omission. Un décalage négatif désigne une position indisponible. Pour un champ transformé, la plage peut désigner la structure parente. L’horodatage de la consultation et les chemins complets restent locaux.
 

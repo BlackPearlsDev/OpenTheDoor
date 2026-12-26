@@ -1,4 +1,8 @@
-# Transports et formats · 3.0.0-dev.5
+# Transports et formats · 3.0.0-dev.6
+
+Pour la découverte passive ou hors ligne, voir les [liaisons et protocoles](DECODERS_00_6.md), les [conteneurs PCAP et PCAPNG](PCAP_COMPATIBILITY.md) et les [limites de Npcap](NPCAP_INTEGRATION.md).
+
+## Écoutes
 
 Un transport est connu par l’écoute qui reçoit les données. Un format trouvé dans le contenu reste une hypothèse. La colonne « reconnu » précise la source de l’information. La persistance des corps exige un accord pour la session. Sans accord, le logiciel garde des métadonnées et des compteurs. Les mesures portent sur des échanges synthétiques autorisés en boucle locale.
 

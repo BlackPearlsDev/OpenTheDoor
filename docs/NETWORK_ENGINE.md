@@ -40,4 +40,4 @@ Une découverte statique peut préparer une écoute sur 127.0.0.1. La propositio
 
 L’export Codex V4 contient les 21 entrées de V3 et huit compléments. NETWORK_CONFIGURATION décrit les paramètres actuels. LISTENER_INVENTORY rattache les sessions aux alias des écoutes, même supprimées. CONNECTION_SUMMARY et NETWORK_EVENTS_SUMMARY regroupent pairs, directions, volumes et négociations disponibles. PROTOCOL_OBSERVATIONS regroupe les suggestions par hypothèse, donc une observation liée à plusieurs hypothèses peut apparaître plusieurs fois. NETWORK_DIAGNOSTICS et TLS_DIAGNOSTICS conservent les derniers contrôles. CAPTURE_INTEGRITY compare structure, longueurs et compteurs. Il ne certifie pas l’identité du contenu avec l’émetteur. Arrêter les services pour une vue stable entre modules. Les archives privées de sauvegarde restent distinctes et sensibles.
 
-La capture passive, PCAP, la reconstruction de flux, l’extension métier, les modules tiers et MCP restent hors de cette livraison.
+La [capture passive et les imports](CAPTURE_ENGINE.md) sont indépendants des écoutes depuis la phase 00.6. La reconstruction de flux reste prévue pour la suite.

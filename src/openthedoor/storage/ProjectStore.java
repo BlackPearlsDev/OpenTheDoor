@@ -43,6 +43,7 @@ public final class ProjectStore implements AutoCloseable {
                                 .resolve(id+"-before-v"+Database.VERSION+"-"+UUID.randomUUID()+".sqlite"));
                         read(db,file,id);
                         CaptureSchema.recover(db);
+                        DiscoverySchema.recover(db);
                         ready.add(id);
                     }
                 } catch (SQLException | RuntimeException e) {
@@ -213,7 +214,7 @@ public final class ProjectStore implements AutoCloseable {
     }
 
     private static void requireIdle(Connection db) throws SQLException {
-        if (number(db,"SELECT EXISTS(SELECT 1 FROM sessions WHERE status='ACTIVE')") != 0) {
+        if (number(db,"SELECT EXISTS(SELECT 1 FROM sessions WHERE status='ACTIVE') OR EXISTS(SELECT 1 FROM captures WHERE state='ACTIVE')") != 0) {
             throw new SQLException("Stop the listener before changing this project");
         }
     }
@@ -381,6 +382,10 @@ public final class ProjectStore implements AutoCloseable {
 
     public List<String> categories(Project p) {
         return query(p, db -> rows(db,"SELECT DISTINCT category FROM endpoints ORDER BY category",r -> r.getString(1)));
+    }
+
+    public long sourceCount(Project p,long endpointId) {
+        return query(p,db -> Database.number(db,"SELECT count(*) FROM findings WHERE endpoint_id=?",endpointId));
     }
 
     public List<Source> sources(Project p,long endpointId,int offset,int limit) {
