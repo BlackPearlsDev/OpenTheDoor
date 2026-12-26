@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0-dev.5 · 2026-12-26 · Phase 00.5
+
+- Added the network monitor, managed local listeners, test client and doctor for TCP, UDP, HTTP/1.1, HTTPS, WS and WSS. TLS uses per-environment PKCS#12 identities.
+- Added live and saved event views, peer metrics, bounded protocol detection, an echo demonstration, HTTP mock rules, explicit investigation links and filtered Codex V4 exports.
+- Added schema 6 with verified pre-migration backups. Kept historical listeners, proxy, CLI and session formats. See [validation](docs/DELIVERY_00_5.md).
+
 ## 3.0.0-dev.4 · 2026-12-26 · Phase 00.4
 
 - Added bounded Android table and alias resolution, Mono signatures and attributes, selected IL2CPP 24 and 112 layouts, typed endpoint signatures and reviewable binary fragments.

@@ -16,4 +16,6 @@ Give people a local way to study authorized game clients, understand how a test 
 
 ## Current commitment
 
+Phase 00.5 makes local authorized communication the priority. Test multiple listeners, compare exchange directions and retain the distinction between static evidence, hypotheses, observed data and explicit human confirmation. The [network delivery](docs/DELIVERY_00_5.md) precedes phase 00.6 on opt-in discovery and PCAP. Scanner validation continues in the [quality backlog](ROADMAP.md).
+
 Phase 00.4 validates static investigation against controlled builds and authorized software. Treat network usage and backend roles as hypotheses until independently verified. Keep external checks optional, preserve evidence and expand the independent validation set before widening compatibility claims. See the [delivery report](docs/DELIVERY_00_4.md).

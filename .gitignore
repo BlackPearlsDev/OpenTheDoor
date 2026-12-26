@@ -54,5 +54,13 @@ desktop.ini
 *.bak
 *.swp
 
+# Local server credentials
+*.p12
+*.pfx
+*.pem
+*.jks
+*.key
+*.pkcs12
+
 # Codex
 .codex

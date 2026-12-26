@@ -147,7 +147,12 @@ final class SessionPane {
             back.setId("sessionBack");
             var top = row(10, back, label(name(summary), "section"), space(),
                     label(mode(summary.mode())), label(state(summary.status()), "muted"));
-            var box = new VBox(8, top, note(project.name() + "   ·   " + date(summary.started()) + "   ·   "
+            var view = button(t("netPackets"), () -> ui.network.inspect(summary.id(),0));
+            view.setId("netSessionPackets");
+            var link = button(t("netLink"), () -> ui.network.link(summary.id(),detail.selected().seq()));
+            link.setId("netSessionLink");
+            link.disableProperty().bind(detail.table.getSelectionModel().selectedItemProperty().isNull());
+            var box = new VBox(8, top, row(10,view,link), note(project.name() + "   ·   " + date(summary.started()) + "   ·   "
                     + duration(summary) + "   ·   " + t("sessionWritten") + " " + summary.recorded()
                     + "   ·   " + t("bytes") + " " + summary.bytes()), note(stats(summary)));
             if ("tcp-listen".equalsIgnoreCase(summary.mode())) box.getChildren().add(note(t("eventTcpHint")));
@@ -306,6 +311,10 @@ final class SessionPane {
         return switch (value.toLowerCase(Locale.ROOT).replace('_', '-')) {
             case "tcp-listen" -> "TCP";
             case "http-listen" -> "HTTP";
+            case "https-listen" -> "HTTPS";
+            case "udp-listen" -> "UDP";
+            case "ws-listen" -> "WS";
+            case "wss-listen" -> "WSS";
             case "tcp-proxy" -> "TCP proxy";
             default -> value;
         };
@@ -323,7 +332,7 @@ final class SessionPane {
 
     private String kind(String code) {
         String prefix = "TCP read, hypothesis ";
-        if (!code.startsWith(prefix)) return code;
+        if (!code.startsWith(prefix)) return NetworkText.kind(ui,code);
         var type = code.substring(prefix.length());
         return "TCP · " + switch (type) {
             case "EMPTY", "TLS_HANDSHAKE", "WEBSOCKET_HANDSHAKE", "LENGTH_PREFIXED",

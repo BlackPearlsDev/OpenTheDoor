@@ -44,7 +44,7 @@ public final class SessionLogger implements AutoCloseable {
         managed = config.getCapture() != null;
         batchLimit = !managed && recording ? 1 : MAX_BATCH;
         try {
-            sink = managed ? new SqliteSession(config.getCapture(), id, name, recording)
+            sink = managed ? SqliteSession.open(config.getCapture(), id, name, recording)
                     : new CompatibilitySession(config, name);
         } catch (SQLException e) {
             throw new IllegalStateException("Cannot initialize capture database", e);
@@ -59,7 +59,8 @@ public final class SessionLogger implements AutoCloseable {
     public synchronized boolean saturated() { return saturated; }
     public boolean recording() { return recording; }
     public boolean managed() { return managed; }
-    public synchronized void bindFailed() { if (managed) fail("BIND"); }
+    public synchronized void bindFailed() { failed("BIND"); }
+    public synchronized void failed(String code){ if(managed)fail(code); }
 
     public synchronized CaptureStats stats() {
         long now = System.nanoTime();
@@ -84,6 +85,19 @@ public final class SessionLogger implements AutoCloseable {
     /** Nonblocking. Ownership of an accepted read snapshot passes to the writer. */
     public boolean tryLogPacket(long connection, TrafficDirection direction, Object source, Object destination, byte[] read) {
         return submit(connection, direction, source, destination, read, read.length, null, false);
+    }
+
+    /** Return the actual sequence used by the writer or zero when explicitly rejected. */
+    public synchronized long observe(long connection,boolean sent,openthedoor.capture.Observation observation,byte[] data) {
+        if(!managed)throw new IllegalStateException("Project capture required");
+        boolean ok=submit(connection,sent?TrafficDirection.SERVER_TO_CLIENT:TrafficDirection.CLIENT_TO_SERVER,
+                observation,null,recording?data:null,data.length,observation.kind(),false);
+        return ok ? received : 0;
+    }
+    public synchronized void reject(int size) {
+        received++;
+        bytes+=size;
+        rejected++;
     }
 
     public void logHttp(TrafficDirection direction, Object source, Object destination,
@@ -129,23 +143,29 @@ public final class SessionLogger implements AutoCloseable {
     }
 
     public synchronized long openConnection() {
+        return openConnection(null);
+    }
+    public synchronized long openConnection(openthedoor.capture.PeerInfo info) {
         activeConnections++;
-        lifecycle(++connections, true);
+        lifecycle(++connections, true,info);
         return connections;
     }
 
     public synchronized void closeConnection(long connection) {
+        closeConnection(connection,null);
+    }
+    public synchronized void closeConnection(long connection,openthedoor.capture.PeerInfo info) {
         activeConnections--;
-        lifecycle(connection, false);
+        lifecycle(connection, false,info);
     }
 
-    private void lifecycle(long connection, boolean open) {
+    private void lifecycle(long connection, boolean open,openthedoor.capture.PeerInfo info) {
         if (!managed || !error.isEmpty()) return;
         if (closing || slots >= (long) maxEvents + LIFECYCLE_RESERVE) {
             fail("CONNECTION_LIMIT");
             return;
         }
-        queue.addLast(CaptureEntry.lifecycle(connection, open));
+        queue.addLast(CaptureEntry.lifecycle(connection, open,info));
         slots++;
         pressure();
         if (queue.size() == 1) notifyAll();
@@ -220,7 +240,9 @@ public final class SessionLogger implements AutoCloseable {
     private static String errorCode(Exception e) {
         if (e instanceof SQLException sql) {
             if ("QUOTA".equals(sql.getSQLState())) return "QUOTA";
-            if ((sql.getErrorCode() & 255) == 13) return "SQLITE_FULL";
+            int code=sql.getErrorCode() & 255;
+            if(code==5 || code==6)return "STORAGE_BUSY";
+            if (code == 13) return "SQLITE_FULL";
         }
         return "STORAGE";
     }

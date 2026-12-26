@@ -9,6 +9,7 @@ One Maven application, Java 21. Packages separate responsibilities. Production s
 | Composition | Main dispatches to desktop, ui or cli. Only the launcher needs to know all three. |
 | Interfaces | desktop.WorkspaceApp and its views use core, config, diagnostic and typed results. cli.Commands shares those services. ui.DesktopUi is the optional Swing editor. |
 | Core | Workbench orchestrates offline analysis, report output and explicit listener startup. SampleArchive generates the local demonstration. |
+| Network | NetworkService owns project listener slots. NettyTransport sends typed events to ConnectionManager. SessionLogger owns durable admission. NetworkEventBus provides a separate display window. LocalTestClient and NetworkDiagnostics use the same local registry. See the [network audit](docs/NETWORK_ENGINE.md). |
 | Configuration | ServerConfig validates Java properties. PropertyFiles writes through a temporary sibling. Desktop preferences are separate from listener configuration. |
 | Client and archive | UniversalAnalyzer orchestrates ArchiveReader, the formats package and the streaming signals package. ApkScanner remains the legacy load-check target. See the [analysis architecture](docs/ANALYZER_ARCHITECTURE.md). |
 | Endpoint and report | Signals normalizes candidates and computes role hints. ScanResult and ScanReport retain a legacy projection. ReviewReport emits privacy-filtered reports. |
@@ -22,6 +23,10 @@ One Maven application, Java 21. Packages separate responsibilities. Production s
 No JavaFX dependency is needed by the core services. The scanner never resolves domains. CLI runs blocking work directly. JavaFX runs scans off its application thread. Closing interrupts scanning and schedules listener shutdown after any pending bind. HTTP file work uses separate ordered channel executors. The desktop has a single workspace executor, a listener worker and one capture writer per run. It waits for the writer before releasing the workspace lock. Reads can use a separate SQLite snapshot. No external account is needed. Private imported strings and captures can contain credentials.
 
 A transport event is a read, request or response body observation. A lifecycle transition opens or closes a connection separately. The technical log contains activity and errors. Application messages require evidence of framing. TCP pressure starts at 75% of the event or byte budget and clears below or at 50% of both. The network event loop never waits for space. The direct synthetic producer can wait. See [capture evidence](docs/CAPTURE_BENCHMARKS.md).
+
+## Phase 00.5 data flow
+
+The desktop and CLI explicitly start local services. NetworkData stores typed metadata beside the original capture rows in schema 6. NetworkShare adds eight redacted files to Codex V4. The monitor polls snapshots, while payload reads use bounded database slices. Evidence links retain their source and require human review. See [migration](docs/NETWORK_MIGRATION.md).
 
 ## Phase 00.4 data flow
 

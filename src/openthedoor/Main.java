@@ -33,9 +33,11 @@ public final class Main {
                       --ui [config.properties]          Classic configuration editor
                       --cli [config.properties [host [port]]]
                       --doctor [port]                   Local environment and port check
+                      --network <workspace> <project-id> [listener-id ...]   Local V2, no payloads
                       --version
                     Modes: auto, tcp-listen, http-listen (plain HTTP), tcp-proxy, apk-scan
                     """);
+            case "--network" -> Commands.network(args);
             case "--doctor" -> Commands.doctor(args);
             default -> {
                 int offset = command.equals("--cli") ? 1 : 0;

@@ -22,6 +22,7 @@ final class InvestigationPane {
     private final Sessions sessions;
     private final ListView<Inquiry> cases=new ListView<>();
     private final ListView<Link> links=new ListView<>();
+    private Map<String,String> eventLabels=Map.of();
     private final ListView<Integer> facts=new ListView<>();
     private final TextField title=new TextField(), search=new TextField();
     private final TextArea notes=new TextArea();
@@ -105,7 +106,7 @@ final class InvestigationPane {
                 .or(notes.lengthProperty().greaterThan(10000)));
         links.setId("inquiryLinks");
         links.setMinHeight(54);
-        links.setCellFactory(v->cell(l->l.run()==0 ? t("sessions")+" · "+l.value()+" · "+l.session() :
+        links.setCellFactory(v->cell(l->l.run()==0 ? t("sessions")+" · "+eventLabels.getOrDefault(l.session(),"")+l.value()+" · "+l.session() :
                 "#"+l.run()+" · "+displayPath(ui,l.path())+(l.offset()>=0?" @"+l.offset():"")+" · "+l.value()));
         links.setPlaceholder(note(t("inqNoLinks")));
         VBox.setVgrow(links,Priority.ALWAYS);
@@ -119,7 +120,7 @@ final class InvestigationPane {
         remove.disableProperty().bind(links.getSelectionModel().selectedItemProperty().isNull());
         var open=button(t("inqOpen"),()->{
             var link=links.getSelectionModel().getSelectedItem();
-            if (link.run()==0) ui.navigate("sessions");
+            if (link.run()==0) ui.network.inspect(link.session(),0);
             else ui.inspect(link.run(),link.value());
         });
         open.disableProperty().bind(links.getSelectionModel().selectedItemProperty().isNull());
@@ -152,7 +153,18 @@ final class InvestigationPane {
         tabs.getTabs().get(1).setDisable(selected==0);
     }
     private void loadLinks(long id) {
-        ui.async(()->book.links(id),rows->{ if (selected==id) links.getItems().setAll(rows); });
+        record Combined(List<Link> rows,Map<String,String> events) {}
+        var network=ui.network.service();
+        ui.async(()->{
+            var labels=new LinkedHashMap<String,String>();
+            for(var event:network.links(id)) labels.merge(event.session(),"#"+event.seq()+" ",String::concat);
+            return new Combined(book.links(id),labels);
+        },result->{
+            if (selected!=id) return;
+            eventLabels=result.events();
+            links.getItems().setAll(result.rows());
+            links.refresh();
+        });
     }
     private void save() {
         String name=title.getText(),note=notes.getText(),verdict=status.getValue();

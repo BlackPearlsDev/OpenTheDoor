@@ -1,6 +1,6 @@
 # OpenTheDoor roadmap
 
-See the [00.4 report](docs/DELIVERY_00_4.md) for delivered scope. Later stages are proposals subject to validation.
+See the [00.5 report](docs/DELIVERY_00_5.md) for delivered scope. Later stages are proposals subject to validation.
 
 | Stage | Work and completion evidence |
 | --- | --- |
@@ -8,13 +8,18 @@ See the [00.4 report](docs/DELIVERY_00_4.md) for delivered scope. Later stages a
 | 00.2 · 3.0.0-dev.2 | Project Manager, per-project SQLite WAL and migrations, referenced originals, session and endpoint explorers, project dashboard, local Codex archives, bounded capture and measured storage integrity |
 | 00.3 · 3.0.0-dev.3 | Offline structural readers, expert limits, engine and protocol hypotheses, persistent investigations, version comparator, privacy-filtered reports and Codex V2 |
 | 00.4 · 3.0.0-dev.4 | Measured detection quality, compiled Android resources, selected Mono and IL2CPP layouts, one optional SDK adapter, evidence provenance, coverage and Codex V3 |
-| 00.5 · recommended | Validate held-out builds and version pairs, expand the independent Unity matrix, check large projects under controlled disk load and test a second Windows machine after reboot. |
+| 00.5 · 3.0.0-dev.5 | Managed local listeners and clients on six transports, JSSE identities, monitoring, evidence links, diagnostics, V4 export and schema 6 |
+| 00.6 · next | Network Discovery, Passive Capture & PCAP. Plan explicit opt-in, authorized sources, offline fixtures and separate accounting for observed and dropped traffic. |
 | 3.0 | Finish client analysis, provenance, explicit limit controls, generic endpoint explorer, engine evidence, project dashboard, full French parity and migration from the classic editor |
-| 3.1 | Explicit authorized passive discovery, optional Npcap, PCAP/PCAPNG import, multiple listeners, UDP, HTTPS and WSS with legitimate test certificates, advanced diagnostics |
+| 3.1 | Consolidate authorized passive discovery and capture import after 00.6. Extend network diagnostics and cross-client interoperability. |
 | 3.2 | Packet inspector and protocol lab, TCP stream reconstruction, framing, comparisons, decoder profiles, indexed sessions, quotas and rotation |
 | 3.3 | Visual test server builder, forms and graph, state and scenario export, reproducible client tests |
 | 3.4 | Versioned plugin contracts, approval and permission model, official specialized extensions |
 | 3.5 | Advanced CLI, extended Export for Codex, permissioned local MCP server, offline automation |
 | 4.0 | Consolidation after cross-module acceptance, performance, security and migration testing |
+
+## Quality backlog
+
+Retain held-out builds and version pairs, additional Unity variants and native IL2CPP, Flash and AIR clients, complex Android resources, recall and false-negative monitoring, a second Windows computer after reboot, and SQLite timing variance under controlled disk load. Recheck multi-writer contention, long-running traffic, large messages and independent device interoperability.
 
 Track actual support in the [format matrix](docs/SUPPORTED_FORMATS.md). Engine-specific rules belong in separate components. Transport support must record detection, decoding, listening, client and server status separately. No planning entry implies runtime support.

@@ -1,4 +1,8 @@
-# Command-line reference · 3.0.0-dev.4
+# Command-line reference · 3.0.0-dev.5
+
+## Managed project listeners
+
+Close the desktop first. Run `OpenTheDoor-cli.exe --network <workspace> <project-id>` to list configuration IDs, transports and requested ports without listening. Use the project UUID from its directory under projects. Opening an older workspace follows the same verified migration procedure as the desktop. Add one or more listed IDs to start those local listeners. This CLI command accepts loopback only, records metadata only and prompts for each PKCS#12 password on an interactive console. No password argument is supported. Enter or end of input stops all and flushes accepted writes. Check the printed status and session counters. Historical properties workflows remain separate.
 
 In the extracted Windows application directory use `OpenTheDoor-cli.exe`. The source-build equivalent is `java -jar target/OpenTheDoor.jar` with target/lib beside the JAR.
 

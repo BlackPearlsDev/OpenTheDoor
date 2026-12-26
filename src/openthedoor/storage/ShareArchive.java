@@ -43,20 +43,20 @@ public final class ShareArchive {
         }
     }
 
-    private static void entry(ZipOutputStream zip, String name, String text) throws IOException {
+    static void entry(ZipOutputStream zip, String name, String text) throws IOException {
         zip.putNextEntry(new ZipEntry(name));
         zip.write(text.getBytes(StandardCharsets.UTF_8));
         zip.closeEntry();
     }
 
-    private static String allowed(String value, String... options) {
+    static String allowed(String value, String... options) {
         for (String s : options) if (s.equalsIgnoreCase(value)) return s;
         return "UNKNOWN";
     }
 
     private static Map<String,Object> counters(Sessions.Summary row) {
         var data = new LinkedHashMap<String,Object>();
-        data.put("transport", allowed(row.mode(),"tcp-listen","http-listen","tcp-proxy","auto","synthetic"));
+        data.put("transport", allowed(row.mode(),"tcp-listen","http-listen","udp-listen","https-listen","ws-listen","wss-listen","tcp-proxy","auto","synthetic"));
         data.put("state", allowed(row.status(),"ACTIVE","ERROR","INTERRUPTED","INCOMPLETE","COMPLETE"));
         if (row.ended() != 0) data.put("duration_ms", row.ended() - row.started());
         data.put("connections",row.connections());
@@ -78,6 +78,10 @@ public final class ShareArchive {
 
     public static void codexV3(ProjectStore store,Project p,Path file) throws SQLException,IOException {
         codex(store,p,file,3);
+    }
+
+    public static void codexV4(ProjectStore store,Project p,Path file) throws SQLException,IOException {
+        codex(store,p,file,4);
     }
 
     private static void codex(ProjectStore store,Project p,Path file,int schema) throws SQLException,IOException {
@@ -110,7 +114,7 @@ public final class ShareArchive {
                     String alias="endpoint-" + (++offset);
                     if (extended) aliases.put(e.value(),alias);
                     writer.beginObject().name("alias").value(alias);
-                    if(schema==3) writer.name("source").value("project history").name("status").value("CANDIDATE_OR_MANUAL");
+                    if(schema>=3) writer.name("source").value("project history").name("status").value("CANDIDATE_OR_MANUAL");
                     if (e.domain()!=null && !e.domain().isBlank())
                         writer.name("host_group").value(domains.computeIfAbsent(e.domain(), key -> domains.size()+1));
                     if (extended) {
@@ -151,7 +155,7 @@ public final class ShareArchive {
                             String alias="session-"+(recordings.size()+1);
                             recordings.put(recording.id(),alias);
                             summary.put("alias",alias);
-                            if(schema==3) summary.put("source","SESSION_COUNTERS");
+                            if(schema>=3) summary.put("source","SESSION_COUNTERS");
                         }
                         JSON.toJson(summary,Map.class,writer);
                     }
@@ -186,16 +190,27 @@ public final class ShareArchive {
         zip.closeEntry();
     }
     private static void research(ZipOutputStream zip,ProjectStore store,Project p,Map<String,String> aliases,Map<String,String> sessions,int schema)
-            throws IOException {
+            throws IOException, SQLException {
         var research=new Research(store,p);
         var runs=research.runs();
         long latest=runs.isEmpty()?0:runs.getFirst().id();
         var data=latest==0?null:research.data(latest);
         var report=new ReviewReport(data,aliases);
-        entry(zip,"MANIFEST.json",JSON.toJson(Map.of("schema","openthedoor.codex/"+schema,"producer",Workbench.VERSION,
+        var manifest=new LinkedHashMap<String,Object>(Map.of("schema","openthedoor.codex/"+schema,"producer",Workbench.VERSION,
                 "inventory","latest structured analysis","endpoints","project history","analyses",runs.size(),
                 "identifiers","export-local","offset_unit","byte within decompressed file, -1 if unavailable",
-                "redactions",List.of("paths","strings","notes","payloads","hosts","URIs","previews"))));
+                "redactions",List.of("paths","strings","notes","payloads","hosts","URIs","previews")));
+        if(schema>=4){
+            manifest.put("date",java.time.Instant.now().toString());
+            manifest.put("project","project-1");
+            manifest.put("modules",List.of("analyzer","investigations","network","diagnostics","integrity"));
+            manifest.put("excluded",List.of("listener labels","routes","headers","credentials","certificates","keys","addresses","payloads"));
+            manifest.put("limitations",List.of("Network summaries cover V2 listeners and committed data only.",
+                    "Stop active writers for a stable cross-module comparison.",
+                    "TCP fragments and WS frames are not application message boundaries.",
+                    "UDP losses before receipt cannot be measured. Classification is a hypothesis."));
+        }
+        entry(zip,"MANIFEST.json",JSON.toJson(manifest));
         array(zip,"ARTIFACT_INVENTORY.json",report::files);
         array(zip,"TECHNOLOGY_REPORT.json",out->report.facts(row->{
             if (row.kind().equals("ENGINE") || row.kind().equals("PROTOCOL")) out.add(row);
@@ -214,7 +229,9 @@ public final class ShareArchive {
         var book=new Inquiries(store,p);
         var notes=new StringBuilder("# Project hypotheses\n\nFree text is withheld. Proof references refer to the latest analysis.\n\n");
         int count=0;
+        var hypotheses=new HashMap<Long,String>();
         for (var item:book.list()) {
+            if(schema>=4)hypotheses.put(item.id(),"hypothesis-"+(count+1));
             var links=book.links(item.id());
             notes.append("- hypothesis-").append(++count).append(" / ").append(ReviewReport.label(item.status()));
             if (item.pinned()) notes.append(" / pinned");
@@ -230,6 +247,7 @@ public final class ShareArchive {
             notes.append(" / earlier observations ").append(prior).append(" / session links ").append(recordings).append('\n');
         }
         entry(zip,"HYPOTHESES.md",notes.toString());
+        if(schema>=4)NetworkShare.write(zip,store,p,sessions,hypotheses);
         var counts=new TreeMap<String,Map<String,Integer>>();
         var changes=new LinkedHashMap<String,String>();
         if (runs.size()>1) {
@@ -248,7 +266,7 @@ public final class ShareArchive {
         }
         entry(zip,"VERSION_DIFF.json",JSON.toJson(Map.of("available",runs.size()>1,
                 "scope","previous vs latest structured run","counts",counts,"changes",changes)));
-        if(schema==3) validation(zip,data,report,runs);
+        if(schema>=3) validation(zip,data,report,runs);
         entry(zip,"ANALYSIS_LIMITATIONS.md","# Scope\n\n"
                 +(data==null?"No structured analysis yet.":("Format "+ReviewReport.label(data.format())
                     +"\n\nScanner budget reached or module failed "+data.limited()

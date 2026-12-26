@@ -1,5 +1,7 @@
 # Environnement vérifié le 26 décembre 2026
 
+Phase 00.5. Windows 10 x64 build 19045, Ryzen 5 3600, 16 Gio de RAM, disque SATA ST1000DM010. Temurin 21.0.13.1+2, JSSE, Netty 4.1.142.Final et SQLite JDBC 3.55.0.0. Les essais indépendants utilisent également Python 3.12.2 et OpenSSL 3.0.13. L’application portable garde son runtime Java privé. Les essais s’exécutent sur la boucle locale avec des profils isolés. Voir les [mesures](docs/NETWORK_BENCHMARKS.md).
+
 Phase 00.4. Les essais utilisent le JDK Temurin 21.0.13.1+2 dans out/tools. Android Build Tools 36.0.0, plateforme 37.0, compilateurs C# et MSVC locaux et Unity 6000.7.0f1 avec Unity CLI 1.4.0 portable ont servi aux échantillons. Aucun de ces outils de compilation n’est nécessaire à l’utilisateur. Voir le [corpus](docs/CLIENT_VALIDATION_CORPUS.md).
 
 Instantané de la machine de développement, sans identifiants matériels, adresse réseau ou chemin de profil personnel. Réinspecter avant chaque nouvelle mission.

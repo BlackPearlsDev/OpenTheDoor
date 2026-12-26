@@ -39,3 +39,16 @@
 | D23 · SDK | Un adaptateur AAPT2 à arguments fixes exige un accord ponctuel. Aucun installateur automatique ni ajout de bibliothèque Maven. Voir [le modèle de confiance](docs/EXTERNAL_ANALYZERS.md). |
 | D24 · Partage | L’export Codex V3 enrichit les preuves sans publier les valeurs ni les chemins. Les lecteurs intégrés actuels et ceux attestés lors du scan restent distincts. |
 | D25 · Stockage | Les dix comparaisons sont dispersées. Le moteur de capture et les garanties de synchronisation sont maintenus. |
+
+
+## Phase 00.5
+
+| Choix | Justification |
+| --- | --- |
+| D26 · Gestion des écoutes | Un service partagé par le bureau, la CLI et les tests. Projet et génération identifient chaque écoute active. Le port 0 et les espaces TCP et UDP distincts laissent le système arbitrer les conflits. |
+| D27 · Observations | Un fragment TCP, un datagramme, un corps HTTP, une trame WS et un message WS ont des sens différents. Les formats proposés et les décisions humaines sont distincts. |
+| D28 · TLS | JSSE et Netty déjà disponibles, identité PKCS#12 locale et validation du nom. Le serveur termine uniquement son propre trafic. Aucun changement de confiance global. |
+| D29 · Stockage | Le schéma 6 conserve les BLOB et ajoute les détails en transaction. Une file équitable avant SQLite évite la concurrence directe entre écrivains du même projet. Les files de données restent bornées et les rejets visibles. |
+| D30 · Affichage | Une fenêtre de 1 500 événements limite le travail JavaFX. Les lectures paginées reprennent en base. Une pause visuelle laisse la capture active. |
+| D31 · Confidentialité | Les profils d’écoute et les réponses sont privés. Les huit compléments Codex V4 utilisent des alias, des compteurs et des codes limités. Aucun chemin, mot de passe, contenu brut ou clé. |
+| D32 · Suite | La validation du scanner reste au programme qualité. La priorité suivante est la phase 00.6 sur la découverte et les captures explicitement autorisées. |

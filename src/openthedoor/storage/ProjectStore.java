@@ -137,6 +137,12 @@ public final class ProjectStore implements AutoCloseable {
     }
 
     <T> T write(Project p, Database.Operation<T> operation) {
+        try(var permit=openthedoor.capture.ProjectWrite.acquire(p.database())){
+            return writeTransaction(p,operation);
+        }
+    }
+
+    private <T> T writeTransaction(Project p, Database.Operation<T> operation) {
         return query(p, db -> Database.transaction(db, c -> {
             execute(c,"UPDATE projects SET modified=? WHERE id=?",System.currentTimeMillis(),p.id());
             T result = operation.run(c);

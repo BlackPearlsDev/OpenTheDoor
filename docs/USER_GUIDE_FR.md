@@ -1,6 +1,17 @@
-# OpenTheDoor 3.0.0-dev.4 · Guide Windows
+# OpenTheDoor 3.0.0-dev.5 · Guide Windows
 
-## Premier essai en une minute
+## Essayer le réseau en une minute
+
+1. Dans **Vue d’ensemble**, cliquez sur **Essayer un exemple**. Confirmez la conservation de ce message de démonstration. Un serveur TCP démarre sur ce PC avec un port libre.
+2. Dans **Moniteur réseau → Données**, sélectionnez une ligne puis **UTF-8**. Retrouvez le même exemple JSON en réception et en émission. **Figer l’affichage** laisse le stockage actif.
+3. Dans **Écoutes**, sélectionnez le serveur et choisissez **Client de test**. Cliquez sur **Connecter**, saisissez du texte sans secret et choisissez **Envoyer**. Vérifiez la réponse et sa durée. Fermez le client.
+4. Cliquez sur **Nouvelle écoute**, choisissez UDP et gardez le port 0. Enregistrez puis démarrez la seconde écoute. Les deux fonctionnent ensemble. Essayez **Diagnostic**, puis **Tout arrêter**. Le projet garde les réglages sans démarrer de serveur à sa réouverture.
+
+Les réglages avancés donnent accès à l’adresse, aux limites, aux délais et à TLS. Gardez 127.0.0.1 pour un essai sur ce PC. Une autre interface peut exposer le service à d’autres appareils. Pour HTTP, configurez une réponse avant de tester sa méthode et son chemin. Une route absente renvoie 404 par défaut. Pour WS, le chemin initial est /ws. Pour HTTPS ou WSS, **Certificats** permet de créer un fichier PKCS#12 local ou de vérifier un fichier autorisé. Choisissez un mot de passe unique de 8 à 256 caractères ASCII imprimables. Gardez le fichier et son mot de passe privés. Sélectionnez ce fichier dans les réglages du serveur puis saisissez le mot de passe pour le démarrage et le client. Le certificat de démonstration couvre uniquement la boucle locale et localhost. Aucun magasin système ne change.
+
+Dans **Connexions**, sélectionnez un correspondant pour retrouver les événements. UDP n’établit pas de connexion. Des datagrammes peuvent se perdre avant réception. **Données** lit les octets enregistrés par pages de 4 Kio et propose le formatage JSON ou XML jusqu’à 64 Kio. Les vues texte peuvent couper un caractère en limite de page. HEX conserve la valeur de chaque octet. Un format suggéré reste une hypothèse. Depuis **Adresses**, préparez une écoute locale ou associez une session à une hypothèse. Reliez ensuite une ligne de données à l’enquête. Seul l’utilisateur confirme ou réfute une hypothèse.
+
+## Premier essai d’analyse
 
 1. Si vous avez reçu un ZIP, cliquez dessus avec le bouton droit, choisissez **Extraire tout**, puis ouvrez le dossier **OpenTheDoor**. Gardez les dossiers `app` et `runtime` à côté du programme.
 2. Double-cliquez sur **OpenTheDoor.exe**. Java est fourni. Le démarrage n’ouvre aucun port.
@@ -38,24 +49,24 @@ La fin des tâches indique que les lectures prévues sont terminées. Le détail
 
 **Mode expert** modifie les analyses suivantes jusqu’au changement de projet ou à la fermeture. Vous pouvez choisir les familles d’analyse, limiter la mémoire utilisée par les résultats et ajouter une règle par ligne, par exemple `example.test=API`. Les réglages initiaux autorisent 1 Gio pour le fichier, 512 Mio par entrée, 1 Gio décompressé au total, deux niveaux imbriqués sous la racine, 20 000 entrées et 10 000 chaînes. Le texte en flux peut dépasser les 16 premiers Mio réservés aux structures. Les ZIP chiffrés, multivolumes et ZIP64 ne sont pas pris en charge. Un format reconnu peut rester partiel. Les métadonnées IL2CPP couvertes se limitent à certaines structures des versions 24, 27, 29, 31 et 112. Le profil 112 testé provient de Unity 6000.7.0f1 WebGL.
 
-Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. Avant une migration sur place, OpenTheDoor crée et contrôle une copie privée dans le dossier `backups`. Gardez assez d’espace libre pour un double du projet. Si la copie échoue, le projet reste indisponible et son schéma est préservé. La migration vers le schéma 5 est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
+Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. Avant une migration sur place, OpenTheDoor crée et contrôle une copie privée dans le dossier `backups`. Gardez assez d’espace libre pour un double du projet. Si la copie échoue, le projet reste indisponible et son schéma est préservé. La migration vers le schéma 6 est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
 
 ## Retrouver son travail
 
 Un premier projet est créé au démarrage. Cliquez sur **Projets** puis **Nouveau projet** ou **Modifier**. Donnez-lui un nom et ajoutez vos notes et hypothèses. Le dernier projet utilisé se rouvre automatiquement. Pour en changer, arrêtez l’écoute, attendez la fin des traitements, sélectionnez un nom et cliquez sur **Ouvrir**.
 
-- **Dupliquer les réglages** crée un projet vide avec la même configuration d’écoute et la même limite. **Archiver** conserve les données. Sélectionnez un projet archivé puis **Réactiver** pour le rouvrir. Une suppression confirmée est définitive.
+- **Dupliquer les réglages** crée un projet vide avec la configuration d’écoute rapide et la limite du projet. **Archiver** conserve les données. Sélectionnez un projet archivé puis **Réactiver** pour le rouvrir. Une suppression confirmée est définitive.
 - **Fichiers et rapports** conserve les chemins et empreintes des fichiers analysés. Après un déplacement, sélectionnez le fichier puis **Retrouver…**. Le nouveau fichier doit avoir la même empreinte. Les originaux ne sont ni copiés ni supprimés. L’exemple intégré ne laisse aucun fichier client.
 - **Adresses** réunit les découvertes. Cherchez une adresse, un fichier ou une annotation. Ouvrez **Détails et notes**, corrigez la catégorie et enregistrez. Une nouvelle analyse ajoute ses sources et garde vos annotations.
 
 ## Vérifier une connexion locale
 
 1. Dans **Diagnostic**, laissez le port 8080 puis cliquez sur **Tester le port**. Si le port est occupé, essayez 8081. Le résultat vaut au moment du test.
-2. Dans **Écoute locale**, choisissez **HTTP/1.1** et le même port. Gardez le dossier de réponses fourni. Si vous changez de dossier, choisissez uniquement un dossier réservé aux fichiers publics de test.
+2. Dans **Moniteur réseau → Écoute rapide**, choisissez **HTTP/1.1** et le même port. Gardez le dossier de réponses fourni. Si vous changez de dossier, choisissez uniquement un dossier réservé aux fichiers publics de test.
 3. Cliquez sur **Démarrer l’écoute**. Dans votre navigateur, ouvrez [la réponse de test](http://127.0.0.1:8080/default.json). Adaptez le numéro si vous avez changé le port. Le navigateur doit afficher du texte contenant « request received by OpenTheDoor ».
 4. Essayez un fichier absent. La réponse attendue est 404. Vérifiez les compteurs puis cliquez sur **Arrêter l’écoute**. Le navigateur peut aussi demander sa propre icône.
 
-Seuls les clients de ce PC peuvent se connecter à cette écoute. TCP reçoit des fragments sans répondre. HTTP reste en clair, même sur le port 443. Aucun HTTPS, WSS ou déchiffrement n’est fourni. Le volume HTTP compte les corps des requêtes et réponses. Si le nombre de journaux incomplets augmente, ralentissez le client puis recommencez.
+Seuls les clients de ce PC peuvent se connecter à cette écoute. TCP reçoit des fragments sans répondre. HTTP reste en clair, même sur le port 443. Pour HTTPS ou WSS, utilisez les écoutes gérées avec un certificat local. Le volume HTTP compte les corps des requêtes et réponses. Si le nombre de journaux incomplets augmente, ralentissez le client puis recommencez.
 
 ADB et Npcap sont facultatifs. Leur présence indique uniquement la détection de fichiers locaux. Aucune capture passive, connexion à un émulateur ou modification Windows ne se produit.
 
@@ -73,7 +84,7 @@ Dans **Projets → Stockage et transferts**, **Changer de dossier** ouvre un aut
 
 - **Exporter le projet** crée une sauvegarde privée non chiffrée, captures comprises. **Importer un projet** restaure une copie indépendante. Utilisez uniquement des sauvegardes fiables. Les archives clientes restent séparées.
 - **Exporter les réglages** et **Importer les réglages** transfèrent le mode, le port et la limite dans un projet neuf. Choisissez toujours un nouveau nom de fichier.
-- **Exporter pour Codex** crée un ZIP local de 21 fichiers avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
+- **Exporter pour Codex** crée un ZIP local de 29 fichiers au format V4 avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Le résumé réseau comprend les transports, les volumes, les contrôles, les hypothèses et l’intégrité. Arrêtez les écoutes et vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
 
 ## Reprendre l’ancien environnement
 

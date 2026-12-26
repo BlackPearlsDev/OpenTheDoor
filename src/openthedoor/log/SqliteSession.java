@@ -1,6 +1,7 @@
 package openthedoor.log;
 
 import openthedoor.capture.CaptureStats;
+import openthedoor.capture.ProjectWrite;
 import openthedoor.capture.CaptureTarget;
 
 import java.nio.file.Files;
@@ -24,8 +25,15 @@ final class SqliteSession implements SessionSink {
     private final PreparedStatement open;
     private final PreparedStatement disconnect;
     private final PreparedStatement progress;
+    private PreparedStatement detail, peer;
 
-    SqliteSession(CaptureTarget target, String id, String mode, boolean raw) throws SQLException {
+    static SqliteSession open(CaptureTarget target,String id,String mode,boolean raw)throws SQLException{
+        try(var permit=ProjectWrite.acquire(target.database())){
+            return new SqliteSession(target,id,mode,raw);
+        }
+    }
+
+    private SqliteSession(CaptureTarget target, String id, String mode, boolean raw) throws SQLException {
         this.id = id;
         this.target = target;
         this.raw = raw;
@@ -88,8 +96,24 @@ final class SqliteSession implements SessionSink {
     @Override
     public void append(List<CaptureEntry> batch) throws SQLException {
         long events = 0, bytes = 0, opened = 0;
+        boolean details=false,peers=false;
         // Classify outside the SQLite write lock so other workspace operations can proceed.
         for (var entry : batch) {
+            if(entry.source() instanceof openthedoor.capture.PeerInfo info){
+                if(peer==null) peer=db.prepareStatement("""
+                        INSERT INTO peer_details VALUES(?,?,?,?,?,?,?)
+                        ON CONFLICT(session_id,id) DO UPDATE SET
+                        tls=excluded.tls,cipher=excluded.cipher,error=excluded.error""");
+                peer.setString(1,id);
+                peer.setLong(2,entry.connection());
+                peer.setString(3,info.remote());
+                peer.setString(4,info.local());
+                peer.setString(5,info.tls());
+                peer.setString(6,info.cipher());
+                peer.setString(7,info.error());
+                peer.addBatch();
+                peers=true;
+            }
             if (entry.data()) {
                 insert.setString(1, id);
                 insert.setLong(2, entry.seq());
@@ -101,6 +125,18 @@ final class SqliteSession implements SessionSink {
                 if (raw) insert.setBytes(8, entry.snapshot());
                 else insert.setNull(8, Types.BLOB);
                 insert.addBatch();
+                if(entry.source() instanceof openthedoor.capture.Observation result){
+                    if(detail==null) detail=db.prepareStatement("INSERT INTO event_details VALUES(?,?,?,?,?,?,?)");
+                    detail.setString(1,id);
+                    detail.setLong(2,entry.seq());
+                    detail.setString(3,result.metadata());
+                    detail.setString(4,result.format());
+                    detail.setString(5,result.confidence());
+                    detail.setString(6,result.reason());
+                    detail.setString(7,result.alternatives());
+                    detail.addBatch();
+                    details=true;
+                }
                 events++;
                 bytes += entry.size();
             } else if (entry.opening()) {
@@ -116,11 +152,19 @@ final class SqliteSession implements SessionSink {
                 disconnect.addBatch();
             }
         }
+        try(var permit=ProjectWrite.acquire(target.database())){
+            commitBatch(events,bytes,opened,details,peers);
+        }
+    }
+
+    private void commitBatch(long events,long bytes,long opened,boolean details,boolean peers) throws SQLException {
         db.setAutoCommit(false);
         boolean resolved = false;
         try {
             open.executeBatch();
             insert.executeBatch();
+            if(details) detail.executeBatch();
+            if(peers) peer.executeBatch();
             disconnect.executeBatch();
             progress.setLong(1, events);
             progress.setLong(2, events);
@@ -157,6 +201,12 @@ final class SqliteSession implements SessionSink {
 
     @Override
     public void finish(CaptureStats stats) throws SQLException {
+        try(var permit=ProjectWrite.acquire(target.database())){
+            finishWriter(stats);
+        }
+    }
+
+    private void finishWriter(CaptureStats stats)throws SQLException {
         String status = !stats.error().isEmpty() ? "ERROR"
                 : stats.incomplete() + stats.rejected() > 0 ? "INCOMPLETE" : "COMPLETE";
         // SQLITE_FULL can roll the transaction back itself. Discard an unusable writer
@@ -171,7 +221,7 @@ final class SqliteSession implements SessionSink {
             }
             return;
         }
-        try (db; insert; open; disconnect; progress) {
+        try (db; insert; open; disconnect; progress; var details=detail; var peers=peer) {
             finish(db,stats,status);
         }
     }

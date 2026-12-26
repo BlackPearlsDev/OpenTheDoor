@@ -116,7 +116,10 @@ final class EndpointPane {
             value.setEditable(false);
             value.setAccessibleText(t("value"));
             HBox.setHgrow(value, Priority.ALWAYS);
-            var top = row(10, back, value, button(t("copy"), () -> copy(endpoint.value())));
+            var prepare = button(t("netPrepare"), () -> ui.network.prepare(endpoint), "compact");
+            prepare.setId("netPrepare");
+            prepare.setTooltip(new Tooltip(t("netLocalOnly")));
+            var top = row(10, back, value, button(t("copy"), () -> copy(endpoint.value())), prepare);
             var evidence = label(endpoint.domain() + "   ·   " + t("endpointInferred") + " " + transport(endpoint)
                     + "   ·   Port " + (endpoint.port() == null ? "—" : endpoint.port()) + "   ·   "
                     + date(endpoint.discovered()), "muted");
@@ -172,7 +175,10 @@ final class EndpointPane {
             var inspect = button(t("inspect"), () -> ui.inspect(detail.selected().runId(), endpoint.value()), "compact");
             inspect.setId("endpointInspect");
             inspect.disableProperty().bind(detail.table.getSelectionModel().selectedItemProperty().isNull());
-            detail.pager.getChildren().add(inspect);
+            var attach = button(t("netPropose"), () -> associate(endpoint, detail.selected()), "compact");
+            attach.setId("netPropose");
+            attach.disableProperty().bind(inspect.disableProperty());
+            detail.pager.getChildren().addAll(inspect,attach);
             detail.load(() -> {
                 int offset = detail.offset();
                 detail.request(() -> new Rows<>(store.sources(project, endpoint.id(), offset, SIZE), endpoint.occurrences()));
@@ -183,6 +189,51 @@ final class EndpointPane {
             body.getChildren().getFirst().setManaged(false);
             body.getChildren().add(box);
         }
+    }
+
+    // A proposed association never changes the confidence or status of a finding.
+    private void associate(Endpoint endpoint, Source source) {
+        var research=new openthedoor.storage.Research(ui.store(),ui.project());
+        var book=new openthedoor.storage.Inquiries(ui.store(),ui.project());
+        var sessions=new openthedoor.storage.Sessions(ui.project());
+        record Context(int position,List<openthedoor.storage.Sessions.Summary> runs) {}
+        ui.async(()->{
+            var facts=research.evidence(source.runId());
+            int at=-1;
+            for(int i=0;i<facts.size();i++){
+                var fact=facts.get(i);
+                if(fact.kind().equals("ENDPOINT") && fact.value().equals(endpoint.value())){
+                    at=i;
+                    if(source.source().equals(fact.path()))break;
+                }
+            }
+            return new Context(at,sessions.list("","","started",true,0,100).rows());
+        },ctx->{
+            if(ctx.position()<0){ui.log(t("netNeedProof"));return;}
+            var links=new ComboBox<openthedoor.storage.Sessions.Summary>();
+            links.setId("netEvidenceSession");
+            links.setConverter(NetworkControls.display(s->date(s.started())+"    ·    "+s.mode()+"    ·    "+s.name()));
+            links.getItems().setAll(ctx.runs());
+            links.setMaxWidth(Double.MAX_VALUE);
+            links.getSelectionModel().selectFirst();
+            String suggested=t("kind.ENDPOINT")+"   #"+source.runId()+" · "+(ctx.position()+1);
+            var title=NetworkControls.field("netEvidenceTitle",suggested,t("inqQuestion"));
+            var body=new VBox(10,note(t("netProposeHint")),NetworkControls.labeled(t("inqQuestion"),title),
+                    NetworkControls.labeled(t("netRecentSessions"),links),note(ctx.runs().isEmpty()?t("sessionEmpty"):t("netProofNext")));
+            var dialog=NetworkControls.dialog(ui,t("netPropose"),"netEvidenceDialog",body,505);
+            var save=new ButtonType(t("explorerSave"),ButtonBar.ButtonData.OK_DONE);
+            var pane=dialog.getDialogPane();
+            pane.getButtonTypes().setAll(save,new ButtonType(t("cancel"),ButtonBar.ButtonData.CANCEL_CLOSE));
+            pane.lookupButton(save).setId("netEvidenceSave");
+            pane.lookupButton(save).disableProperty().bind(links.valueProperty().isNull().or(title.textProperty().isEmpty()));
+            if(dialog.showAndWait().orElse(null)!=save)return;
+            String name=title.getText().strip(),session=links.getValue().id();
+            ui.async(()->{
+                long inquiry=book.pin(source.runId(),ctx.position(),name);
+                book.session(inquiry,session);
+                return inquiry;
+            },id->ui.navigate("investigation"));
+        },()->ui.log(t("netNeedProof")));
     }
 
     private void copy(String value) {

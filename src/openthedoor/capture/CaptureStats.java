@@ -8,4 +8,7 @@ public record CaptureStats(long received, long recorded, long pending, long inco
                            long bytes, long recordedBytes, long pendingBytes, long activeConnections,
                            long connections, long pauses, double incomingRate, double writeRate,
                            boolean saturated, String error) {
+    public boolean storageFailure(){
+        return error!=null && java.util.Set.of("STORAGE","STORAGE_BUSY","QUOTA","SQLITE_FULL","CONNECTION_LIMIT","INTERRUPTED").contains(error);
+    }
 }

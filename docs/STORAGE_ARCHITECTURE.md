@@ -1,4 +1,4 @@
-# Persistent storage in 3.0.0-dev.4
+# Persistent storage in 3.0.0-dev.5
 
 ## Workspace ownership
 
@@ -18,7 +18,7 @@ Select a private local folder in Projects. Changing folders switches workspaces 
 
 Project names are labels. Only canonical UUIDs select project folders. Storage rejects links and special files on managed database paths. A unique staging folder holds creation or restore work until it succeeds. The store requests an atomic directory move where the filesystem supports it. A failed operation cleans up only its own known staging files. After an abrupt termination, abandoned staging files may remain. Treat these as private data.
 
-`ProjectStore` owns the lock and validates project identity. Calls are blocking and the desktop schedules database work off the JavaFX application thread. The capture writer has its own connection. CLI and classic compatibility logging keep their existing separate output paths.
+`ProjectStore` owns the lock and validates project identity. Calls are blocking and the desktop schedules database work off the JavaFX application thread. Each capture writer has its own connection. ProjectWrite serializes local write transactions fairly by database path before SQLite starts its busy timeout. A bounded set of locks can also serialize unrelated files that share a stripe. The lock never covers network I/O or waiting for the queue. Read-only queries continue on their own connections. CLI and classic compatibility logging keep their existing separate output paths.
 
 ## SQLite and migration policy
 
@@ -35,7 +35,9 @@ The database header carries application ID `0x4F544444` and `PRAGMA user_version
 
 Schema 5 adds source module and version columns to observations, plus lookup indexes for existing roles and manual corrections. Empty producer columns mean that the source version was never recorded. Historical records remain immutable. New guesses may refresh a previously inferred project category only in the absence of an edit or note. Repeated analyses preserve recorded corrections even with empty notes.
 
-Before upgrading schemas 1–4 in place the application uses VACUUM INTO to prepare a private, version-preserving snapshot under backups. Integrity and foreign keys are checked, including recorded event accounting for schemas 3 and later. Snapshot failure leaves the project unavailable without migration. Restoring a backup migrates a separate staging copy. Keep the old image with the snapshot to roll back. Never replace an open database. Original summaries, preferences and recordings remain available. Only newly enriched readings have an inventory. Reusing the same content and policy writes a new dated journal entry referencing immutable results. See the [evidence model](EVIDENCE_MODEL.md). Keep a private backup for downgrade purposes.
+Schema 6 adds listener_settings, listener_sessions, event_details, peer_details, inquiry_events and listener_checks. The settings include local file references and mock data. Passwords and private keys remain outside SQLite. Event details retain a format hint, confidence, reason and alternatives. A peer and an observation each have one detail row in V2. A disabled recording still saves metadata. See [migration results](NETWORK_MIGRATION.md).
+
+Before upgrading schemas 1–5 in place the application uses VACUUM INTO to prepare a private, version-preserving snapshot under backups. Integrity and foreign keys are checked, including recorded event accounting for schemas 3 and later. Snapshot failure leaves the project unavailable without migration. Restoring a backup migrates a separate staging copy. Keep the old image with the snapshot to roll back. Never replace an open database. Original summaries, preferences and recordings remain available. Only newly enriched readings have an inventory. Reusing the same content and policy writes a new dated journal entry referencing immutable results. See the [evidence model](EVIDENCE_MODEL.md). Keep a private backup for downgrade purposes.
 
 Times use Unix milliseconds. The session start index supports chronological queries. Keys on `(session_id, seq)` and `(session_id, id)` order events and connections within each session. The endpoint value is unique. Category, domain, discovery time and reverse endpoint-to-run lookup are indexed. Paged queries limit results to 1,000 rows and use fixed sort expressions. Complete, contiguous sessions seek directly to the first sequence of each requested page. Substring filters and large offsets in incomplete sessions can still scan rows.
 

@@ -1,4 +1,4 @@
-# Protocol evidence · Phase 00.4
+# Protocol evidence · Phase 00.5
 
 ## Static analysis
 
@@ -51,23 +51,31 @@ Header hints follow [GZIP](https://www.rfc-editor.org/rfc/rfc1952.html), [ZLIB](
 
 `SignalsAccuracyTest` checks service signatures, source deduplication, malformed inputs, binary fragments, field boundaries, false negatives and ambiguous roles. `SignalsTest` uses generated fixtures for one-byte reads, mixed encodings, fragmented and malformed data, duplicate samples, ambiguous references, role rules, interrupted scans and a virtual 256 MiB zero-filled input followed by a UTF-16LE address.
 
-## Listener evidence · Phase 00.1
+## Listener evidence · Phase 00.5
 
-A static string, a plausible encoding, a read observed by a listener and a verified application exchange are different facts. PacketTypeDetector returns a single hypothesis per read. A frame may span reads and one read may contain multiple frames. No automatic reassembly, decoder confidence score or stream decryption is present.
+The listener supplies the transport. `ProtocolDetector.detect(byte[])` examines only the bytes of a single event. An HTTPS listener can deliver a JSON body. A raw TCP read can contain half of that body, several messages or a TLS handshake. The detector never reassembles streams, infers the listener type, initiates a connection or changes the input. `PacketTypeDetector` forwards legacy calls to the same detector.
 
-| Input | Evidence used | Decoding | Listener / test server | Built-in client |
-| --- | --- | --- | --- | --- |
-| TCP | Raw bytes, direction, volume | Bounded HEX and ASCII preview with explicit capture | Receive and optional proxy | None |
-| HTTP/1.x | Request or status line | Netty HTTP codec and aggregator | Plain HTTP/1.1 file responses | None |
-| TLS | Complete record length and plausible handshake type | None | None | None |
-| WebSocket | HTTP line with Upgrade, Connection and key or accept header | No frames | None | None |
-| MQTT | Candidate CONNECT, remaining length, protocol name, version and flag check | None | None | None |
-| AMF | Restricted versioned envelope, zero headers, one sized message | None | None | None |
-| GZIP / ZLIB | Plausible header and minimum length | No inflation of network payloads | None | None |
-| JSON, XML, XMLSocket, text | Delimiters, null termination, printable ratio | No grammar validation | TCP reception only | None |
-| Length prefixes | 16 or 32 bit big-endian size matches this read | No stream framing | TCP reception only | None |
-| Other | Empty, binary or text fallback | Unknown structure | TCP reception only | None |
+The immutable `Result` contains a `ProtocolGuess` name, a confidence rank, a reason code and a list of alternative format names. None of these fields contains input text. Each V2 event records the primary format, confidence, reason and alternatives. A preview alone cannot establish that the event ended with valid JSON, XML or a complete compressed stream.
 
-Heuristics are experimental. A plausible TLS record says nothing about certificate acceptance or handshake success. Some valid fragmented data will remain unknown. HTTP bodies are counted separately from headers. HTTP binary logs contain reconstructed metadata followed by the body. Request headers and URI are deliberately excluded.
+| Candidate | Checks on this event | Limits on interpretation |
+| --- | --- | --- |
+| HTTP | Known request method and target or status line, HTTP/1.0 or 1.1, CRLF terminator, at most 128 syntactically valid fields | The body, request routing and semantics of individual fields are outside this check. |
+| WebSocket | HTTP/1.1 GET or 101, Upgrade and Connection tokens, Base64 key or acceptance value of the expected decoded size | HTTP remains an alternative. A missing request version or host reduces confidence. No request/response pairing or frame analysis. |
+| TLS handshake | One complete ClientHello or ServerHello inside the first record, matching lengths of handshake and variable fields, bounded extension walk | A candidate never establishes negotiation, trust or certificate acceptance. Split hellos are missed. |
+| MQTT | CONNECT fixed header, canonical remaining length, protocol name and level, flag consistency, bounded properties and payload lengths | No interpretation of credentials, property contents or application messages. |
+| AMF | Version 0 or 3, zero headers, one message, explicit matching length, selected primitive markers and sizes | Complex objects and streams without an explicit length remain opaque. |
+| GZIP / ZLIB | One complete stream, at most 32 KiB of expansion plus one overflow probe. GZIP checks CRC and size. ZLIB uses the inflater checksum. | GZIP requires zero flags. ZLIB expects a 0x78 header without a dictionary. No nested analysis or persistence of the expanded bytes. |
+| JSON | Strict Gson token reader, one complete object or array | Bare values such as `true` remain text. Duplicate names are kept in the formatted view. |
+| XML / XMLSocket | Single namespace-aware XML document, depth 32, at most 128 attributes per element, XML name limit 256. A trailing NUL suggests XMLSocket. | No DTD, external resources, XInclude or schema loading. A NUL can also indicate ordinary terminated text. |
+| Text | Strict UTF-8, optional BOM and one optional trailing NUL. Only tab, CR and LF are accepted as control characters. | Readable bytes can occur by chance. Short samples have lower confidence. |
+| Length prefix | Positive 16- or 32-bit big-endian length matching the rest of the read | Weak hint only. Binary remains an alternative. |
 
-Protocol Lab, UDP, HTTPS, WSS, HTTP/2, gRPC and reusable decoder profiles are future work. See the [test strategy](TEST_STRATEGY.md).
+`HIGH` reflects strong local evidence such as a parsed document or checked stream. `MEDIUM` covers partial validation such as a coherent envelope. `LOW` marks ambiguity. `UNKNOWN` means insufficient support for a format. Ranks are heuristic and carry no probability of a successful exchange. `EMPTY` and `BINARY` are fallback labels. A one-byte event is always insufficient. An event over 16 KiB returns `LIMIT` immediately. Even a well-formed document may therefore remain unknown. Malformed structures can fall back to text.
+
+### Decoder contract and verification
+
+The internal `ProtocolDetector.Probe` interface accepts one bounded input. A probe returns stable codes without retaining the payload, or returns `null` to let the next probe run. The built-in order is binary envelopes, HTTP headers, then structured or plain text. No external plugins are loaded.
+
+`ProtocolDetector.pretty(byte[])` accepts a complete input of up to 64 KiB on a worker. It returns an empty string on unsupported or invalid input. JSON and XML share the depth limit of 32 and an output budget of 262,144 UTF-16 code units. Indentation, XML declarations and escaping may differ from the source. Use the original bytes for evidence. Formatted text can contain sensitive material and is unsuitable for event metadata.
+
+The offline `PacketTypeDetectorTest` and `ProtocolDetectorTest` suites cover synthetic JVM TLS data, short reads, HTTP upgrades, JSON string validation, blocked XML declarations for entities, MQTT flags, AMF sizes, checksum failures, expansion limits and immutable source bytes. See the [test strategy](TEST_STRATEGY.md). Stateful decoders, reusable profiles and Protocol Lab remain future work.

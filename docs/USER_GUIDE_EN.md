@@ -1,6 +1,17 @@
-# OpenTheDoor 3.0.0-dev.4 · Windows guide
+# OpenTheDoor 3.0.0-dev.5 · Windows guide
 
-## First run
+## Try the network in a minute
+
+1. In **Overview**, select **Try an example**. Approve recording of the example message. This starts a TCP listener on this computer using a free port.
+2. In **Network monitor → Data**, select a row and choose **UTF-8**. Check that the received and sent JSON match. **Pause display** leaves recording active.
+3. Under **Listeners**, select the server and choose **Test client**. Select **Connect**, enter text without secrets, then select **Send**. Check the reply and elapsed time. Disconnect.
+4. Select **New listener**, choose UDP and keep port 0. Save and start the second listener. Both can run together. Try **Diagnostics**, then **Stop all**. Reopening the project restores settings and leaves servers stopped.
+
+Advanced settings include interface, limits, timeouts and TLS. Use 127.0.0.1 for a test on this computer. Other interfaces can expose the service to other devices. For HTTP, define a response before testing its method and path. Missing routes return 404 by default. WS initially uses /ws. For HTTPS or WSS, open **Certificates** to create a local PKCS#12 file or inspect an authorized one. Choose a unique password with 8 to 256 printable ASCII characters. Keep the file and password private. Select this file in the listener settings and supply the password when starting and testing. The sample identity covers only loopback and localhost. The application leaves system trust unchanged.
+
+Use **Connections** to select a peer and review its events. UDP tracks temporary peers. Datagrams can be lost before receipt. **Data** reads stored bytes in 4 KiB pages and formats JSON or XML up to 64 KiB. Text pages may split a character. HEX shows each exact byte. A suggested format remains a hypothesis. From **Endpoints**, prepare a local listener or associate a session with a hypothesis. Link a data row to that investigation. Only the user confirms or refutes a hypothesis.
+
+## First analysis
 
 1. Right-click the ZIP, select **Extract All** and open the **OpenTheDoor** folder. Keep the app and runtime directories next to the executable.
 2. Double-click **OpenTheDoor.exe**. Java is bundled. No port opens on startup.
@@ -38,24 +49,24 @@ A finished task list means the planned work ended. Structural coverage describes
 
 **Expert mode** changes subsequent scans until you switch projects or close the application. Select analysis families, set resource limits or add one rule per line such as `example.test=API`. Defaults allow 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root, 20,000 entries and 10,000 strings. Streaming text can go beyond the first 16 MiB used for structural analysis. Encrypted, split and ZIP64 archives are unsupported. Recognized files may be partial. IL2CPP metadata support covers selected layouts of versions 24, 27, 29, 31 and 112. The tested 112 layout comes from Unity 6000.7.0f1 WebGL.
 
-Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Before an in-place migration the app creates and checks a private copy under `backups`. Keep enough free space for a second copy. If the backup fails, the project stays unavailable and its schema remains unchanged. Migration to schema 5 is automatic. Older versions cannot open the new schema.
+Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Before an in-place migration the app creates and checks a private copy under `backups`. Keep enough free space for a second copy. If the backup fails, the project stays unavailable and its schema remains unchanged. Migration to schema 6 is automatic. Older versions cannot open the new schema.
 
 ## Return to a project
 
 The app creates a first project and reopens the most recent project automatically. In **Projects**, select **New project** or **Edit** to set a name, notes and hypotheses. Stop the listener and let any pending tasks finish before selecting another project and choosing **Open**.
 
-- **Copy settings** creates an empty project with the same listener configuration and limit. **Archive** keeps all data. Select the archived project and **Reopen archive** to use it again. Confirmed deletion is permanent.
+- **Copy settings** creates an empty project with the same quick start configuration and quota. **Archive** keeps all data. Select the archived project and **Reopen archive** to use it again. Confirmed deletion is permanent.
 - **Files and reports** keeps references and fingerprints. Select **Locate…** to reconnect a moved file. Its SHA-256 must match. Original files stay separate and are never deleted. The built-in sample leaves no client file.
 - **Endpoints** brings discoveries together. Search by address, source file or annotation. Open a row to inspect sources, change a category or save a note. Later scans add evidence and keep your edits.
 
 ## Test a local connection
 
 1. In **Diagnostics**, select **Test port** for 8080. Try 8081 if busy. A successful check is temporary.
-2. In **Local listener**, select **HTTP/1.1**, enter the same port and keep the supplied mock directory. Only select a folder dedicated to public test files.
+2. In **Network monitor → Quick start**, select **HTTP/1.1**, enter the same port and keep the supplied mock directory. Only select a folder dedicated to public test files.
 3. Select **Start listener**. Open the [example response](http://127.0.0.1:8080/default.json) in a browser. Adjust the port if necessary. Look for “request received by OpenTheDoor”.
 4. Request a missing file and expect 404. Check the totals and select **Stop listener**. Browsers may also request an icon.
 
-The listener accepts local clients on this computer only. TCP receives data without replying. A read can contain part of a message or multiple messages. HTTP counts body bytes. If incomplete logs increase, slow down the test client and repeat. HTTP is plaintext even on port 443. HTTPS, WSS and decryption are unavailable.
+The listener accepts local clients on this computer only. TCP receives data without replying. A read can contain part of a message or multiple messages. HTTP counts body bytes. If incomplete logs increase, slow down the test client and repeat. HTTP is plaintext even on port 443. Use a managed listener with a local certificate for HTTPS or WSS.
 
 ADB and Npcap are optional. Detection checks local files only. The app does not start passive capture, connect to emulators or change Windows settings.
 
@@ -73,7 +84,7 @@ In **Projects → Storage and transfers**, **Change workspace** opens a differen
 
 - **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
 - **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
-- **Export for Codex** creates a 21-file local ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. Review before sharing. Nothing is uploaded automatically.
+- **Export for Codex** creates a 29-file local V4 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and review before sharing. Nothing is uploaded automatically.
 
 ## Existing configurations
 

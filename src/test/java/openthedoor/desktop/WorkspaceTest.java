@@ -69,6 +69,7 @@ class WorkspaceTest {
             await(() -> log().contains("127.0.0.1:8080"));
             capture("doctor-fr");
             press("nav-listener");
+            tab("networkTabs",5);
             await(() -> ui.stage.getScene().lookup("#port") != null);
             int port;
             try (var socket = new ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
@@ -129,6 +130,7 @@ class WorkspaceTest {
             assertTrue(fx(() -> table("findings").getItems().size()>visible));
             capture("short-fr");
             verifyClientSummary();
+            NetworkWorkflow.check(this);
             if (uiError.get() != null) throw new AssertionError("JavaFX event failed", uiError.get());
         } finally {
             fx(() -> {
@@ -506,7 +508,7 @@ class WorkspaceTest {
     private String log() { return ((TextArea)ui.stage.getScene().lookup("#console")).getText(); }
     private String count(String id) { return ((Label)ui.stage.getScene().lookup("#" + id)).getText(); }
 
-    private void capture(String name) throws Exception {
+    void capture(String name) throws Exception {
         fx(() -> {
             var dir = Files.createDirectories(Path.of("target", "ui-checks"));
             var snapshot = ui.stage.getScene().snapshot(null);

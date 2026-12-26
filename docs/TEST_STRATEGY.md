@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Phase 00.5
+
+Run the [listener benchmarks](NETWORK_BENCHMARKS.md), the [two-version migration](NETWORK_MIGRATION.md), the [TLS checks](TLS_CONFIGURATION.md) and the existing desktop tests on isolated profiles. Compare all 227 baseline case names. Verify both pairs of language bundles and archive redactions. Use synthetic data on loopback and an empty workspace. The local demo records the approved synthetic example. Retain the separate storage fault controls.
+
 ## Phase 00.4
 
 Use the [corpus guide](CLIENT_VALIDATION_CORPUS.md), [accuracy protocol](ANALYZER_ACCURACY.md) and [storage measurements](SQLITE_PERFORMANCE_INVESTIGATION.md). Use a new local directory for each run. Optional public downloads and SDK builds are separate operations. CI needs no SDK or external executable. Compare historical test identifiers and both message key sets. Check legacy schema restoration, missing SDK, oversized output, timeout, cancellation, private exports, UI coverage, small-window scrolling and the packaged CLI before delivery.
@@ -36,4 +40,4 @@ Use synthetic files, loopback and temporary directories. Never launch the local 
 | RecoveryTest | A child process terminates during a transaction. A second process checks the surviving committed body and interrupted status. |
 | ShareArchiveTest | Seven-file allowlist, privacy canaries, explicit raw selection, verified backup contents, page boundaries and session ownership |
 
-Use a separate test environment for future authenticated TLS services, passive captures, live emulator integration and multi-hour soak tests. Do not mark service support based on a detector test. CI runs the noninteractive build and CLI check. The desktop release gate remains local.
+Use a separate test environment for mutual TLS and enterprise certificates, passive captures, live emulator integration and multi-hour soak tests. Do not mark service support based on a detector test. CI runs the noninteractive build and CLI check. The desktop release gate remains local.
