@@ -8,15 +8,18 @@ import java.util.zip.*;
 import com.google.gson.stream.JsonWriter;
 import static openthedoor.storage.ShareArchive.allowed;
 
-/** V5 exports a single SQLite snapshot. Unknown text is never passed through. */
+/** V5 and V6 share a SQLite snapshot across capture and inspection rows. Unknown text is never passed through. */
 final class CaptureShare {
     private final CaptureExport.Aliases labels=new CaptureExport.Aliases();
+    private final Map<String,String> sessions;
     private final Map<String,String> endpoints;
     private final Map<Long,String> hypotheses;
     private final ZipOutputStream zip;
     private final Connection db;
 
-    CaptureShare(Connection db,ZipOutputStream zip,Map<String,String> endpoints,Map<Long,String> hypotheses){
+    CaptureShare(Connection db,ZipOutputStream zip,Map<String,String> endpoints,Map<Long,String> hypotheses,
+                 Map<String,String> sessions){
+        this.sessions=sessions;
         this.db=db;this.zip=zip;this.endpoints=endpoints;this.hypotheses=hypotheses;
     }
 
@@ -66,7 +69,10 @@ final class CaptureShare {
                     String field=meta.getColumnLabel(i);
                     out.name(field);
                     if(rs.getObject(i)==null)out.nullValue();
-                    else switch(field){
+                    else if(sessions!=null && (field.equals("flow")||field.equals("seq")||field.equals("request"))){
+                        String kind=field.equals("flow")?"flow":"packet";
+                        out.value(InspectionShare.captureLink(labels,rs.getString("capture"),kind,rs.getLong(i)));
+                    }else switch(field){
                         case "first_ms","last_ms","elapsed","bytes","stored","delivered","accepted","truncated","rejected",
                             "incomplete","observed","dropped","pressure","flows","destinations","domains","warnings",
                             "section","iface","link","snaplen","resolution","offset","flow","seq","request","sport","dport",
@@ -80,7 +86,6 @@ final class CaptureShare {
         out.endArray();out.flush();zip.closeEntry();
     }
     void write(Map<String,Object> manifest)throws SQLException,IOException{
-        db.setAutoCommit(false);
         var overview=new LinkedHashMap<String,Object>();
         try(var stmt=db.createStatement();var rs=stmt.executeQuery("""
                 SELECT min(first),max(last),count(*),count(observed),count(dropped),count(nullif(filter,'')),
@@ -110,7 +115,7 @@ final class CaptureShare {
                 SELECT m.capture,e.value endpoint,m.flow,m.seq,m.reason,m.confidence,q.status verdict,r.inquiry hypothesis
                 FROM capture_matches m JOIN endpoints e ON e.id=m.endpoint LEFT JOIN capture_reviews r USING(capture,endpoint,flow)
                 LEFT JOIN inquiries q ON q.id=r.inquiry""");
-        db.rollback();
+        if(sessions!=null)new InspectionShare(db,zip,labels,sessions,hypotheses).write(manifest);
         ShareArchive.entry(zip,"CAPTURE_LIMITATIONS.md","""
                 # Capture boundaries
 
@@ -124,7 +129,7 @@ final class CaptureShare {
                 # Discovery
 
                 Start with CAPTURE_SUMMARY and CAPTURE_STATISTICS. Separate DEMO from FILE and LIVE.
-                Within each capture, join flow numbers to NETWORK_FLOWS. A sequence identifies a packet.
+                Within each capture, join flow references to NETWORK_FLOWS. A sequence reference identifies a packet.
                 DNS_TTL refers to a DNS reply, DNS_QUERY to a question, VISIBLE_HOST to a clear host label.
                 Match endpoint aliases to ENDPOINTS and hypothesis aliases to HYPOTHESES for human decisions.
                 Inspect counts, directions and times before accepting any association. Traffic alone cannot establish service identity.

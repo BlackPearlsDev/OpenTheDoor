@@ -1,7 +1,10 @@
-# Décisions techniques · 00.1 à 00.6
+# Décisions techniques · 00.1 à 00.7
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.7 · Observation | Analyse statique puis décision explicite. Capture par port et éventuellement IP numérique, écoute locale sur boucle locale ou import Android. Aucun lancement du client. |
+| 00.7 · Flux | Deux sens, premier octet observé retenu, preuve des conflits, fichier temporaire privé et index borné. Aucun remplissage des trous. [Règles](docs/STREAM_INTEGRITY.md) |
+| 00.7 · Données | Schéma 8, empreintes privées des plages et liens vers les enquêtes. V6 partage des résultats dérivés avec alias. [Architecture](docs/PACKET_INSPECTOR.md) |
 | 00.6 · Capture | JNA 5.17.0 sous Apache 2.0, Npcap facultatif et externe, lecteurs Java hors ligne. [Choix et alternatives](docs/NPCAP_INTEGRATION.md) |
 | 00.6 · Données | Référence SHA-256 par défaut, copie des trames sur accord, statistiques absentes laissées inconnues, liens entre preuves consultables. [Moteur](docs/CAPTURE_ENGINE.md) |
 | D01 · Java 21 et Maven Wrapper | Remplacer les listes manuelles de sources et le classpath non reproductible. Les scripts restent des entrées compatibles. Le JAR actif est dans target avec son dossier lib. Les deux binaires historiques suivis par Git sont préservés, exclus du build et du ZIP. |

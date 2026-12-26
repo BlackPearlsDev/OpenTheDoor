@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-dev.7 · 2026-12-27 · Phase 00.7
+
+- Added guided EXE and APK observation, packet inspection, directional TCP reconstruction and an offline practice capture.
+- Added bounded binary search, comparison, structured decoding, compression and framing tools. Annotations, groups and saved comparisons link to original sources.
+- Added schema 8 with verified migration, Codex V6, private range export, bilingual layout preferences and scanner cancellation fixes.
+- See [measurements, controls and limitations](docs/DELIVERY_00_7.md).
+
 ## 3.0.0-dev.6 · 2026-12-26 · Phase 00.6
 
 - Added Network Discovery, streaming PCAP and PCAPNG, optional targeted Npcap capture, CLI and Android diagnostics.

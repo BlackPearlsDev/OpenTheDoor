@@ -88,6 +88,10 @@ public final class ShareArchive {
         codex(store,p,file,5);
     }
 
+    public static void codexV6(ProjectStore store,Project p,Path file) throws SQLException,IOException {
+        codex(store,p,file,6);
+    }
+
     private static void codex(ProjectStore store,Project p,Path file,int schema) throws SQLException,IOException {
         boolean extended=schema>=2;
         create(file, zip -> {
@@ -254,7 +258,9 @@ public final class ShareArchive {
         entry(zip,"HYPOTHESES.md",notes.toString());
         if(schema>=4)NetworkShare.write(zip,store,p,sessions,hypotheses);
         if(schema>=5)try(var db=store.connect(p)){
-            new CaptureShare(db,zip,aliases,hypotheses).write(manifest);
+            db.setAutoCommit(false);
+            new CaptureShare(db,zip,aliases,hypotheses,schema>=6?sessions:null).write(manifest);
+            db.rollback();
             entry(zip,"MANIFEST.json",JSON.toJson(manifest));
         }
         var counts=new TreeMap<String,Map<String,Integer>>();

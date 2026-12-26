@@ -1,4 +1,8 @@
-# Persistent storage in 3.0.0-dev.6
+# Persistent storage in 3.0.0-dev.7
+
+## Schema 8
+
+The [inspection model](PACKET_INSPECTOR.md) adds seven tables. Existing data remains in place after verified backup. Derived summaries, profiles and proof-bound references contain no second copy of reconstructed streams. Scratch bytes live under the private workspace while a stream is open. Do not copy or sync this directory during inspection. Read the [migration check](SCANNER_RESTART_00_7.md) and [reassembly limits](TCP_STREAM_RECONSTRUCTION.md).
 
 ## Schema 7
 

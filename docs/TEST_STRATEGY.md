@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Phase 00.7
+
+Compare named tests with the 308 historical tests. Exercise both directions, conflicting overlap, wrapping, gaps, byte provenance, cancellation, limits, privacy, schema 8 and reopening. Include all desktop workflows. Use the [reconstruction benches](RECONSTRUCTION_BENCHMARKS.md), [restart campaign](SCANNER_RESTART_00_7.md) and [delivery gates](DELIVERY_00_7.md). Native acceptance is opt-in and restricted to owned loopback ports.
+
 ## Phase 00.6
 
 Run the full JDK 21 suite with the desktop enabled. Compare named tests against the previous JAR build. Exercise sustained and interrupted writes, quota, concurrent imports and explicit provider rejection. See [fixtures](CAPTURE_VALIDATION_CORPUS.md), [migration](DISCOVERY_MIGRATION.md) and [benchmarks](CAPTURE_BENCHMARKS_00_6.md). The optional native integration uses dedicated loopback sockets only.

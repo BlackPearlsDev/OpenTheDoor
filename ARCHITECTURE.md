@@ -1,5 +1,9 @@
 # Architecture
 
+## Inspection · 00.7
+
+ObservationPlan derives an ordered set of possible targets from a saved analysis without DNS or execution. ObservePanel requires a user choice before calling a capture or local listener. The [inspection services](docs/PACKET_INSPECTOR.md) read existing SQLite sources and verified file references. Stream assembly uses independent directional indexes and private scratch files. A logical offset can include a hole. All decoding is bounded and local. InspectionBook verifies source coordinates and byte proofs when reopening annotations. The UI, CLI and tests call the same Java services. Schema 8 stores evidence links and summaries. Codex V6 withholds private material.
+
 ## Discovery · 00.6
 
 [CaptureService](src/openthedoor/discovery/CaptureService.java) manages file and live jobs independently of the Netty listeners. Wire carries raw ticks, typed links and captured bytes. CaptureBatch persists structured metadata, optional snapshots and bounded flow state using the fair project write lock. [Details](docs/CAPTURE_ENGINE.md) · [Evidence](docs/CORRELATION_ENGINE.md) · [Migration](docs/DISCOVERY_MIGRATION.md).

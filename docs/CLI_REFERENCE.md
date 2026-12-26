@@ -1,4 +1,39 @@
-# Command-line reference · 3.0.0-dev.6
+# Command-line reference · 3.0.0-dev.7
+
+## Client hints and inspection
+
+Close the desktop before opening the same workspace. Use an existing local workspace and project UUID. These commands do not start a client or a capture. Commands with `--private` may print hosts, original bytes, notes or decoded content. Shell history may contain patterns and arguments. Only use them on a private terminal.
+
+```text
+OpenTheDoor-cli.exe --inspect plan <local-file> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> demo
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> list
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> follow <source> <flow> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> search <source> <flow> <P|A|B> <kind> <expression> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> bytes <range> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> read <range> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> decode <range> <format> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> inflate <range> <format> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> framing <range> <kind> <width> <hex> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> compare <range> <range> <POSITION|ALIGN> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> comparisons --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> annotate <range> <kind> <description> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> notes --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> group <name> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> groups --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> add <group-id> <range> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> members <group-id> <list|stats> --private
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> codex <new.zip>
+OpenTheDoor-cli.exe --inspect <workspace> <project-id> raw <range> <new.bin> --raw
+```
+
+`plan` reports up to 500 static hints, their total and an initial method. PASSIVE indicates targeted observation, LOCAL a local test listener, ANDROID a device capture import and VERIFY insufficient evidence. No automatic DNS lookup is performed. `demo` writes an 18-frame practice capture and prints its source. `list` prints up to 1,000 sources and counts.
+
+Use `C/<capture-id>` or `L/<listener-session-uuid>` as the source. Append `/P/<sequence>/<offset>/<length>` for a frame or event and `/A/<flow>/<offset>/<length>` or `/B/<flow>/<offset>/<length>` for the forward or reverse reconstructed stream. All range offsets start at zero. Length is at most 1 MiB. Example for the demo, append `/A/1/0/250` and use `decode` with `HTTP`. Use `/A/13/2/3` and `/A/13/7/3` with `compare`. `follow` returns both summaries and the first 100 intervals per direction. Stop recording before following.
+
+For `search`, flow 0 with P searches all events in one source. A and B require a positive flow. Select TEXT, HEX, BASE64, BITS, REGEX or a numeric kind such as UINT16_LE. Results include private context and stop at 500 hits. For `framing` use FIXED with a positive width or DELIMITER with a hex delimiter. For U16_BE, U16_LE, U32_BE, U32_LE and VARINT pass `1 00` for unused parameters. Supported annotation kinds are RANGE, PACKET, MESSAGE, FLOW, FIELD, DIFFERENCE, FRAMING and STRUCTURE.
+
+See the [decoder limits](DECODER_CAPABILITIES.md) and [workflow](PACKET_INSPECTOR.md). Reconstruction, expert detection, annotation and comparison save project metadata. The separate BIN export only writes a new file. Codex V6 omits raw data.
 
 ## Capture and discovery
 

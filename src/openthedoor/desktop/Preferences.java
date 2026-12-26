@@ -57,7 +57,26 @@ final class Preferences {
         return save();
     }
 
-    private boolean save() {
+    double dimension(String key,double fallback,double min,double max) {
+        try {
+            double value=Double.parseDouble(values.getProperty("layout."+key,""));
+            return Double.isFinite(value) && value>=min && value<=max ? value : fallback;
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    boolean flag(String key,boolean fallback) {
+        return switch(values.getProperty("layout."+key,"")) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> fallback;
+        };
+    }
+
+    void layout(String key,Object value) { values.setProperty("layout."+key,value.toString()); }
+
+    synchronized boolean save() {
         if (!readable) return false;
         try {
             PropertyFiles.save(file, values);

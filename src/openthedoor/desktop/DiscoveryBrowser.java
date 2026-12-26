@@ -26,7 +26,7 @@ final class DiscoveryBrowser {
     private final TableView<Row> table = new TableView<>();
     private final CheckBox mask = new CheckBox();
     private final TextField search, flow, seq, endpoint, part;
-    private final Button previous, next, packet, packets, evidence, review, recalculate;
+    private final Button inspect, previous, next, packet, packets, evidence, review, recalculate;
     private final Label range = label("", "mono"), hint = note("");
     private final VBox body = new VBox(7);
     private final TitledPane expert = new TitledPane();
@@ -52,6 +52,7 @@ final class DiscoveryBrowser {
         seq = numeric("seq");
         endpoint = numeric("endpoint");
         part = numeric("part");
+        inspect = action(ui, "inspector", "dc-inspect", this::inspect, "primary");
         previous = pane.control("previous", () -> move(-SIZE));
         next = pane.control("next", () -> move(SIZE));
         packet = pane.control("packet", this::packet);
@@ -91,7 +92,7 @@ final class DiscoveryBrowser {
         mask.setId("dc-mask");
         mask.setTooltip(new Tooltip(t("maskHint")));
         mask.setOnAction(e -> table.refresh());
-        var tools = actions(paging, packet, packets, evidence, review, recalculate, mask);
+        var tools = actions(paging, inspect, packet, packets, evidence, review, recalculate, mask);
         range.setId("dc-range");
         table.getSelectionModel().selectedItemProperty().addListener((o,b,a) -> selection());
         table.setRowFactory(ignored -> {
@@ -115,6 +116,11 @@ final class DiscoveryBrowser {
 
     private void selection() {
         var row = selected();
+        visible(inspect,view != null && switch(view) {
+            case FLOWS, PACKETS, DNS, TLS, PROCESSES, CORRELATIONS -> true;
+            default -> false;
+        });
+        inspect.setDisable(row==null||row.seq()<=0);
         packet.setDisable(row == null || row.seq() == 0);
         packets.setDisable(row == null || row.flow() == 0);
         evidence.setDisable(row == null || row.endpoint() == 0);
@@ -187,16 +193,19 @@ final class DiscoveryBrowser {
         for (String key : columns) {
             int index = view.columns.indexOf(key);
             int width = switch (key) {
-                case "time", "first", "last", "process", "issue", "reason" -> 195;
-                case "source", "destination", "application" -> 152;
-                case "dport", "sport", "transport", "packets" -> 108;
+                case "time", "first", "last" -> 181;
+                case "process", "issue", "reason" -> 195;
+                case "source", "destination", "application" -> 136;
+                case "length" -> 88;
+                case "dport", "sport", "transport", "packets" -> 101;
                 case "domain" -> 190;
                 case "endpoint", "description", "annotation", "sni", "value" -> 230;
-                case "seq", "flow", "part", "ttl", "pid" -> 92;
+                case "seq", "flow", "part", "ttl", "pid" -> 86;
                 default -> 146;
             };
             column(table, t("col." + key), width, r -> format(key, r.fields().get(index)));
             table.getColumns().getLast().setSortable(false);
+            ui.layout.column(table,"discovery-"+view,key,order.isEmpty()||order.contains(key));
         }
         selection();
         offset = 0;
@@ -217,6 +226,13 @@ final class DiscoveryBrowser {
             case "response" -> t(value.equals("1") ? "yes" : "no");
             default -> value;
         };
+    }
+
+    private void inspect() {
+        var row=selected();
+        if(row==null || id==null)return;
+        // A DNS answer that explains a TCP link lives outside that TCP flow.
+        ui.inspector.capture(id,view==View.CORRELATIONS?0:row.flow(),row.seq());
     }
 
     private void packet() { open(id, View.PACKETS, new Filter("", 0, selected().seq(), 0, 0)); }

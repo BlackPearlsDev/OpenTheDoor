@@ -232,6 +232,38 @@ final class NetworkPane {
         });
     }
 
+    void stopSession(String id){
+        if(service!=null)stopListeners(service.listeners().stream().filter(v->id.equals(v.session())).toList());
+    }
+
+    private void stopListeners(List<ListenerView> list){
+        if (changing || !ready) return;
+        var ids = new LinkedHashSet<String>();
+        for (var v : list) if (v.state() == State.RUNNING) ids.add(v.config().id());
+        if (ids.isEmpty()) return;
+        changing = true;
+        ui.saving.watch(this, () -> counts(ids));
+        refresh();
+        ui.async(() -> {
+            ids.forEach(service::stop);
+            return counts(ids);
+        }, result -> {
+            changing = false;
+            ui.saving.done(this, result.failed());
+            if (!result.failed()) ui.log(t("netStopped")+" "+ids.size());
+            refresh();
+        }, () -> {
+            changing = false;
+            ui.saving.done(this, true);
+            refresh();
+        });
+    }
+
+    void prepareLocal(ListenerConfig config){
+        if(ready && !changing)edit(config,false);
+        else ui.log(t("workingLocal"));
+    }
+
     void prepare(Endpoint endpoint){
         if(!ready || changing){ui.log(t("workingLocal"));return;}
         Transport type;
@@ -414,28 +446,7 @@ final class NetworkPane {
             stop(selection());
         }
 
-        private void stop(List<ListenerView> list){
-            if (changing || !ready) return;
-            var ids = new LinkedHashSet<String>();
-            for (var v : list) if (v.state() == State.RUNNING) ids.add(v.config().id());
-            if (ids.isEmpty()) return;
-            changing = true;
-            ui.saving.watch(NetworkPane.this, () -> counts(ids));
-            refresh();
-            ui.async(() -> {
-                ids.forEach(service::stop);
-                return counts(ids);
-            }, result -> {
-                changing = false;
-                ui.saving.done(NetworkPane.this, result.failed());
-                if (!result.failed()) ui.log(t("netStopped")+" "+ids.size());
-                refresh();
-            }, () -> {
-                changing = false;
-                ui.saving.done(NetworkPane.this, true);
-                refresh();
-            });
-        }
+        private void stop(List<ListenerView> list){stopListeners(list);}
 
         private void duplicate(){
             String id=selected;

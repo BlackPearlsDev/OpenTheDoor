@@ -130,3 +130,34 @@
     -fx-background-color: -highlight; -fx-text-fill: -tone;
 }
 .workspace .list-view .list-cell:filled { -fx-text-fill: -tone; }
+/* Compact work area, respecting the existing palette in both themes. */
+.sidebar .button.nav { -fx-padding: 3 8; -fx-font-size: 13px; }
+#pi-screen { -fx-font-size: 13px; }
+#pi-screen .button.compact, #pi-screen .text-field {
+    -fx-padding: 4 8; -fx-font-size: 12px;
+}
+#pi-screen .combo-box, #pi-screen .combo-box .list-cell { -fx-font-size: 12px; -fx-padding: 2 4; }
+#pi-screen .table-view { -fx-fixed-cell-size: 26px; }
+#pi-screen .table-view .column-header, #pi-screen .table-view .column-header-background,
+#pi-screen .table-view .filler { -fx-size: 29px; }
+#pi-screen .table-cell, #pi-screen .table-view .column-header .label {
+    -fx-font-size: 12px; -fx-padding: 0 7;
+}
+#pi-screen .to-b .table-cell, #pi-screen .pi-a { -fx-text-fill: -signal; }
+#pi-screen .to-a .table-cell, #pi-screen .pi-b { -fx-text-fill: -current-text; }
+#pi-details .tab-header-area { -fx-padding: 3 3 0 0; }
+#pi-details .tab { -fx-padding: 4 9; }
+#pi-details .tab-label { -fx-font-size: 12px; }
+#pi-details .tree-cell { -fx-font-size: 12px; -fx-text-fill: -tone; -fx-background-color: -input; }
+#pi-details .tree-cell:selected { -fx-background-color: -highlight; }
+#pi-details .tree-cell .arrow { -fx-background-color: -soft; }
+#pi-screen .pi-lead { -fx-text-fill: -tone; -fx-font-weight: bold; }
+#pi-hex, #pi-hex .list-cell { -fx-background-color: -input; }
+#pi-hex .list-cell { -fx-padding: 1 7; -fx-cursor: text; }
+#pi-hex .pi-glyph { -fx-font-family: "Consolas"; -fx-font-size: 13px; -fx-fill: -tone; }
+#pi-hex.to-b .pi-glyph { -fx-fill: -signal; }
+#pi-hex.to-a .pi-glyph { -fx-fill: -current-text; }
+#pi-hex .pi-mark { -fx-fill: -highlight; -fx-stroke: -action; -fx-stroke-width: 1px; }
+#pi-screen .mono { -fx-font-size: 13px; }
+#pi-screen .muted { -fx-font-size: 12px; }
+#pi-reader { -fx-padding: 4 0 0 2; }

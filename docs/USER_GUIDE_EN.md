@@ -1,4 +1,16 @@
-# OpenTheDoor 3.0.0-dev.6 · Windows guide
+# OpenTheDoor 3.0.0-dev.7 · Windows guide
+
+## From a client to the first packets
+
+1. Choose **Overview → Analyze an EXE or APK**. Select an authorized local test client. The analyzer reads the file without running it.
+2. Open **Observe this client**. Check the proposed target, transport and port. The panel distinguishes a port found in the file from a default inferred from a URL. An endpoint may belong to a secondary service. Check the test configuration if the transport is unknown.
+3. For an existing connection choose **Targeted capture** on the appropriate Npcap interface. Use the known numeric IP if available. A port alone can match other applications. Choose **Local test server** only for a client configured to connect to 127.0.0.1 on this PC. For Android, import an authorized PCAP or PCAPNG from the device.
+4. Enable private byte retention only when you need it and have permission. Review the scope, start observation and launch your own test client separately. Opening a server does not redirect traffic. Passive HTTPS and WSS remain encrypted.
+5. Wait for the first rows in **Packet inspector**, stop recording and allow saving to finish. Select a row, reveal its bytes and follow a saved TCP stream. Check both directions. The first observed byte wins a conflict. Green or blue shows available bytes, orange marks gaps and pink shows conflicts. Grey marks data outside the first 4,096 indexed ranges. Click the strip to seek.
+
+**Packet inspector → Offline demo** generates 18 frames without any driver. Follow flow 1, select each HTTP request under Structure, use Compare to keep A and compare with B, then search the stream for POST. Flow 13 has two U16_BE records and a GZIP reply. Flow 17 has a five-byte gap. Explore displays statistics for a selection. Annotate links a range to Investigation. Groups keeps sample references for comparison. Each reader page starts at 16 KiB, with up to 1 MiB per explicit selection. Stop at a gap and use the next page arrow to continue beyond it.
+
+The Codex ZIP contains saved results with aliases. An explicit private BIN export writes sensitive bytes separately. Keep the workspace, notes, clipboard and private backups secure.
 
 ## Discover communications in five steps
 
@@ -64,7 +76,7 @@ A finished task list means the planned work ended. Structural coverage describes
 
 **Expert mode** changes subsequent scans until you switch projects or close the application. Select analysis families, set resource limits or add one rule per line such as `example.test=API`. Defaults allow 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root, 20,000 entries and 10,000 strings. Streaming text can go beyond the first 16 MiB used for structural analysis. Encrypted, split and ZIP64 archives are unsupported. Recognized files may be partial. IL2CPP metadata support covers selected layouts of versions 24, 27, 29, 31 and 112. The tested 112 layout comes from Unity 6000.7.0f1 WebGL.
 
-Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Before an in-place migration the app creates and checks a private copy under `backups`. Keep enough free space for a second copy. If the backup fails, the project stays unavailable and its schema remains unchanged. Migration to schema 7 is automatic. Older versions cannot open the new schema.
+Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Before an in-place migration the app creates and checks a private copy under `backups`. Keep enough free space for a second copy. If the backup fails, the project stays unavailable and its schema remains unchanged. Migration to schema 8 is automatic. Older versions cannot open the new schema.
 
 ## Return to a project
 
@@ -99,7 +111,7 @@ In **Projects → Storage and transfers**, **Change workspace** opens a differen
 
 - **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
 - **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
-- **Export for Codex** creates a 40-file local V5 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and captures and review before sharing. Nothing is uploaded automatically.
+- **Export for Codex** creates a 51-file local V6 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and captures and review before sharing. Nothing is uploaded automatically.
 
 ## Existing configurations
 

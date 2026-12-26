@@ -131,6 +131,8 @@ class WorkspaceTest {
             capture("short-fr");
             verifyClientSummary();
             NetworkWorkflow.check(this);
+            ObservationWorkflow.check(this);
+            InspectorWorkflow.check(this);
             DiscoveryWorkflow.check(this);
             if (uiError.get() != null) throw new AssertionError("JavaFX event failed", uiError.get());
         } finally {
@@ -354,6 +356,7 @@ class WorkspaceTest {
                 .allMatch(f -> f.value().contains("example.org"))));
         select("stringsTable", 0);
         capture("strings-fr");
+        await(() -> ui.idle() && !ui.stage.getScene().lookup("#exportStrings").isDisabled());
         ProjectsWorkflow.stringPrivacy(ui);
         type("stringsTable-search", "[");
         await(() -> ui.idle() && table("stringsTable").getItems().isEmpty());

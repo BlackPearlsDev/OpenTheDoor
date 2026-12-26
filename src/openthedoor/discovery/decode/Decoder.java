@@ -24,6 +24,15 @@ public final class Decoder {
 
     private Decoder() {}
 
+    public static Decoded dnsPayload(byte[] data,boolean tcp){
+        var p=new Packet(data,data.length);
+        p.application="DNS";
+        try{
+            p.dns=DomainNames.parse(data,0,data.length,tcp);
+            return p.result("VALID","");
+        }catch(Stop stop){return p.result(stop.status,stop.getMessage());}
+    }
+
     public static Decoded decode(int linkType,byte[] frame,int originalLength) {
         var p=new Packet(frame==null?new byte[0]:frame,originalLength);
         try {

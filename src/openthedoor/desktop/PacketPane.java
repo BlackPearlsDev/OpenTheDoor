@@ -65,6 +65,7 @@ final class PacketPane implements AutoCloseable {
             column(table,t("format"),141,e->format(e.format()));
             column(table,t("confidence"),115,e->t(e.confidence()));
             table.getColumns().forEach(c->c.setSortable(false));
+            ui.layout.columns(table);
             table.getSelectionModel().selectedItemProperty().addListener((o,b,e)->{
                 if(!replacing){offset=0;read();}
             });
@@ -81,7 +82,12 @@ final class PacketPane implements AutoCloseable {
                 var e=selected();if(e!=null)ui.network.inspect(e.session(),e.connection());
             });
             selectedSession.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
-            var head=live()?actions(paused,selectedSession):actions(all,previous,next,paused);
+            var inspect=action(ui,"inspector","netInspect",()->{
+                var event=selected();
+                if(event!=null)ui.inspector.listener(event.session(),event.connection(),event.seq());
+            },"primary");
+            inspect.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+            var head=live()?actions(paused,selectedSession,inspect):actions(all,previous,next,paused,inspect);
             var view=new VBox(7,head,scope,table,actions(mode,left,right,button(t("reload"),this::read),link),info,body);
             view.setMinHeight(420);
             VBox.setVgrow(table,Priority.ALWAYS);VBox.setVgrow(body,Priority.ALWAYS);

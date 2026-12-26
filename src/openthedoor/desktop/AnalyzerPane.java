@@ -34,8 +34,10 @@ final class AnalyzerPane {
     private static final List<String> SECTIONS = List.of("summary", "artifacts", "technologies", "strings", "evidence");
     private final Workspace ui;
     private Task<Run> task;
-    private Thread worker;
-    private boolean loading, stopping;
+    private volatile Thread worker;
+    private boolean loading, stopping, closed;
+    private record Restart(Path input) {}
+    private Restart pending;
     private Options options = Options.DEFAULT;
     private Run run;
     private ExternalAnalyzers.Tool approved;
@@ -103,6 +105,7 @@ final class AnalyzerPane {
             cancel.setId("cancelScan");
             cancel.setDisable(stopping);
             zone.getChildren().addAll(label(t("scanning"), "section"), bar, count, cancel);
+            if (stopping && pending == null) acceptDrop(zone);
         } else {
             var mark = icon("upload");
             mark.getStyleClass().add("upload");
@@ -124,14 +127,18 @@ final class AnalyzerPane {
         return zone;
     }
 
+    private boolean acceptsInput() {
+        return !closed && (!busy() || (stopping && pending == null));
+    }
+
     private void acceptDrop(Node area) {
         area.setOnDragOver(e -> {
-            if (!busy() && e.getDragboard().getFiles().size() == 1) e.acceptTransferModes(TransferMode.COPY);
+            if (acceptsInput() && e.getDragboard().getFiles().size() == 1) e.acceptTransferModes(TransferMode.COPY);
             e.consume();
         });
         area.setOnDragDropped(e -> {
             var files = e.getDragboard().getFiles();
-            boolean accepted = !busy() && files.size() == 1;
+            boolean accepted = acceptsInput() && files.size() == 1;
             e.setDropCompleted(accepted);
             if (accepted) start(files.getFirst().toPath());
             e.consume();
@@ -142,6 +149,7 @@ final class AnalyzerPane {
         var open = new FileChooser();
         open.setTitle(t("browse"));
         open.getExtensionFilters().addAll(new FileChooser.ExtensionFilter(t("allFiles"), "*.*"),
+                new FileChooser.ExtensionFilter("EXE / APK", "*.exe","*.apk","*.xapk","*.apks","*.apkm"),
                 new FileChooser.ExtensionFilter(t("archive"), "*.zip", "*.apk", "*.xapk", "*.apks", "*.apkm",
                         "*.aab", "*.jar", "*.obb", "*.air"));
         File file = open.showOpenDialog(ui.stage);
@@ -149,42 +157,66 @@ final class AnalyzerPane {
     }
 
     void start(Path file) {
-        if (busy()) return;
+        if (closed) return;
+        if (!acceptsInput()) {
+            ui.log(t("finishWork"));
+            return;
+        }
+        if (stopping) {
+            // Exactly one explicit replacement. Do not interrupt cleanup or reuse the old approval.
+            pending = new Restart(file);
+            return;
+        }
+        launch(file, true);
+    }
+
+    private void launch(Path file, boolean navigate) {
         error = null;
         stopping = false;
         var source = research();
         var settings = options;
         var tool = approved;
         approved = null;
-        task = new Task<>() {
+        var next = new Task<Run>() {
             @Override protected Run call() throws Exception {
                 return source.analyze(file, settings, bytes -> updateMessage(ProjectsPane.size(bytes)), tool);
             }
         };
-        task.setOnSucceeded(e -> {
-            show(task.getValue(), null);
-            task = null;
-            worker = null;
+        task = next;
+        next.setOnSucceeded(e -> {
+            show(next.getValue(), null);
             ui.log(t("analysisSaved"));
             ui.log(counts(run.data()));
             if (run.data().limited()) ui.log(t("limited"));
-            ui.refreshAnalysis();
+            finished();
         });
-        task.setOnFailed(e -> {
-            var failure = task.getException();
-            task = null;
-            worker = null;
-            if (stopping) ui.log(t("cancelled"));
+        next.setOnFailed(e -> {
+            var failure = next.getException();
+            if (stopping && (failure instanceof java.io.InterruptedIOException
+                    || failure instanceof java.nio.channels.ClosedByInterruptException
+                    || failure instanceof java.util.concurrent.CancellationException)) ui.log(t("cancelled"));
             else {
                 String detail = String.valueOf(failure.getMessage()).toLowerCase(Locale.ROOT);
                 error = detail.contains("limit") ? "limitError" : "archiveError";
                 ui.log(t(error) + " (" + failure.getClass().getSimpleName() + ")");
             }
-            ui.refreshAnalysis();
+            finished();
         });
         ui.log(t("scanning"));
-        ui.navigate("analysis");
-        worker = Thread.ofPlatform().daemon().name("openthedoor-scan").start(task);
+        if (navigate) ui.navigate("analysis");
+        else ui.refreshAnalysis();
+        worker = Thread.ofPlatform().daemon().name("openthedoor-scan").start(next);
+    }
+
+    private void finished() {
+        worker = null;
+        task = null;
+        stopping = false;
+        var restart = pending;
+        pending = null;
+        if (closed) return;
+        if (restart == null) ui.refreshAnalysis();
+        else launch(restart.input(), false);
     }
 
     private void stop() {
@@ -196,7 +228,17 @@ final class AnalyzerPane {
     }
 
     void close() {
+        closed = true;
+        pending = null;
         if (worker != null) worker.interrupt();
+    }
+
+    void closeAndAwait(){
+        var running=worker;
+        if(running==null)return;
+        boolean interrupted=false;
+        while(running.isAlive())try{running.join();}catch(InterruptedException ex){interrupted=true;}
+        if(interrupted)Thread.currentThread().interrupt();
     }
 
     void open(long id, String evidence) {
@@ -266,7 +308,8 @@ final class AnalyzerPane {
         });
         tabs.getSelectionModel().getSelectedItem().setContent(content(snapshot));
         VBox.setVgrow(tabs, Priority.ALWAYS);
-        var box = new VBox(8, heading);
+        var recommendation = ObservePanel.recommendation(ui,snapshot);
+        var box = new VBox(8, heading, recommendation);
         if (error != null) box.getChildren().add(label(t(error), "warning"));
         if (run.data().limited()) box.getChildren().add(label(t("limited"), "warning"));
         box.getChildren().add(tabs);
@@ -276,11 +319,13 @@ final class AnalyzerPane {
             // The workspace supplies the single outer scroller for short windows.
             if (selected != null && "summary".equals(selected.getId())) {
                 var content = (Region) selected.getContent();
-                box.setMinHeight(Math.max(475, content.prefHeight(Math.max(535, tabs.getWidth())) + 106)
+                box.setMinHeight(Math.max(510, content.prefHeight(Math.max(535, tabs.getWidth())) + 142)
+                        + Math.max(90, recommendation.prefHeight(Math.max(535, tabs.getWidth())))
                         + (snapshot.data().limited() ? 28 : 0) + (error != null ? 28 : 0));
-            } else box.setMinHeight(395);
+            } else box.setMinHeight(495 + recommendation.prefHeight(Math.max(535, tabs.getWidth())));
         };
         tabs.widthProperty().addListener((o, a, b) -> adapt.run());
+        recommendation.layoutBoundsProperty().addListener((o, a, b) -> adapt.run());
         tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> adapt.run());
         adapt.run();
         return box;

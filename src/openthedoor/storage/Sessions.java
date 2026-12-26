@@ -125,11 +125,17 @@ public final class Sessions {
     private void change(String id, String name) throws SQLException {
         String sql = name == null ? "DELETE FROM sessions" : "UPDATE sessions SET name=?";
         try (var db = connect(); var stmt = db.prepareStatement(sql + " WHERE project_id=? AND id=? AND status <> 'ACTIVE'")) {
+            db.setAutoCommit(false);
             int n = 1;
             if (name != null) stmt.setString(n++,name);
             stmt.setString(n++,project.id());
             stmt.setString(n,id);
             if (stmt.executeUpdate() != 1) throw new SQLException("Session is active or missing");
+            if (name==null) {
+                Database.execute(db,"DELETE FROM inspected_streams WHERE capture=0 AND source=?",id);
+                Database.execute(db,"DELETE FROM packet_findings WHERE capture=0 AND source=?",id);
+            }
+            db.commit();
         }
     }
 

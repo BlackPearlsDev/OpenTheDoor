@@ -32,6 +32,12 @@ import static openthedoor.desktop.Controls.*;
 final class Workspace implements AutoCloseable {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
     final Stage stage;
+    final DesktopLayout layout;
+    final InspectorPane inspector=new InspectorPane(this);
+    private final SplitPane mainSplit=new SplitPane();
+    private final Button toggleLog = button("",this::toggleConsole,"link");
+    private final VBox logs = new VBox();
+    private boolean collapsed;
     final AnalyzerPane analyzer = new AnalyzerPane(this);
     final ListenerPane listener = new ListenerPane(this);
     final DiscoveryPane discovery = new DiscoveryPane(this);
@@ -62,6 +68,7 @@ final class Workspace implements AutoCloseable {
         listener.refresh();
         network.refresh();
         discovery.refresh();
+        inspector.refresh();
         if (++refreshTicks % 3 == 0 && !switching && (listener.busy() || network.active()) && operations == 0) refreshOverview();
     }
     private ResourceBundle messages;
@@ -75,6 +82,8 @@ final class Workspace implements AutoCloseable {
     Workspace(Stage stage, Preferences preferences) {
         this.stage = stage;
         this.preferences = preferences;
+        layout=new DesktopLayout(preferences,io,()->log(t("prefError")));
+        collapsed=layout.flag("consoleHidden",false);
     }
 
     void show() {
@@ -104,18 +113,22 @@ final class Workspace implements AutoCloseable {
         clear.setOnAction(e -> console.clear());
         activity.getStyleClass().add("eyebrow");
         busy.getStyleClass().add("muted");
-        var tools = row(10, activity, busy, space(), clear);
+        toggleLog.setId("toggleConsole");
+        var tools = row(10, activity, busy, space(), clear, toggleLog);
         tools.setPadding(new Insets(2, 16, 0, 24));
-        var logs = new VBox(tools, console);
-        logs.setMinHeight(72);
+        logs.getChildren().setAll(tools, console);
         logs.getStyleClass().add("logs");
         VBox.setVgrow(console, Priority.ALWAYS);
         main.setPadding(new Insets(22, 26, 22, 26));
         main.setMinHeight(400);
-        var split = new SplitPane(main, logs);
-        split.setOrientation(Orientation.VERTICAL);
-        split.setDividerPositions(0.82);
-        root.setCenter(split);
+        mainSplit.getItems().setAll(main, logs);
+        mainSplit.setId("workspaceSplit");
+        mainSplit.setOrientation(Orientation.VERTICAL);
+        mainSplit.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED,e->{
+            if (!collapsed && e.getTarget() instanceof Node n && n.getStyleClass().contains("split-pane-divider")
+                    && n.getParent()==mainSplit) layout.put("console",mainSplit.getDividerPositions()[0]);
+        });
+        root.setCenter(mainSplit);
         active.setId("activeProject");
         active.setMinWidth(0);
         active.setMaxWidth(270);
@@ -129,6 +142,21 @@ final class Workspace implements AutoCloseable {
         if (!preferences.readable()) log(t("prefError"));
         env = null;
         openFolder(preferences.workspace(), true);
+    }
+
+    private void toggleConsole() {
+        collapsed=!collapsed;
+        layout.put("consoleHidden",collapsed);
+        consoleStyle();
+    }
+
+    private void consoleStyle() {
+        toggleLog.setText(t(collapsed?"showConsole":"hideConsole"));
+        console.setVisible(!collapsed);
+        console.setManaged(!collapsed);
+        logs.setMinHeight(collapsed ? 32 : 72);
+        logs.setMaxHeight(collapsed ? 32 : Double.MAX_VALUE);
+        mainSplit.setDividerPositions(collapsed ? 1 : layout.dimension("console",.86,.22,.97));
     }
 
     Project project() { return project; }
@@ -245,6 +273,7 @@ final class Workspace implements AutoCloseable {
         listener.onProjectChanged();
         network.activate();
         discovery.activate();
+        inspector.reset();
         switching = false;
         if (!preferences.remember(store.root(),selected.id())) log(t("prefError"));
         log(t("activeProject") + "   " + selected.name());
@@ -292,7 +321,7 @@ final class Workspace implements AutoCloseable {
         nav.setMinWidth(218);
         navigation.clear();
         for (String id : List.of("overview", "projects", "analysis", "endpoints", "investigation",
-                "comparison", "listener", "discovery", "sessions", "doctor")) {
+                "comparison", "listener", "discovery", "inspector", "sessions", "doctor")) {
             Button b = navButton(id, () -> navigate(id));
             navigation.put(id, b);
             nav.getChildren().add(b);
@@ -312,6 +341,7 @@ final class Workspace implements AutoCloseable {
         bottom.setPadding(new Insets(10, 0, 6, 2));
         nav.getChildren().addAll(filler, legacy, new Separator(), bottom);
         root.setLeft(nav);
+        consoleStyle();
         clear.setText(t("clear"));
         share.setText(t("codex"));
         activity.setText(t("activity"));
@@ -328,6 +358,7 @@ final class Workspace implements AutoCloseable {
     }
 
     void navigate(String id) {
+        if (page.equals("inspector")) inspector.deactivate();
         page = id;
         navigation.forEach((name, btn) -> {
             btn.getStyleClass().remove("selected");
@@ -344,15 +375,18 @@ final class Workspace implements AutoCloseable {
         share.setDisable(!ready);
         String hint = page.equals("analysis") && analyzer.hasResults() ? "resultsHint" : page + "Hint";
         var heading = label(t(page), "title");
-        if (page.equals("listener") || page.equals("discovery")) {
+        if (page.equals("listener") || page.equals("discovery") || page.equals("inspector")) {
             heading.styleProperty().bind(javafx.beans.binding.Bindings.when(main.widthProperty().lessThan(840))
                     .then("-fx-font-size: 19px;").otherwise(""));
             heading.setMinWidth(Region.USE_PREF_SIZE);
         }
         var header = new VBox(6, row(10, heading, space(), active, share, badge), note(t(hint)));
+        boolean inspecting=page.equals("inspector");
+        main.setPadding(inspecting ? new Insets(13,17,10,17) : new Insets(22,26,22,26));
+        if (inspecting) header.getChildren().removeLast();
         warning.setText(store != null && store.unavailableProjects() > 0 ? t("unreadableProjects") + " " + store.unavailableProjects() : "");
         if (!warning.getText().isEmpty()) header.getChildren().add(warning);
-        header.setPadding(new Insets(0, 0, 16, 0));
+        header.setPadding(new Insets(0, 0, inspecting ? 8 : 16, 0));
         main.setTop(header);
         if (!ready) {
             main.setCenter(switching ? row(12,new ProgressIndicator(),note(t("openingWorkspace")))
@@ -368,18 +402,20 @@ final class Workspace implements AutoCloseable {
             case "sessions" -> new SessionPane(this).view();
             case "listener" -> network.view();
             case "discovery" -> discovery.view();
+            case "inspector" -> inspector.view();
             case "doctor" -> new VBox(10, button(t("netManage"),network::listeners), note(t("netEmulator")),
                     listener.diagnostics(environment()));
             default -> overview();
         };
         if (page.equals("investigation") || page.equals("comparison") || page.equals("listener")
-                || page.equals("discovery") || (page.equals("analysis") && analyzer.hasResults())) {
+                || page.equals("discovery") || inspecting || (page.equals("analysis") && analyzer.hasResults())) {
             // Leave all controls reachable when the log divider is raised or the screen is short.
-            if (content instanceof Region region && !page.equals("analysis") && !page.equals("listener") && !page.equals("discovery")) region.setMinHeight(page.equals("investigation") ? 440 : 395);
+            if (!inspecting && content instanceof Region region && !page.equals("analysis") && !page.equals("listener") && !page.equals("discovery")) region.setMinHeight(page.equals("investigation") ? 440 : 395);
             var scroll = new ScrollPane(content);
             if (page.equals("analysis")) scroll.setId("analysisScroll");
             if (page.equals("listener")) scroll.setId("networkScroll");
             if (page.equals("discovery")) scroll.setId("discoveryScroll");
+            if (inspecting) scroll.setId("pi-scroll");
             scroll.setFitToWidth(true);
             scroll.setFitToHeight(true);
             main.setCenter(scroll);
@@ -394,6 +430,9 @@ final class Workspace implements AutoCloseable {
         listener.refresh();
         network.refresh();
     }
+
+    // Serialized behind outstanding reads, including during shutdown when success callbacks are suppressed.
+    void release(Runnable action) { io.execute(action); }
 
     void status(boolean active, String text) {
         badge.getStyleClass().setAll("label", "badge", active ? "online" : "offline");
@@ -476,11 +515,13 @@ final class Workspace implements AutoCloseable {
         if (closed) return;
         closed = true;
         timer.stop();
+        layout.close();
+        inspector.deactivate();
         discovery.stopAll();
         analyzer.close();
         io.execute(() -> {
             boolean error = false;
-            for (Runnable close : List.<Runnable>of(listener::closeAndAwait, network::close, discovery::close,
+            for (Runnable close : List.<Runnable>of(listener::closeAndAwait, network::close, discovery::close, analyzer::closeAndAwait,
                     () -> { if (store != null) store.close(); })) {
                 try { close.run(); }
                 catch (RuntimeException | LinkageError failure) { error = true; }

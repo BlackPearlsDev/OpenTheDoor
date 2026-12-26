@@ -148,7 +148,7 @@ public final class CaptureJob {
                 var link=new Link(0,0,1,65535,6,0,"DEMO","");
                 writer.link(link);
                 long time=1_700_000_000_000_000L;
-                var frames=ExampleFrames.ethernet();
+                var frames=device.equals("INSPECT")?openthedoor.discovery.decode.InspectionFrames.ethernet():ExampleFrames.ethernet();
                 total=frames.length;
                 for(var b:frames){
                     if(stopped)throw new CancellationException();

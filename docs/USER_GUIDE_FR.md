@@ -1,4 +1,14 @@
-# OpenTheDoor 3.0.0-dev.6 · Guide Windows
+# OpenTheDoor 3.0.0-dev.7 · Guide Windows
+
+## De votre client aux premiers paquets
+
+1. Dans **Vue d’ensemble**, cliquez sur **Analyser un EXE ou un APK**. Choisissez un fichier de test autorisé. L’outil le lit localement et ne le lance jamais.
+2. Dans **Analyse du jeu**, cliquez sur **Observer ce client**. Vérifiez la cible proposée, le transport et la provenance du port. Une référence dans un fichier peut concerner un site auxiliaire. Si le transport reste inconnu, consultez la configuration de test.
+3. Pour un client qui contacte déjà son serveur, choisissez **Capture ciblée** avec Npcap et une interface adaptée. Une adresse IP connue permet de limiter le filtre. Un port seul couvre aussi d’autres applications. Pour un client de test configuré pour joindre 127.0.0.1 sur ce PC, utilisez **Écoute locale de test**. Pour un APK, préférez **Importer une capture autorisée** réalisée sur l’appareil.
+4. Si vous avez besoin des octets et le droit de les conserver, activez leur conservation avant le démarrage. Autorisez le périmètre puis démarrez. En direct, lancez le client vous-même et effectuez une action réseau. Ouvrir une écoute ne détourne aucune connexion. HTTPS et WSS restent chiffrés en observation passive.
+5. Les premiers événements apparaissent dans **Inspecteur de paquets**. Arrêtez la collecte et attendez la sauvegarde. Sélectionnez une ligne puis **Révéler les octets**. Sur un flux TCP, choisissez **Suivre le flux** et contrôlez les lacunes avant de rechercher, comparer ou annoter.
+
+Pour débuter sans pilote, utilisez **Inspecteur de paquets → Démo hors ligne**. Le [parcours détaillé](PACKET_INSPECTOR_USER_GUIDE.md) explique les trois flux, la carte, les formats, les groupes et les plages privées. Le ZIP Codex V6 conserve les résultats enregistrés, avec des alias. Votre projet et ses sauvegardes peuvent contenir des secrets.
 
 ## Découvrir les communications en cinq étapes
 
@@ -64,7 +74,7 @@ La fin des tâches indique que les lectures prévues sont terminées. Le détail
 
 **Mode expert** modifie les analyses suivantes jusqu’au changement de projet ou à la fermeture. Vous pouvez choisir les familles d’analyse, limiter la mémoire utilisée par les résultats et ajouter une règle par ligne, par exemple `example.test=API`. Les réglages initiaux autorisent 1 Gio pour le fichier, 512 Mio par entrée, 1 Gio décompressé au total, deux niveaux imbriqués sous la racine, 20 000 entrées et 10 000 chaînes. Le texte en flux peut dépasser les 16 premiers Mio réservés aux structures. Les ZIP chiffrés, multivolumes et ZIP64 ne sont pas pris en charge. Un format reconnu peut rester partiel. Les métadonnées IL2CPP couvertes se limitent à certaines structures des versions 24, 27, 29, 31 et 112. Le profil 112 testé provient de Unity 6000.7.0f1 WebGL.
 
-Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. Avant une migration sur place, OpenTheDoor crée et contrôle une copie privée dans le dossier `backups`. Gardez assez d’espace libre pour un double du projet. Si la copie échoue, le projet reste indisponible et son schéma est préservé. La migration vers le schéma 7 est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
+Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. Avant une migration sur place, OpenTheDoor crée et contrôle une copie privée dans le dossier `backups`. Gardez assez d’espace libre pour un double du projet. Si la copie échoue, le projet reste indisponible et son schéma est préservé. La migration vers le schéma 8 est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
 
 ## Retrouver son travail
 
@@ -99,7 +109,7 @@ Dans **Projets → Stockage et transferts**, **Changer de dossier** ouvre un aut
 
 - **Exporter le projet** crée une sauvegarde privée non chiffrée, captures comprises. **Importer un projet** restaure une copie indépendante. Utilisez uniquement des sauvegardes fiables. Les archives clientes restent séparées.
 - **Exporter les réglages** et **Importer les réglages** transfèrent le mode, le port et la limite dans un projet neuf. Choisissez toujours un nouveau nom de fichier.
-- **Exporter pour Codex** crée un ZIP local de 40 fichiers au format V5 avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Le résumé réseau comprend les transports, les volumes, les contrôles, les hypothèses et l’intégrité. Arrêtez les écoutes et captures puis vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
+- **Exporter pour Codex** crée un ZIP local de 51 fichiers au format V6 avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Le résumé réseau comprend les transports, les volumes, les contrôles, les hypothèses et l’intégrité. Arrêtez les écoutes et captures puis vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
 
 ## Reprendre l’ancien environnement
 

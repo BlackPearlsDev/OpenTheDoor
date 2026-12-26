@@ -32,11 +32,12 @@ public final class DiscoveryStore {
                         warnings=0,started=? WHERE id=? AND source='FILE' AND digest=? AND state IN ('CANCELLED','INTERRUPTED','ERROR')""",
                         job.started,job.id,job.digest)!=1)throw new SQLException("BUSY");
                 execute(db,"DELETE FROM capture_issues WHERE capture=?",job.id);
+                clearDerived(db,job.id);
             }else{
                 execute(db,"""
                         INSERT INTO captures(id,source,state,started,name,path,filter,keep_bytes,total,part_size)
                         VALUES(?,?,'ACTIVE',?,?,?,?,?,?,?)""",job.id,job.source,job.started,
-                        job.file!=null?job.file.getFileName().toString():job.source.equals("DEMO")?"DEMO":job.device,
+                        job.file!=null?job.file.getFileName().toString():job.source.equals("DEMO")?(job.device.equals("INSPECT")?"DEMO V2":"DEMO"):job.device,
                         job.file==null?"":job.file.toString(),job.filter,job.options.keepBytes()?1:0,job.total,job.options.partBytes());
             }
             return null;
@@ -103,9 +104,14 @@ public final class DiscoveryStore {
     Path sourceFile(String id){
         return store.query(project,db->one(db,"SELECT path FROM captures WHERE id=? AND source='FILE'",r->Path.of(r.getString(1)),id));
     }
+    private static void clearDerived(Connection db,String id)throws SQLException{
+        execute(db,"DELETE FROM inspected_streams WHERE capture=1 AND source=?",id);
+        execute(db,"DELETE FROM packet_findings WHERE capture=1 AND source=?",id);
+    }
     public void delete(String id){
         store.write(project,db->{
             if(execute(db,"DELETE FROM captures WHERE id=? AND state<>'ACTIVE'",id)!=1)throw new SQLException("BUSY");
+            clearDerived(db,id);
             return null;
         });
     }

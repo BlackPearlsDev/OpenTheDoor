@@ -16,6 +16,6 @@ Give people a local way to study authorized game clients, understand how a test 
 
 ## Current commitment
 
-Phase 00.6 connects game analysis to authorized passive observation, PCAP and PCAPNG imports, flow evidence and manual review. Preserve the [listener baseline](docs/DELIVERY_00_5.md) and [capture boundaries](docs/DELIVERY_00_6.md). Next focus on packet inspection, stream reconstruction and binary analysis. Maintain the scanner [quality backlog](ROADMAP.md).
+Phase 00.6 connects game analysis to authorized passive observation, PCAP and PCAPNG imports, flow evidence and manual review. Preserve the [listener baseline](docs/DELIVERY_00_5.md) and [capture boundaries](docs/DELIVERY_00_6.md). Phase 00.7 adds guided observation, [packet inspection](docs/PACKET_INSPECTOR.md), stream reconstruction and binary analysis. Next focus on the Protocol Lab and Custom Protocol Designer. Maintain the scanner [quality backlog](ROADMAP.md).
 
 Phase 00.4 validates static investigation against controlled builds and authorized software. Treat network usage and backend roles as hypotheses until independently verified. Keep external checks optional, preserve evidence and expand the independent validation set before widening compatibility claims. See the [delivery report](docs/DELIVERY_00_4.md).

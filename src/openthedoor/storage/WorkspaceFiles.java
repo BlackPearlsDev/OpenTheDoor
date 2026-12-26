@@ -110,14 +110,32 @@ final class WorkspaceFiles implements AutoCloseable {
         try {
             rejectLinks(db);
             if (!Files.isRegularFile(db, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing project database");
-            for (String suffix : SUFFIXES) {
-                Path side = db.resolveSibling(DB + suffix);
-                if (Files.exists(side, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(side, LinkOption.NOFOLLOW_LINKS)) {
-                    throw new IOException("Invalid project file");
-                }
-            }
+            for (String suffix : SUFFIXES) if (!suffix.isEmpty()) checkSidecar(db.resolveSibling(DB + suffix));
         } catch (IOException e) {
             throw new SQLException("Cannot access project", e);
+        }
+    }
+
+    // SQLite can delete WAL, SHM and rollback journals when the last connection closes.
+    // Check type and presence together. Windows may briefly deny access while deleting.
+    private static void checkSidecar(Path side) throws IOException {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                var attrs = Files.readAttributes(side, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                if (!attrs.isRegularFile() || attrs.isSymbolicLink() || attrs.isOther())
+                    throw new IOException("Invalid project file");
+                return;
+            } catch (NoSuchFileException absent) {
+                return;
+            } catch (AccessDeniedException denied) {
+                if (attempt == 4) throw denied;
+                try {
+                    Thread.sleep(1L << attempt);
+                } catch (InterruptedException stop) {
+                    Thread.currentThread().interrupt();
+                    throw denied;
+                }
+            }
         }
     }
 

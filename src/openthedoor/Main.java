@@ -40,9 +40,15 @@ public final class Main {
                       --capture <workspace> <project-id> correlate <id> | view <id> <table> [offset] --private
                       --capture <workspace> <project-id> resume <id> | export <id> <format> <path> [--raw]
                       --capture <workspace> <project-id> live <device> "<targeted filter>" <seconds> --authorized
+                      --inspect plan <file> --private    Static client hints only
+                      --inspect <workspace> <project-id> demo | list | codex <new.zip>
+                      --inspect <workspace> <project-id> follow <C/id|L/id> <flow> --private
+                      --inspect <workspace> <project-id> search <C/id|L/id> <flow> <P|A|B> <type> <pattern> --private
+                      --inspect <workspace> <project-id> decode <range> <format> --private
                       --version
                     Modes: auto, tcp-listen, http-listen (plain HTTP), tcp-proxy, apk-scan
                     """);
+            case "--inspect" -> openthedoor.cli.InspectionCommands.run(args);
             case "--network" -> Commands.network(args);
             case "--capture" -> DiscoveryCommands.run(args);
             case "--doctor" -> Commands.doctor(args);

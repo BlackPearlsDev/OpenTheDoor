@@ -43,9 +43,13 @@ public final class ExampleFrames {
         return frame(answer,RESOLVER,17,udp.array());
     }
 
-    private static byte[] tcp(boolean answer,int seq,int ack,int flags,byte[] content) {
+    static byte[] tcp(boolean answer,int seq,int ack,int flags,byte[] content) {
+        return tcp(51001,80,answer,seq,ack,flags,content);
+    }
+
+    static byte[] tcp(int local,int remote,boolean answer,int seq,int ack,int flags,byte[] content) {
         var tcp=ByteBuffer.allocate(20+content.length);
-        tcp.putShort((short)(answer?80:51001)).putShort((short)(answer?51001:80))
+        tcp.putShort((short)(answer?remote:local)).putShort((short)(answer?local:remote))
                 .putInt(seq).putInt(ack).putShort((short)(0x5000|flags))
                 .putShort((short)16384).putInt(0).put(content);
         return frame(answer,SERVICE,6,tcp.array());

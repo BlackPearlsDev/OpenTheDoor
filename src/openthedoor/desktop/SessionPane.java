@@ -152,7 +152,11 @@ final class SessionPane {
             var link = button(t("netLink"), () -> ui.network.link(summary.id(),detail.selected().seq()));
             link.setId("netSessionLink");
             link.disableProperty().bind(detail.table.getSelectionModel().selectedItemProperty().isNull());
-            var box = new VBox(8, top, row(10,view,link), note(project.name() + "   ·   " + date(summary.started()) + "   ·   "
+            var inspect=NetworkControls.action(ui, "inspector", "sessionInspect", () -> {
+                var event=detail.selected();
+                ui.inspector.listener(summary.id(),event==null?0:event.connection(),event==null?0:event.seq());
+            },"primary");
+            var box = new VBox(8, top, NetworkControls.actions(inspect,view,link), note(project.name() + "   ·   " + date(summary.started()) + "   ·   "
                     + duration(summary) + "   ·   " + t("sessionWritten") + " " + summary.recorded()
                     + "   ·   " + t("bytes") + " " + summary.bytes()), note(stats(summary)));
             if ("tcp-listen".equalsIgnoreCase(summary.mode())) box.getChildren().add(note(t("eventTcpHint")));

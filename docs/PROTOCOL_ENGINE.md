@@ -1,8 +1,8 @@
-# Protocol evidence · Phase 00.6
+# Protocol evidence · Phase 00.7
 
 ## Passive and offline
 
-The [frame decoders](DECODERS_00_6.md) inspect one captured frame at a time. The [flow tracker](CORRELATION_ENGINE.md) maintains directional observations across frames, without stream reconstruction.
+The [frame decoders](DECODERS_00_6.md) inspect one captured frame at a time. The [flow tracker](CORRELATION_ENGINE.md) maintains directional observations across frames, without stream reconstruction. The [inspector](PACKET_INSPECTOR.md) can then reconstruct eligible stored TCP flows and submit a bounded selection to the [structured decoders](DECODER_CAPABILITIES.md).
 
 ## Static analysis
 
