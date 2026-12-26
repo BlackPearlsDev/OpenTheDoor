@@ -24,7 +24,7 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
         return this;
     }
     public Descriptor descriptor() {
-        return new Descriptor("artifact","3",List.of("ZIP","BINARY","TEXT"),List.of("inventory","evidence"),
+        return new Descriptor("artifact","4",List.of("ZIP","BINARY","TEXT"),List.of("inventory","evidence"),
                 List.of("bounded metadata prefix"),List.copyOf(installed.keySet()));
     }
     public List<Descriptor> modules() { return installed.values().stream().map(Component::descriptor).toList(); }
@@ -84,9 +84,14 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
         List<Artifact> files=List.copyOf(run.artifacts);
         // A capped warning must never make an invalid header look like positive evidence.
         var eligible=files.stream().filter(f->!run.unverified.contains(f.path())).toList();
+        if (options.metadata()) for (var module:installed.values()) if (module instanceof Formats formats) {
+            checkpoint();
+            try { formats.resolve(eligible,run.verified(),run.sink(module)); }
+            catch (RuntimeException ex) { checkpoint(); run.warning("@",module.descriptor().id(),"METADATA_ERROR"); }
+        }
         if (options.engines()) for(var module:installed.values()) if (module instanceof EngineDetector detector) {
             checkpoint();
-            try { detector.engines(eligible,run.facts.stream().filter(f->!run.unverified.contains(f.path())).toList(),run); }
+            try { detector.engines(eligible,run.verified(),run.sink(module)); }
             catch (RuntimeException ex) { run.warning("@",module.descriptor().id(),"ENGINE_ERROR"); }
         }
         // Very short bare literals often occur by accident in opaque binary data.
@@ -103,7 +108,7 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
         for(var module:installed.values()) if (module instanceof EndpointClassifier classifier) {
             checkpoint();
             try {
-                for (Endpoint address:classifier.classify(List.copyOf(run.facts),options,run)) {
+                for (Endpoint address:classifier.classify(List.copyOf(run.facts),options,run.sink(module))) {
                     if (addresses.size()>=options.limits().maxFindings()) { run.limited=true; break; }
                     if (ambiguous.contains(address.value()) && address.port()==null &&
                             (address.reason().equals("LITERAL") || address.reason().equals("LOCAL"))) {
@@ -124,21 +129,43 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
     private final class Run implements ArchiveReader.Inspection, Sink {
         private final Options options;
         private final LongConsumer progress;
+        private final Deque<Fact> genericStrings=new ArrayDeque<>();
         private final Deque<Probe> stack=new ArrayDeque<>();
         private final ArrayList<Artifact> artifacts=new ArrayList<>();
         private final Set<Fact> facts=new LinkedHashSet<>();
         private final Map<String,Integer> counts=new HashMap<>();
         private final Set<String> interesting=new HashSet<>();
+        private final Set<String> truncated=new HashSet<>();
+        private static final Set<String> REPEATED_TABLES=Set.of("cli.method","cli.attribute","cli.typeReference",
+                "cli.memberRef","cli.signature","cli.type");
         private final Set<String> unverified=new HashSet<>();
         private int characters, previews;
         private boolean limited;
 
-        Run(Options options,LongConsumer progress) {this.options=options; this.progress=progress;}
+        Run(Options options,LongConsumer progress) {
+            this.options=options;
+            this.progress=progress;
+            if(!options.metadata()) disabled("METADATA");
+            if(!options.engines()) disabled("ENGINE");
+            if(!options.protocols()) disabled("PROTOCOL");
+            if(options.maxStrings()==0) disabled("STRING");
+        }
+        private void disabled(String key) {
+            add(new Fact("SCOPE",key,"DISABLED","@",-1,0,"","","CONFIRMED"));
+        }
 
+        List<Fact> verified() {
+            return facts.stream().filter(f->!unverified.contains(f.path())).toList();
+        }
+        Sink sink(Component module) {
+            var d=module.descriptor();
+            return f->add(f.by(d.id(),d.version()));
+        }
         public boolean add(Fact fact) {
+            if (fact.analyzer().isEmpty()) fact=fact.by("artifact","4");
             if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
             if (fact.kind().equals("PROTOCOL") && !options.protocols()) return false;
-            if (fact.kind().equals("STRING") && options.maxStrings()==0) return false;
+            if (fact.kind().equals("STRING") && options.maxStrings()==0) return fact.analyzer().equals("openthedoor.formats");
             boolean warning=fact.kind().equals("WARNING");
             int cap=switch(fact.kind()) {
                 case "STRING" -> options.maxStrings();
@@ -148,7 +175,28 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
                 default -> options.limits().maxFindings();
             };
             int n=counts.getOrDefault(fact.kind(),0);
-            if (n>=cap || (!warning && (facts.size()>=80000 || characters>12_000_000))) {
+            boolean table=REPEATED_TABLES.contains(fact.key());
+            // Leave room for other tables, assemblies, role evidence and engine detection.
+            // Skipping surplus rows must not abort the current assembly's other tables.
+            if (table && counts.getOrDefault(fact.key(),0)>=6000) {
+                truncated.add(fact.path());
+                limited=true;
+                return true;
+            }
+            // Generic fragments can exhaust the string quota before a managed assembly arrives.
+            // Prefer a decoded field to a generic preview without enlarging the configured budget.
+            if (n>=cap && fact.kind().equals("STRING") && fact.analyzer().equals("openthedoor.formats")
+                    && !genericStrings.isEmpty() && !facts.contains(fact)) {
+                Fact removed=genericStrings.removeLast();
+                facts.remove(removed);
+                characters-=cost(removed);
+                counts.put("STRING",--n);
+                limited=true;
+            }
+            boolean reserved=warning || fact.kind().equals("ENGINE") || fact.kind().equals("ENDPOINT");
+            if (n>=cap || (!warning && (facts.size()>=(reserved?80000:76000)
+                    || characters>(reserved?12_000_000:11_000_000)))) {
+                if(!warning) truncated.add(fact.path());
                 if (warning || fact.kind().equals("METADATA")) unverified.add(fact.path());
                 limited=true;
                 return false;
@@ -156,16 +204,19 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
             if (fact.value().length()>2048 || fact.context().length()>512 || fact.key().length()>256) {
                 limited=true;
                 fact=new Fact(fact.kind(),clip(fact.key(),256),clip(fact.value(),2048),fact.path(),fact.offset(),
-                        fact.length(),fact.encoding(),clip(fact.context(),512),fact.status());
+                        fact.length(),fact.encoding(),clip(fact.context(),512),fact.status(),fact.analyzer(),fact.analyzerVersion());
             }
             if (facts.add(fact)) {
                 counts.put(fact.kind(),n+1);
-                characters+=fact.value().length()+fact.key().length()+fact.context().length()+fact.path().length();
+                if(table) counts.merge(fact.key(),1,Integer::sum);
+                characters+=cost(fact);
+                if(fact.kind().equals("STRING") && fact.analyzer().equals("signals")) genericStrings.addLast(fact);
                 if (Set.of("ENDPOINT","ENGINE","PROTOCOL","LIBRARY").contains(fact.kind())) interesting.add(fact.path());
             }
             return true;
         }
 
+        private int cost(Fact f) {return f.value().length()+f.key().length()+f.context().length()+f.path().length();}
         void warning(String path,String module,String code) {
             limited=true;
             add(new Fact("WARNING",module,code,path,-1,0,"","", "UNKNOWN"));
@@ -180,7 +231,7 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
         public void visit(String path,InputStream data) throws IOException {
             checkpoint();
             for(var component:installed.values()) if (component instanceof StringExtractor extractor) {
-                try { extractor.extract(path,data,options,this); }
+                try { extractor.extract(path,data,options,sink(component)); }
                 catch (RuntimeException ex) { checkpoint(); warning(path,component.descriptor().id(),"STRINGS_ERROR"); }
                 break; // Exactly one module owns the forward-only byte stream.
             }
@@ -194,10 +245,12 @@ public final class UniversalAnalyzer implements ArtifactAnalyzer {
             for(var component:installed.values()) if (component instanceof MetadataExtractor module) {
                 checkpoint();
                 try {
-                    var found=module.inspect(path,prefix,probe.size,children,options.metadata()? this : f -> false);
+                    var found=module.inspect(path,prefix,probe.size,children,options.metadata()? sink(component) : f -> false);
                     if (found!=null && (type.format().equals("UNKNOWN") || !found.format().equals("UNKNOWN"))) type=found;
                 } catch (RuntimeException ex) { checkpoint(); warning(path,component.descriptor().id(),"METADATA_ERROR"); }
             }
+            if (truncated.contains(path) && type.support().equals("STRUCTURE"))
+                type=new Detection(type.format(),type.category(),"PARTIAL",type.cpu());
             if (!options.metadata() && !type.format().equals("UNKNOWN") && !type.support().equals("UNSUPPORTED"))
                 type=new Detection(type.format(),type.category(),"RECOGNIZED",type.cpu());
             boolean noteworthy=interesting.contains(path) || Set.of("CONFIG","NATIVE","ASSEMBLY","MANIFEST","METADATA").contains(type.category());

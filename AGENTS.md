@@ -1,6 +1,6 @@
 # OpenTheDoor contributor instructions
 
-Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_3.md) before changing behavior. Respond to the owner in plain French. Keep product strings in the English and French bundles. Verify facts and record evidence.
+Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_4.md) before changing behavior. Respond to the owner in plain French. Keep product strings in the English and French bundles. Verify facts and record evidence.
 
 ## Coordination
 

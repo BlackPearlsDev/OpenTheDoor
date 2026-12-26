@@ -1,5 +1,7 @@
 # Fiabilité de la capture · OpenTheDoor 3.0.0-dev.2
 
+See the [00.4 storage study](SQLITE_PERFORMANCE_INVESTIGATION.md) for ten paired trials, the later million-event runs, individual failure scenarios and the measured limits of the comparison.
+
 **26 décembre 2026 · PASS pour les deux références à 100 000 événements.** Le test historique produit 100 000 lignes. Le test SQLite conserve les 100 000 blocs de 128 octets. La relecture après redémarrage retrouve le même contenu.
 
 Les [mesures CSV](CAPTURE_RESULTS_00_2.csv) incluent les nombres exacts d’octets, les durées, les débits, la file, les erreurs et les empreintes des dix scénarios d’écriture. La [procédure](../scripts/benchmark.ps1) crée des données synthétiques dans un dossier horodaté sous `out`. Aucune configuration utilisateur n’est lancée.

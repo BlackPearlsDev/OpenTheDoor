@@ -3,6 +3,9 @@ package openthedoor.storage;
 import com.google.gson.Gson;
 import com.google.gson.stream.JsonWriter;
 import openthedoor.core.Workbench;
+import openthedoor.scan.Analysis;
+import openthedoor.scan.Coverage;
+import openthedoor.scan.UniversalAnalyzer;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +19,7 @@ import java.util.zip.ZipOutputStream;
 /** Deny by default. No free text, client paths, database IDs, URL paths, addresses or credentials in Codex output. */
 public final class ShareArchive {
     private static final Gson JSON = new Gson();
-    private static final Set<String> CATEGORIES = Set.of("UNKNOWN","LOCAL","API","CONFIG","CDN","THIRD_PARTY","REFERENCE","DYNAMIC",
-            "LOGIN","BACKEND","SIMULATION","UPDATE","TELEMETRY","ANALYTICS","ADS","CONTENT");
+    private static final Set<String> CATEGORIES = Analysis.Options.CATEGORIES;
     private ShareArchive() {}
 
     @FunctionalInterface
@@ -67,14 +69,19 @@ public final class ShareArchive {
     }
 
     public static void codex(ProjectStore store, Project p, Path file) throws SQLException, IOException {
-        codex(store,p,file,false);
+        codex(store,p,file,1);
     }
 
     public static void codexV2(ProjectStore store, Project p, Path file) throws SQLException, IOException {
-        codex(store,p,file,true);
+        codex(store,p,file,2);
     }
 
-    private static void codex(ProjectStore store,Project p,Path file,boolean extended) throws SQLException,IOException {
+    public static void codexV3(ProjectStore store,Project p,Path file) throws SQLException,IOException {
+        codex(store,p,file,3);
+    }
+
+    private static void codex(ProjectStore store,Project p,Path file,int schema) throws SQLException,IOException {
+        boolean extended=schema>=2;
         create(file, zip -> {
             var info = store.summary(p);
             var aliases = new HashMap<String,String>();
@@ -103,6 +110,7 @@ public final class ShareArchive {
                     String alias="endpoint-" + (++offset);
                     if (extended) aliases.put(e.value(),alias);
                     writer.beginObject().name("alias").value(alias);
+                    if(schema==3) writer.name("source").value("project history").name("status").value("CANDIDATE_OR_MANUAL");
                     if (e.domain()!=null && !e.domain().isBlank())
                         writer.name("host_group").value(domains.computeIfAbsent(e.domain(), key -> domains.size()+1));
                     if (extended) {
@@ -143,6 +151,7 @@ public final class ShareArchive {
                             String alias="session-"+(recordings.size()+1);
                             recordings.put(recording.id(),alias);
                             summary.put("alias",alias);
+                            if(schema==3) summary.put("source","SESSION_COUNTERS");
                         }
                         JSON.toJson(summary,Map.class,writer);
                     }
@@ -160,7 +169,7 @@ public final class ShareArchive {
             entry(zip,"DIAGNOSTICS.md",checks.toString());
             entry(zip,"NOTES.md","# Notes\n\nPrivate text omitted. Notes present " + !p.notes().isBlank()
                     + ". Hypotheses present " + !p.hypotheses().isBlank() + ".\n");
-            if (extended) research(zip,store,p,aliases,recordings);
+            if (extended) research(zip,store,p,aliases,recordings,schema);
             entry(zip,"SYSTEM_INFO.json",JSON.toJson(Map.of("application",Workbench.VERSION,"java",Runtime.version().feature(),
                     "platform", File.separatorChar == '\\' ? "Windows" : "Unix-like")));
         });
@@ -176,14 +185,14 @@ public final class ShareArchive {
         json.flush();
         zip.closeEntry();
     }
-    private static void research(ZipOutputStream zip,ProjectStore store,Project p,Map<String,String> aliases,Map<String,String> sessions)
+    private static void research(ZipOutputStream zip,ProjectStore store,Project p,Map<String,String> aliases,Map<String,String> sessions,int schema)
             throws IOException {
         var research=new Research(store,p);
         var runs=research.runs();
         long latest=runs.isEmpty()?0:runs.getFirst().id();
         var data=latest==0?null:research.data(latest);
         var report=new ReviewReport(data,aliases);
-        entry(zip,"MANIFEST.json",JSON.toJson(Map.of("schema","openthedoor.codex/2","producer",Workbench.VERSION,
+        entry(zip,"MANIFEST.json",JSON.toJson(Map.of("schema","openthedoor.codex/"+schema,"producer",Workbench.VERSION,
                 "inventory","latest structured analysis","endpoints","project history","analyses",runs.size(),
                 "identifiers","export-local","offset_unit","byte within decompressed file, -1 if unavailable",
                 "redactions",List.of("paths","strings","notes","payloads","hosts","URIs","previews"))));
@@ -239,16 +248,53 @@ public final class ShareArchive {
         }
         entry(zip,"VERSION_DIFF.json",JSON.toJson(Map.of("available",runs.size()>1,
                 "scope","previous vs latest structured run","counts",counts,"changes",changes)));
+        if(schema==3) validation(zip,data,report,runs);
         entry(zip,"ANALYSIS_LIMITATIONS.md","# Scope\n\n"
                 +(data==null?"No structured analysis yet.":("Format "+ReviewReport.label(data.format())
                     +"\n\nScanner budget reached or module failed "+data.limited()
                     +"\n\nDuration (ms) "+data.durationMs()+"\n\nWarnings "+warnings))
                 +"\n\nMetadata uses bounded prefixes. Static observations do not prove an active service or transport.\n");
         entry(zip,"RECOMMENDED_NEXT_STEPS.md","# Next steps\n\n"
-                +(data==null?"Analyze an authorized local client.":"Review partial files and warnings first. "
+                +(data==null?"Analyze an authorized local client.":
+                ((data.limited() || !warnings.isEmpty())?"Review partial files and warnings first. ":"")
+                +(Coverage.of(data).backends()>0?"Check backend candidates against independent sources. ":"")
                 +"Join ROLE references to endpoint aliases. Match evidence by related alias. "
                 +"Use file references to separate locations and compare with authorized session counts. "
                 +"Verify unresolved hypotheses in the local project before accepting them.")+"\n");
+    }
+
+    private static void validation(ZipOutputStream zip,Analysis data,ReviewReport report,List<Research.Summary> runs)
+            throws IOException {
+        var c=Coverage.of(data);
+        var coverage=new LinkedHashMap<String,Object>();
+        coverage.put("available",data!=null);
+        coverage.put("inventoried",c.inventoried());
+        coverage.put("analyzed",c.analyzed());
+        coverage.put("partial",c.partial());
+        coverage.put("ignored",c.ignored());
+        coverage.put("unsupported",c.unsupported());
+        coverage.put("invalid",c.invalid());
+        coverage.put("recognized_only_within_unsupported",c.recognized());
+        coverage.put("missing_structural_readers",c.missing().stream().map(ReviewReport::label).distinct().toList());
+        coverage.put("disabled",c.disabled().stream().map(ReviewReport::label).distinct().toList());
+        coverage.put("fragments",c.fragments());
+        coverage.put("limited",data!=null&&data.limited());
+        entry(zip,"ANALYSIS_COVERAGE.json",JSON.toJson(coverage));
+        var used=new TreeSet<String>();
+        if(data!=null)for(var f:data.facts())used.add(ReviewReport.analyzer(f.analyzer())+" "+ReviewReport.version(f.analyzer(),f.analyzerVersion()));
+        entry(zip,"ANALYZER_CAPABILITIES.json",JSON.toJson(Map.of("exporter_builtin",new UniversalAnalyzer().modules(),
+                "optional_adapter","AAPT2 / APK / badging only","recorded_evidence_producers",used)));
+        array(zip,"PRIORITY_FINDINGS.json",out->report.endpoints(row->{
+            if(Set.of("BACKEND","LOGIN","API").contains(row.label())&&!row.group().equals("LOW"))out.add(row);
+        }));
+        entry(zip,"VALIDATION_SUMMARY.md","# Validation scope\n\n"
+                +(data==null?"No structured analysis is available.":("Latest structured run. Cache reused "+runs.getFirst().cached()
+                +". Observed structural results "+c.analyzed()+" / "+c.inventoried()+". Partial "+c.partial()
+                +". Unresolved fragments "+c.fragments()+". Potential backend addresses "+c.backends()+"."))
+                +"\n\nROLE is a static hypothesis. Its related proof is one source. Join all EVIDENCE.related values to ROLE.ref. "
+                +"Match proof.file with the inventory digest. Blank producer versions are unavailable for older observations. "
+                +"SESSION_SUMMARY reports independent counters. HYPOTHESES contains user assessments. "
+                +"No ground truth or live service validation is implied.\n");
     }
 
     static void session(Sessions sessions, String id, Path file, boolean raw) throws SQLException, IOException {

@@ -1,6 +1,8 @@
 # Plugin API status
 
-Phase 00.3 exposes internal contracts in [Modules.java](../src/openthedoor/scan/Modules.java). There is no public plugin API or dynamic loader. No third-party code is loaded from projects or archives.
+Phase 00.4 adds a fixed, opt-in adapter for the [local Android SDK](EXTERNAL_ANALYZERS.md). It requires a trusted installation, displays the executable digest before approval and passes a bounded, reconstructed APK to a separate process. There is no generic command runner.
+
+The application exposes internal contracts in [Modules.java](../src/openthedoor/scan/Modules.java). There is no public plugin API or dynamic loader. No third-party code is loaded from projects or archives.
 
 The internal descriptors carry identity, version, formats, capabilities, limitations and dependencies. ArtifactAnalyzer, MetadataExtractor, StringExtractor, EngineDetector, EndpointClassifier, EvidenceProvider and ReportExporter cover the stages of an offline analysis. UniversalAnalyzer accepts explicitly registered components and rejects duplicate IDs. One reader owns the forward-only stream. The storage layer implements project evidence and report output. See [analysis architecture](ANALYZER_ARCHITECTURE.md).
 

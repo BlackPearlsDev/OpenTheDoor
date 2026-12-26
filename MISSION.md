@@ -16,4 +16,4 @@ Give people a local way to study authorized game clients, understand how a test 
 
 ## Current commitment
 
-Phase 00.3 delivers offline client investigation, version comparisons and persistent evidence alongside the 00.2 project and capture tools. A client string alone cannot establish service activity. Endpoints remain hypotheses until independently verified. Prioritize a wider authorized validation corpus and safety checks before expanding format claims. See the [delivery report](docs/DELIVERY_00_3.md).
+Phase 00.4 validates static investigation against controlled builds and authorized software. Treat network usage and backend roles as hypotheses until independently verified. Keep external checks optional, preserve evidence and expand the independent validation set before widening compatibility claims. See the [delivery report](docs/DELIVERY_00_4.md).

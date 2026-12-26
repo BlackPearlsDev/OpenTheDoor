@@ -1,4 +1,4 @@
-# Command-line reference · 3.0.0-dev.3
+# Command-line reference · 3.0.0-dev.4
 
 In the extracted Windows application directory use `OpenTheDoor-cli.exe`. The source-build equivalent is `java -jar target/OpenTheDoor.jar` with target/lib beside the JAR.
 

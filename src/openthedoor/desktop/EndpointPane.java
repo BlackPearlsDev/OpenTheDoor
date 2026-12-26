@@ -20,7 +20,7 @@ import static openthedoor.desktop.ExplorerControls.*;
 final class EndpointPane {
     private static final List<String> CATEGORIES = List.of("UNKNOWN", "LOCAL", "API", "CONFIG", "CDN",
             "THIRD_PARTY", "REFERENCE", "DYNAMIC", "LOGIN", "BACKEND", "SIMULATION", "UPDATE",
-            "TELEMETRY", "ANALYTICS", "ADS", "CONTENT");
+            "TELEMETRY", "ANALYTICS", "ADS", "CONTENT", "UNITY", "ANDROID_SDK", "CRASH", "SYSTEM");
     private final Workspace ui;
 
     EndpointPane(Workspace ui) { this.ui = ui; }
@@ -160,6 +160,8 @@ final class EndpointPane {
             }, "primary");
             save.setId("endpointSave");
             var edit = row(10, category, annotation, save);
+            annotation.setPromptText(t("humanNote"));
+            category.setTooltip(new Tooltip(t("humanRole")));
             var detail = new ExplorerControls<Source>(ui, "endpointSources", "endpointEmpty");
             detail.column(null, t("endpointRun"), 88, Source::runId);
             detail.column(null, t("sessionDate"), 174, s -> date(s.discovered()));
@@ -175,7 +177,8 @@ final class EndpointPane {
                 int offset = detail.offset();
                 detail.request(() -> new Rows<>(store.sources(project, endpoint.id(), offset, SIZE), endpoint.occurrences()));
             });
-            var box = new VBox(9, top, new VBox(3, evidence, explanation), edit, detail.table, detail.pager);
+            var box = new VBox(9, top, new VBox(3, evidence, explanation),
+                    new VBox(4, label(t("humanRole"), "muted"), edit), detail.table, detail.pager);
             body.getChildren().getFirst().setVisible(false);
             body.getChildren().getFirst().setManaged(false);
             body.getChildren().add(box);
@@ -203,7 +206,7 @@ final class EndpointPane {
         return "UNKNOWN".equals(e.transport()) ? "—" : e.transport();
     }
 
-    private String reason(String text) {
+    String reason(String text) {
         return switch (text) {
             case "reference or documentation" -> t("endpointReason.reference");
             case "possible third-party service or telemetry" -> t("endpointReason.thirdParty");
@@ -216,7 +219,7 @@ final class EndpointPane {
             case "domain literal" -> t("endpointReason.domain");
             default -> java.util.Arrays.stream(text.split(" ")).map(code -> switch (code) {
                 case "HOST", "ROUTE", "CONFIG_FILE", "FIELD", "LOCAL", "SIGNATURE", "OVERRIDE",
-                        "MULTIPLE_SOURCES", "LIBRARY", "LITERAL", "PORT", "HYPOTHESIS", "SHORT_LITERAL" -> t("reason." + code);
+                        "MULTIPLE_SOURCES", "LIBRARY", "LITERAL", "PORT", "HYPOTHESIS", "SHORT_LITERAL", "STRUCTURE", "WEAK_CONTEXT" -> t("reason." + code);
                 default -> code;
             }).collect(java.util.stream.Collectors.joining(" · "));
         };

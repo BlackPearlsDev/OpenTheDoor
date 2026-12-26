@@ -22,11 +22,17 @@ final class EndpointRules {
 
     private static final List<Rule> HOSTS=List.of(
             new Rule("REFERENCE","w3.org","schemas.android.com","schema.org","developer.android.com","wikipedia.org",
-                    "github.com","apache.org","iana.org","ecma-international.org","purl.org","developers.facebook.com"),
+                    "github.com","apache.org","iana.org","ecma-international.org","purl.org","developers.facebook.com",
+                    "docs.unity.com","docs.unity3d.com","developers.google.com","learn.microsoft.com","docs.sentry.io"),
+            new Rule("SYSTEM","msftconnecttest.com","msftncsi.com","connectivitycheck.gstatic.com",
+                    "connectivitycheck.android.com","captive.apple.com"),
+            new Rule("CRASH","crashlytics.com","firebasecrashlytics.googleapis.com","ingest.sentry.io","rollbar.com"),
+            new Rule("ANDROID_SDK","playintegrity.googleapis.com","androidpublisher.googleapis.com","android.googleapis.com"),
+            new Rule("UNITY","services.api.unity.com","unity3d.com"),
             new Rule("ADS","doubleclick.net","googlesyndication.com","admob.com","tapjoy.com","chartboost.com",
                     "amazon-adsystem.com","millennialmedia.com"),
             new Rule("ANALYTICS","google-analytics.com","app-measurement.com","adjust.com","flurry.com","googletagmanager.com"),
-            new Rule("TELEMETRY","rollbar.com","crashlytics.com","sentry.io"),
+            new Rule("TELEMETRY","telemetry.microsoft.com"),
             new Rule("THIRD_PARTY","firebase.google.com","googleapis.com","google.com","gstatic.com","facebook.com",
                     "fbcdn.net","onesignal.com","pushwoosh.com","paypal.com","twitter.com","linkedin.com"),
             new Rule("CDN","cloudfront.net","netdna-cdn.com","akamai.net","fastly.net")
@@ -36,7 +42,8 @@ final class EndpointRules {
             new Rule("REFERENCE","reference","documentation","docs","doc","schema","schemas","dtd","crl","ocsp"),
             new Rule("ADS","adserver","ads","admob","advertising","adservice"),
             new Rule("ANALYTICS","analytics","tracking","measurement","attribution"),
-            new Rule("TELEMETRY","telemetry","metrics","crashes","crashlytics","diagnostics"),
+            new Rule("CRASH","crash","crashes","crashlytics","crashreport","crashreports","minidump"),
+            new Rule("TELEMETRY","telemetry","metrics","diagnostics"),
             new Rule("LOGIN","auth","authenticate","authentication","login","signin","oauth","oauth2","sso","session"),
             new Rule("SIMULATION","simulation","simulator","sim","world","zone","match","matchmaking","realtime"),
             new Rule("UPDATE","updates","update","patch","patches","updater","patcher","upgrade"),
@@ -44,7 +51,7 @@ final class EndpointRules {
             new Rule("CONFIG","config","configuration","settings","bootstrap","remoteconfig"),
             new Rule("CONTENT","assets","bundles","content","download","resources","media","static","images","files"),
             new Rule("API","api","graphql","rpc","rest","grpc"),
-            new Rule("BACKEND","backend","server","master","gateway","lobby","play","game","proxy","endpoint")
+            new Rule("BACKEND","backend","server","gateway","lobby")
     );
     private static final Pattern TOKENS=Pattern.compile("[./_:-]++");
     private static final Pattern LOCAL=Pattern.compile(
@@ -70,7 +77,10 @@ final class EndpointRules {
         String name=(fact.key()+" "+fact.value()).toLowerCase(Locale.ROOT).replace('/','.');
         if (name.contains("analytics") || name.contains("appmeasurement")) associate(fact.path(),"ANALYTICS");
         if (name.contains("admob") || name.contains("google.android.gms.ads")) associate(fact.path(),"ADS");
-        if (name.contains("crashlytics") || name.contains("sentry")) associate(fact.path(),"TELEMETRY");
+        if (name.contains("crashlytics") || name.contains("sentry")) associate(fact.path(),"CRASH");
+        if (name.contains("unityengine") || name.contains("unity.services")) associate(fact.path(),"UNITY");
+        if (name.contains("com.google.android.play") || name.contains("com.android.billingclient"))
+            associate(fact.path(),"ANDROID_SDK");
         if (name.contains("facebook") || name.contains("firebase") || name.contains("onesignal"))
             associate(fact.path(),"THIRD_PARTY");
     }
@@ -83,14 +93,23 @@ final class EndpointRules {
         final Address address;
         final Set<String> sources=new LinkedHashSet<>();
         final Set<String> fields=new LinkedHashSet<>();
-        boolean config;
+        boolean config,structured;
 
         Evidence(Address address) { this.address=address; }
 
         void add(Fact fact) {
             sources.add(fact.path());
-            if (!fact.context().isEmpty()) fields.add(fact.context());
+            // A string pool key isn't a semantic field and cannot corroborate a network role.
+            String field=AddressProbe.networkField(fact.context());
+            if (!field.isEmpty()) fields.add(field);
             config|=CONFIG.matcher(fact.path()).find();
+        }
+
+        void structured(Fact fact,String field) {
+            if (!fact.kind().equals("METADATA")) return;
+            structured=true;
+            String semantic=AddressProbe.networkField(field);
+            if (!semantic.isEmpty()) fields.add(semantic);
         }
     }
 
@@ -160,6 +179,13 @@ final class EndpointRules {
             }
             strength=reasons.size();
         }
+        // Words such as "game" and "play" often identify content or a public site.
+        // Keep their literal observation, but require a network-specific field for a backend role.
+        if (category.isEmpty() && evidence.fields.isEmpty()) {
+            var hostLabels=labels(host.substring(0,Math.max(0,host.lastIndexOf('.'))));
+            if (Set.of("game","play","master","proxy","endpoint").stream().anyMatch(hostLabels::contains))
+                reasons.add("WEAK_CONTEXT");
+        }
         if (!evidence.fields.isEmpty()) {
             if (category.isEmpty()) {
                 if (evidence.fields.contains("AUTH") || evidence.fields.contains("LOGIN")) category="LOGIN";
@@ -179,6 +205,10 @@ final class EndpointRules {
         }
         if (evidence.config) {
             reasons.add("CONFIG_FILE");
+            strength++;
+        }
+        if (evidence.structured) {
+            reasons.add("STRUCTURE");
             strength++;
         }
         if (a.port()!=null) reasons.add("PORT");

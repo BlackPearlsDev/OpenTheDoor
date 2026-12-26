@@ -33,3 +33,9 @@
 | D17 · Décisions humaines | Des liens explicites associent analyses et sessions à une hypothèse. Les décisions et leurs justifications restent distinctes des observations. |
 | D18 · Partage | Rapport V2 et ZIP Codex V2 à vocabulaire fermé. Chaînes locales uniquement sur choix explicite. Empreintes et tailles peuvent rester identifiantes. |
 | D19 · Recherche | RE2/J 1.9 et motifs courts. Les signatures de rôle sont des littéraux, sans code exécutable. |
+| D20 · Traçabilité 00.4 | Le schéma 5 conserve le lecteur et sa version. Le passage sur place exige une copie antérieure vérifiée. Aucune provenance rétroactive. |
+| D21 · Bruit | Les fragments ambigus restent visibles avec leurs positions. Le rappel et les erreurs sont publiés séparément pour chaque référence connue. |
+| D22 · Portée | La couverture compte les résultats de structure par élément. Les budgets restent actifs et donnent priorité aux champs typés, aux moteurs et aux adresses. |
+| D23 · SDK | Un adaptateur AAPT2 à arguments fixes exige un accord ponctuel. Aucun installateur automatique ni ajout de bibliothèque Maven. Voir [le modèle de confiance](docs/EXTERNAL_ANALYZERS.md). |
+| D24 · Partage | L’export Codex V3 enrichit les preuves sans publier les valeurs ni les chemins. Les lecteurs intégrés actuels et ceux attestés lors du scan restent distincts. |
+| D25 · Stockage | Les dix comparaisons sont dispersées. Le moteur de capture et les garanties de synchronisation sont maintenus. |

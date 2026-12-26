@@ -54,6 +54,7 @@ class WorkspaceTest {
             await(() -> ui.analyzer.hasResults() && log().contains(ui.t("analysisSaved")));
             assertTrue(new Preferences(prefs).french());
             capture("analyzer-fr");
+            guideAndExternalTools();
             fx(() -> {
                 var table = (TableView<?>) ui.stage.getScene().lookup("#findings");
                 assertTrue(table.getItems().size() >= 5);
@@ -127,6 +128,7 @@ class WorkspaceTest {
             fx(() -> { ((CheckBox) ui.stage.getScene().lookup("#shortLiterals")).fire(); return null; });
             assertTrue(fx(() -> table("findings").getItems().size()>visible));
             capture("short-fr");
+            verifyClientSummary();
             if (uiError.get() != null) throw new AssertionError("JavaFX event failed", uiError.get());
         } finally {
             fx(() -> {
@@ -148,6 +150,74 @@ class WorkspaceTest {
             table(id).getSelectionModel().select(index);
             return null;
         });
+    }
+
+    private void verifyClientSummary() throws Exception {
+        var client = temp.resolve("known.apk");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(client))) {
+            zip.putNextEntry(new ZipEntry("AndroidManifest.xml"));
+            zip.write("""
+                    <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+                       package="example.demo" android:versionCode="12" android:versionName="2.8">
+                      <application android:label="Sample Game"/>
+                    </manifest>
+                    """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.putNextEntry(new ZipEntry("assets/test.txt"));
+            zip.write("System.Net android.net namespace sample.test client.test()".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        fx(() -> { ui.analyzer.start(client); return null; });
+        await(() -> ui.idle() && table("findings") != null);
+        assertTrue(fx(() -> count("clientName").contains("Sample Game") && count("clientName").contains("2.8")));
+        ProjectsWorkflow.fragments(ui);
+        select("evidenceTable", 0);
+        assertTrue(fx(() -> table("evidenceTable").getItems().stream().map(Fact.class::cast)
+                .allMatch(f -> "FRAGMENT".equals(f.kind()) && "UNKNOWN".equals(f.status()))));
+        press("language");
+        tab("analysisTabs", 0);
+        await(ui::idle);
+        assertTrue(fx(() -> count("coverage").contains("Inventory")));
+        capture("summary-apk-small-en");
+        press("summary-artifacts");
+        await(() -> ui.idle() && value("fileDetails").contains("SHA-256"));
+        tab("analysisTabs", 0);
+        press("summary-endpoints");
+        await(() -> table("endpointsTable") != null && ui.idle());
+        assertTrue(fx(() -> ((ComboBox<?>) ui.stage.getScene().lookup("#endpointFilter"))
+                .getItems().contains(ui.t("endpointClass.UNITY"))));
+    }
+
+    private void guideAndExternalTools() throws Exception {
+        assertTrue(fx(() -> count("coverage").contains(ui.t("countRead"))));
+        assertEquals(ui.t("sampleName"), fx(() -> count("clientName")));
+        press("external");
+        await(() -> javafx.stage.Window.getWindows().stream().anyMatch(w ->
+                w.isShowing() && w != ui.stage && w.getScene().lookup("#allowAapt") != null));
+        fx(() -> {
+            var window = javafx.stage.Window.getWindows().stream().filter(w -> w.isShowing() && w != ui.stage
+                    && w.getScene().lookup("#allowAapt") != null).findFirst().orElseThrow();
+            try {
+                assertFalse(((CheckBox) window.getScene().lookup("#allowAapt")).isSelected());
+                assertNotNull(window.getScene().lookup("#externalManager"));
+            } finally { window.hide(); }
+            return null;
+        });
+        ProjectsWorkflow.guide(ui);
+        await(() -> ui.idle() && ui.stage.getScene().lookup("#fileDetails") != null && value("fileDetails").contains("SHA-256"));
+        press("clearArtifact");
+        await(ui::idle);
+        tab("analysisTabs", 0);
+        select("findings", 0);
+        String path = fx(() -> ((Fact) table("findings").getItems().getFirst()).path());
+        press("findingInspect");
+        select("evidenceTable", 0);
+        assertTrue(fx(() -> value("evidenceTable-detail").contains("SHA-256")
+                && value("evidenceTable-detail").contains(ui.t("reader"))
+                && value("evidenceTable-detail").contains("signals  4")
+                && value("evidenceTable-detail").contains(ui.t("suggestedRole"))));
+        press("locate-evidenceTable");
+        await(() -> ui.idle() && value("fileDetails").contains(path));
+        assertEquals(path, fx(() -> value("artifactSearch")));
+        tab("analysisTabs", 0);
     }
 
     private void exploreSessions() throws Exception {
@@ -376,6 +446,23 @@ class WorkspaceTest {
         tab("analysisTabs", 0);
         await(ui::idle);
         capture("analysis-small-fr");
+        fx(() -> {
+            var scroll = (ScrollPane) ui.stage.getScene().lookup("#analysisScroll");
+            ui.stage.getScene().getRoot().layout();
+            assertTrue(scroll.getContent().getLayoutBounds().getHeight() > scroll.getViewportBounds().getHeight());
+            scroll.setVvalue(scroll.getVmax());
+            return null;
+        });
+        await(() -> {
+            var viewport = ui.stage.getScene().lookup("#analysisScroll");
+            var table = table("findings");
+            var bar = ui.stage.getScene().lookup("#summary-codex");
+            var area = viewport.localToScene(viewport.getBoundsInLocal());
+            return area.intersects(table.localToScene(table.getBoundsInLocal()))
+                    && area.intersects(bar.localToScene(bar.getBoundsInLocal()));
+        });
+        select("findings", 0);
+        capture("summary-scroll-fr");
     }
 
     private void cancelScan() throws Exception {

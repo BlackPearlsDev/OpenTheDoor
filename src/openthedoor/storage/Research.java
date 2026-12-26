@@ -15,7 +15,7 @@ import static openthedoor.storage.Database.*;
 
 /** Project boundary for reproducible analyses. The original client is never copied into SQLite. */
 public final class Research implements Modules.EvidenceProvider, Modules.ReportExporter {
-    public record Run(long id,Analysis data,boolean cached,ScanResult result) {}
+    public record Run(long id,Analysis data,boolean cached,ScanResult result,long created,String name) {}
     public record Summary(long id,String name,long created,String sha256,String format,boolean cached) {}
     public record Change(String kind,String state,String key,String before,String after) {}
     private final ProjectStore store;
@@ -32,35 +32,43 @@ public final class Research implements Modules.EvidenceProvider, Modules.ReportE
 
     private static String cacheKey(String hash,Options options,UniversalAnalyzer engine) {
         try {
-            String key="3.0.0-dev.3/2\n"+engine.modules()+"\n"+hash+"\n"+options;
+            String key="3.0.0-dev.4/3\n"+engine.modules()+"\n"+hash+"\n"+options;
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
     public Run analyze(Path source,Options options,LongConsumer progress) throws IOException {
+        return analyze(source,options,progress,null);
+    }
+
+    public Run analyze(Path source,Options options,LongConsumer progress,ExternalAnalyzers.Tool approved) throws IOException {
         var engine=new UniversalAnalyzer();
         Path file=source==null ? SampleArchive.create() : source;
         try {
             String sha=UniversalAnalyzer.fingerprint(file,options,progress);
-            String key=cacheKey(sha,options,engine);
+            String key=cacheKey(sha+(approved==null?"":approved.cacheId()),options,engine);
             UniversalAnalyzer.checkpoint();
             Analysis previous=store.query(project,db->{
                 long cache=ResearchData.find(db,key);
                 return cache==0 ? null : ResearchData.load(db,cache);
             });
-            Analysis data=previous==null ? engine.analyze(file,options,progress) : previous;
+            Analysis data=previous==null ? ExternalAnalyzers.enrich(approved,file,options,
+                    engine.analyze(file,options,progress)) : previous;
+            // Keep failed optional checks visible, but permit a retry with the same tool.
+            String storageKey=data.facts().stream().anyMatch(f->f.key().equals("AAPT2_ERROR"))
+                    ? UUID.randomUUID().toString() : key;
             if (!data.sha256().equals(sha)) throw new IOException("Input changed while being read");
             UniversalAnalyzer.checkpoint();
             var result=ScanResult.from(data,source);
             String report=result.toMarkdown();
             long id=store.write(project,db->{
                 long run=AnalysisData.record(db,source,result,report);
-                ResearchData.persist(db,key,run,data);
+                ResearchData.persist(db,storageKey,run,data);
                 execute(db,"INSERT INTO research_history(at,kind,ref,subject,previous,current,detail) VALUES(?,?,?,?,?,?,?)",
                         System.currentTimeMillis(),"RUN",run,data.format(),"","",data.sha256());
                 return run;
             });
-            return new Run(id,data,previous!=null,result);
+            return run(id,data,previous!=null,result);
         } catch (IllegalStateException ex) {
             UniversalAnalyzer.checkpoint();
             throw ex;
@@ -82,7 +90,11 @@ public final class Research implements Modules.EvidenceProvider, Modules.ReportE
     public Run load(long id) {
         var data=data(id);
         boolean cached=store.query(project,db->number(db,"SELECT cached FROM research_runs WHERE run=?",id)!=0);
-        return new Run(id,data,cached,ScanResult.from(data,null));
+        return run(id,data,cached,ScanResult.from(data,null));
+    }
+    private Run run(long id,Analysis data,boolean cached,ScanResult result) {
+        return store.query(project,db->one(db,"SELECT created,file_name FROM analysis_runs WHERE id=?",
+                r->new Run(id,data,cached,result,r.getLong(1),r.getString(2)),id));
     }
     public List<Fact> evidence(long run) {
         return store.query(project,db->ResearchData.observations(db,number(db,"SELECT cache FROM research_runs WHERE run=?",run)));

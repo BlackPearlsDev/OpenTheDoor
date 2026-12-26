@@ -1,4 +1,4 @@
-# Détection des technologies · Phase 00.3
+# Détection des technologies · Phase 00.4
 
 Une ligne de technologie associe un nom à un rôle, à une forme de compilation, à une architecture et à un fichier. Son contexte indique la règle utilisée. Plusieurs lignes peuvent documenter la même hypothèse depuis des fichiers différents. Les emplacements précis des symboles et des en-têtes figurent parmi les faits de ces fichiers.
 
@@ -50,13 +50,17 @@ Pour IL2CPP, le lecteur vérifie le marqueur, le numéro de format, les position
 
 | Version déclarée | Ligne de type | Ligne de méthode | Ligne d’image | Littéral |
 | --- | --- | --- | --- | --- |
+| 24 | 92 octets | 32 octets | 40 octets | deux variantes de table Assembly vérifiées |
 | 27 et 29 | 88 octets | 32 octets | 40 octets | longueur et index sur 8 octets, puis données UTF-8 |
 | 31 | 88 octets | 36 octets | 40 octets | même disposition |
+| 112 | 57 octets | 20 octets | 66 octets | [profil WebGL vérifié et limites](IL2CPP_COMPATIBILITY.md) |
 | Autres | aucune | aucune | aucune | signature et numéro conservés, avertissement explicite |
 
 Les noms d’images documentent les assemblages représentés. Le lecteur relie les noms de méthodes aux types et espaces de noms accessibles. Si les tables tardives dépassent la fenêtre, certains littéraux précoces peuvent encore être récupérés. Les versions identiques peuvent avoir des variantes de disposition. Une table incohérente produit un résultat partiel. Aucun rapprochement d’adresses de fonctions, désassemblage, décodage de données protégées ou chargement du client n’est réalisé.
 
-## Outils étudiés et décision d’intégration
+## Outils étudiés en 00.3
+
+La [revue 00.4](IL2CPP_COMPATIBILITY.md) précise les versions et limites actuelles.
 
 | Outil et licence amont consultée | Apport envisagé | Décision pour cette livraison |
 | --- | --- | --- |

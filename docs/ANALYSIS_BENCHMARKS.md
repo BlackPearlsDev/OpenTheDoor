@@ -1,5 +1,7 @@
 # Mesures de l’analyse hors ligne · 3.0.0-dev.3
 
+Consulter le [comparatif 00.4](ANALYZER_ACCURACY.md) pour les nouveaux contrôles de rappel, les clients compilés, les mesures par format et les limites observées. Les résultats ci-dessous restent la référence historique.
+
 Mesures locales du 26 décembre 2026 sur Windows 10 x64, Ryzen 5 3600, 16 Gio de RAM, JDK Temurin 21.0.13.1+2. Le JAR de la distribution a pour empreinte `320ded0ba964523956d80920a060138154fbd48e1456eab62921ca33b9bec3fc`. Les données sont générées et temporaires. Aucun client réel. Les durées sont des observations de passages individuels, avec d’autres tâches locales possibles, dont la création du paquet. Ne pas les utiliser comme engagement de débit.
 
 ## Même archive de référence avant et après

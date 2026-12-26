@@ -91,6 +91,14 @@ final class ResearchControls {
         return message;
     }
 
+    static String engineName(Workspace ui, String key) {
+        return switch (key) {
+            case "Unknown" -> ui.t("status.UNKNOWN");
+            case "Android native" -> ui.t("nativeAndroid");
+            default -> key;
+        };
+    }
+
     static String encoding(Workspace ui, String code) {
         return switch (code) {
             case "STRUCTURED" -> ui.t("structureEncoding");

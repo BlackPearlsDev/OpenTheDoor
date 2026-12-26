@@ -13,16 +13,17 @@ final class AddressProbe {
     private static final Pattern URI_TOKEN = Pattern.compile(
             "(?i)(https?|wss?|tcp|udp|mqtts?|grpcs?|amqps?|rtmps?|ftps?|sftp):(?:\\\\?/){2}[^\\s\"'<>\\x60,|{}()]++");
     private static final Pattern BARE = Pattern.compile(
-            "(?i)(?<![a-z0-9._@/\\\\:-])(?:\\[[0-9a-f:.]{2,45}\\](?::[0-9]++)?|[a-z0-9.:-]++)(?![a-z0-9._@:-])");
+            "(?i)(?<![\\p{L}\\p{M}\\p{N}._@/\\\\%:-])(?:\\[[0-9a-f:.]{2,45}\\](?::[0-9]++)?|[a-z0-9.:-]++)"
+                    + "(?![\\p{L}\\p{M}\\p{N}._@%:-])");
     private static final Pattern ROUTE = Pattern.compile(
-            "(?i)(?<![a-z0-9./\\\\:-])/(?:api|v[0-9]{1,3}|graphql|rpc|rest)(?:/[a-z0-9_{}~%/-]{1,180})?(?![a-z0-9./_-])");
+            "(?i)(?<![\\p{L}\\p{M}\\p{N}._/\\\\:-])/(?:api|v[0-9]{1,3}|graphql|rpc|rest)(?:/[a-z0-9_{}~%/-]{1,180})?(?![\\p{L}\\p{M}\\p{N}./\\\\_-])");
     private static final Pattern LABEL = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?");
     private static final Pattern SENSITIVE_SEGMENT = Pattern.compile(
             "(?i)(/(?:access[-_]?token|token|password|passwd|api[-_]?key|secret|session[-_]?id|bearer)[/=])[^/]+");
     private static final Pattern OPAQUE_SEGMENT = Pattern.compile("(?<=/)[a-zA-Z0-9_-]{32,}+");
     private static final Pattern CODE_PREFIX = Pattern.compile(
             "(?i)^(?:androidx?|java|javax|kotlinx?|dalvik|flash|vnd|window|document|navigator|resources|properties"
-                    + "|cordova|regex|stringbuilder|org\\.apache|org\\.json|com\\.(?:android|google\\.(?:android|gms|firebase)"
+                    + "|unityengine|system|cordova|regex|stringbuilder|org\\.apache|org\\.json|com\\.(?:android|google\\.(?:android|gms|firebase)"
                     + "|facebook|unity3d|amazon\\.android))\\.");
     // Plain tokens are ambiguous with file names and class names. Full URIs use their own syntax.
     private static final Set<String> SUFFIXES = Set.of(("com org net mobi info biz app cloud online xyz invalid"
@@ -41,11 +42,7 @@ final class AddressProbe {
     }
 
     /** Occurrences have indices in the original UTF-16 Java string, including escaped JSON slashes. */
-    static void scan(String input, Visitor visitor) {
-        scan(input,0,input.length(),visitor);
-    }
-
-    static void scan(String input,int minimum,int maximum,Visitor visitor) {
+    static void scan(String input,int minimum,int maximum,String context,Visitor visitor) {
         if (input.indexOf('.') < 0 && input.indexOf(':') < 0 && input.indexOf('/') < 0
                 && (input.length()<9 || !input.toLowerCase(Locale.ROOT).contains("localhost"))) return;
         String remainder = input;
@@ -55,11 +52,12 @@ final class AddressProbe {
             while (match.find()) {
                 int from = match.start(), to = match.end();
                 while (to > from && ".;!?".indexOf(input.charAt(to - 1)) >= 0) to--;
-                if (to - from <= 2048) {
+                if (to - from <= 2048 && schemeBoundary(input,from)) {
                     String raw = input.substring(from,to);
                     Address a = uri(raw.replace("\\/","/"));
                     if (a != null && from>=minimum && from<maximum) {
-                        String field = field(input,from);
+                        String field = networkField(field(input,from));
+                        if (field.isEmpty()) field=networkField(context);
                         visitor.found(a,from,to,field);
                         if (!isIp(a.host) && a.host.contains(".")) {
                             int authority = raw.indexOf('/',raw.indexOf('/')+1)+1;
@@ -88,7 +86,9 @@ final class AddressProbe {
                 if (route.start()<minimum || route.start()>=maximum) continue;
                 String value = route.group();
                 String field = field(input,route.start());
-                if (field.equals("FILE") || (value.indexOf('/',1)<0 && field.isEmpty())) continue;
+                if (field.isEmpty()) field=context;
+                if (field.equals("FILE") || field.equals("CODE_SYMBOL")
+                        || value.indexOf('/',1)<0 && networkField(field).isEmpty()) continue;
                 visitor.found(new Address(safePath(value),"",null,"UNKNOWN","ROUTE"),route.start(),route.end(),field);
             }
         }
@@ -107,19 +107,37 @@ final class AddressProbe {
                 from++;
             }
             int colon = value.indexOf(':');
-            if (colon>0 && isField(value.substring(0,colon))) {
+            if (colon>0 && !fieldHint(value.substring(0,colon)).isEmpty()) {
                 from+=colon+1;
                 value=value.substring(colon+1);
             }
             if (from<minimum || from>=maximum) continue;
             String field = field(input,from);
-            boolean explicit=field.equals("HOST") || field.equals("HOSTNAME") || field.equals("DOMAIN");
-            Address a = bare(value,!explicit);
+            if (field.isEmpty()) field=context;
+            boolean explicit=!networkField(field).isEmpty();
+            // The value of a generic "url" or "api" key can also be a local file.
+            boolean hostField=field.equals("HOST") || field.equals("HOSTNAME") || field.equals("DOMAIN");
+            Address a = bare(value,!hostField);
             if (a==null) continue;
             if (field.equals("VERSION") && a.port==null) continue;
-            if (field.equals("FILE") && a.kind.equals("DOMAIN")) continue;
+            if (field.equals("FILE")) continue;
+            // Do not recover a valid interior substring from an invalid surrounding IPv6 literal.
+            if (a.kind.equals("IP") && !value.startsWith("[") && value.indexOf(':')>=0
+                    && (from>0 && input.charAt(from-1)=='[' || to<input.length() && input.charAt(to)==']')) continue;
+            if (!explicit && a.kind.equals("DOMAIN") && (CODE_PREFIX.matcher(a.host).find()
+                    || to<input.length() && input.charAt(to)=='(')) field="CODE_SYMBOL";
             visitor.found(a,from,to,field);
         }
+    }
+
+    private static boolean schemeBoundary(String input,int start) {
+        if (start==0) return true;
+        char prior=input.charAt(start-1);
+        if (!Character.isLetterOrDigit(prior) && "._+-".indexOf(prior)<0) return true;
+        // A uniform padding run can directly precede an embedded URI. An identifier cannot.
+        int i=start-1;
+        while (i>0 && input.charAt(i-1)==prior) i--;
+        return start-i>=4 && (i==0 || !Character.isJavaIdentifierPart(input.charAt(i-1)));
     }
 
     static Address parse(String clean) {
@@ -132,6 +150,7 @@ final class AddressProbe {
             URI u = new URI(raw);
             String host = u.getHost();
             if (host==null || u.getRawAuthority().endsWith(":") || u.getPort()==0 || u.getPort()>65535) return null;
+            if (u.getPort()!=-1 && u.getRawAuthority().length()-u.getRawAuthority().lastIndexOf(':')>6) return null;
             host=host.toLowerCase(Locale.ROOT);
             boolean singleLabel=LABEL.matcher(host).matches() && host.chars().anyMatch(Character::isLetter);
             if (!singleLabel && !isIp(host) && !domain(host,false)) return null;
@@ -184,8 +203,7 @@ final class AddressProbe {
         if (host.length()>253 || !host.contains(".") || host.endsWith(".")) return false;
         String suffix = host.substring(host.lastIndexOf('.')+1);
         if (suffix.length()<2 || suffix.length()>63 || !Character.isLetter(suffix.charAt(0))) return false;
-        if (plain && (!SUFFIXES.contains(suffix) && !suffix.startsWith("xn--")
-                || CODE_PREFIX.matcher(host).find())) return false;
+        if (plain && !SUFFIXES.contains(suffix) && !suffix.startsWith("xn--")) return false;
         for (String part : host.split("\\.",-1)) if (!LABEL.matcher(part).matches()) return false;
         return true;
     }
@@ -194,6 +212,8 @@ final class AddressProbe {
         if (host.indexOf(':')>=0) {
             if (host.indexOf(':')==host.lastIndexOf(':')) return false;
             if (host.length()>47 || host.indexOf('%')>=0) return false;
+            if (host.indexOf('.')>=0 && !isIp(host.substring(host.lastIndexOf(':')+1,
+                    host.endsWith("]") ? host.length()-1 : host.length()))) return false;
             String bracketed=host.startsWith("[") ? host : "["+host+"]";
             try { return new URI("http://"+bracketed).getHost()!=null; }
             catch (URISyntaxException malformed) { return false; }
@@ -214,12 +234,25 @@ final class AddressProbe {
         return true;
     }
 
-    private static boolean isField(String name) {
+    static String networkField(String field) {
+        String name=field.toLowerCase(Locale.ROOT).replace("_","");
         return switch (name) {
             case "host", "hostname", "domain", "hostaddress", "server", "endpoint", "address", "socket", "gateway",
-                    "api", "url", "uri", "route", "ip", "urlbase", "baseurl", "auth", "login",
-                    "version", "versionname", "build", "path", "file", "filename", "package", "namespace" -> true;
-            default -> false;
+                    "api", "url", "uri", "route", "ip", "urlbase", "baseurl", "auth", "login" -> name.toUpperCase(Locale.ROOT);
+            case "apiurl" -> "API";
+            case "authurl" -> "AUTH";
+            case "loginurl" -> "LOGIN";
+            case "serverurl" -> "SERVER";
+            default -> "";
+        };
+    }
+
+    private static String fieldHint(String name) {
+        return switch (name) {
+            case "path", "file", "filename" -> "FILE";
+            case "package", "namespace", "using", "import", "extends", "implements", "class", "new" -> "CODE_SYMBOL";
+            case "version", "versionname", "build" -> "VERSION";
+            default -> networkField(name);
         };
     }
 
@@ -230,11 +263,6 @@ final class AddressProbe {
         int end=i+1;
         while (i>=0 && end-i<=32 && (Character.isLetter(input.charAt(i)) || input.charAt(i)=='_')) i--;
         String name=input.substring(i+1,end).toLowerCase(Locale.ROOT).replace("_","");
-        if (!isField(name) || i>=0 && "/.\\".indexOf(input.charAt(i))>=0) return "";
-        return switch (name) {
-            case "path", "file", "filename", "package", "namespace" -> "FILE";
-            case "version", "versionname", "build" -> "VERSION";
-            default -> name.toUpperCase(Locale.ROOT);
-        };
+        return i>=0 && "/.\\".indexOf(input.charAt(i))>=0 ? "" : fieldHint(name);
     }
 }

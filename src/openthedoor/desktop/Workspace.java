@@ -349,8 +349,9 @@ final class Workspace implements AutoCloseable {
         if (page.equals("investigation") || page.equals("comparison")
                 || (page.equals("analysis") && analyzer.hasResults())) {
             // Leave all controls reachable when the log divider is raised or the screen is short.
-            if (content instanceof Region region) region.setMinHeight(page.equals("investigation") ? 440 : 395);
+            if (content instanceof Region region && !page.equals("analysis")) region.setMinHeight(page.equals("investigation") ? 440 : 395);
             var scroll = new ScrollPane(content);
+            if (page.equals("analysis")) scroll.setId("analysisScroll");
             scroll.setFitToWidth(true);
             scroll.setFitToHeight(true);
             main.setCenter(scroll);

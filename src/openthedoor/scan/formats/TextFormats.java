@@ -127,7 +127,8 @@ final class TextFormats {
                     }
                     if(root.equals("manifest") || root.equals("network-security-config")) {
                         for(int i=0;i<reader.getAttributeCount();i++)
-                            Android.attr(in,element,reader.getAttributeLocalName(i),reader.getAttributeValue(i),-1,0);
+                            if(Android.androidNamespace(reader.getAttributeNamespace(i)))
+                                Android.attr(in,element,reader.getAttributeLocalName(i),reader.getAttributeValue(i),-1,0);
                         if(root.equals("network-security-config") && element.equals("domain")) {
                             in.meta("android.domain",reader.getElementText().strip(),-1,0);
                             depth--;

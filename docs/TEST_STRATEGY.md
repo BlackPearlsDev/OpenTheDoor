@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Phase 00.4
+
+Use the [corpus guide](CLIENT_VALIDATION_CORPUS.md), [accuracy protocol](ANALYZER_ACCURACY.md) and [storage measurements](SQLITE_PERFORMANCE_INVESTIGATION.md). Use a new local directory for each run. Optional public downloads and SDK builds are separate operations. CI needs no SDK or external executable. Compare historical test identifiers and both message key sets. Check legacy schema restoration, missing SDK, oversized output, timeout, cancellation, private exports, UI coverage, small-window scrolling and the packaged CLI before delivery.
+
 Use synthetic files, loopback and temporary directories. Never launch the local user's service profile. Keep real clients, certificates and captures out of fixtures. A skipped gate is **NOT TESTED**. Record **FAIL** on failure and describe repairs and reruns separately. A measured **PASS** should name what was asserted.
 
 ## Repeatable checks

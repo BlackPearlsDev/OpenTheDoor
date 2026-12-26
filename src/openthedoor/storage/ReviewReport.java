@@ -15,7 +15,11 @@ final class ReviewReport {
     private static final Pattern SHA=Pattern.compile("[0-9a-f]{64}");
     private static final Set<String> LABELS=new HashSet<>();
     static {
-        Collections.addAll(LABELS,("APK XAPK APKS APKM AAB OBB ZIP JAR CLASS DEX AXML ELF SO PE MZ EXE DLL .NET IL2CPP SWF AIR "+
+        Collections.addAll(LABELS,("ARSC FRAGMENT SCOPE DISABLED AAPT2_DIFFERENCE AAPT2_ERROR ARSC_UNSUPPORTED RESOURCE_UNRESOLVED RESOURCE_AMBIGUOUS RESOURCE_CYCLE "+
+                "IL2CPP_LAYOUT CLI_SIGNATURE CLI_ATTRIBUTE IL2CPP_LITERAL WEAK_CONTEXT BINARY_BOUNDARY CODE_SYMBOL "+
+                "android.label android.resource android.label.resolved android.versionName.resolved android.networkSecurityConfig.resolved "+
+                "android.resourcePackage android.resourcePackages android.networkSecurityXml cli.attribute cli.signature il2cpp.signature "+
+                "aapt2.package aapt2.label aapt2.versionCode aapt2.versionName APK XAPK APKS APKM AAB OBB ZIP JAR CLASS DEX AXML ELF SO PE MZ EXE DLL .NET IL2CPP SWF AIR "+
                 "JSON XML YAML INI PROPERTIES TEXT HTML AIR_XML UNITYFS GODOT_PACK ARCHIVE CONFIG CODE NATIVE MANIFEST ASSEMBLY "+
                 "METADATA RESOURCE OTHER STRUCTURE RECOGNIZED PARTIAL UNSUPPORTED DEEP x86 x86-64 ARM ARM64 MIPS RISC-V PPC PPC64 "+
                 "AnyCPU AMD64 x64 UNKNOWN LIBRARY ENGINE PROTOCOL WARNING METHOD NAMESPACE ENDPOINT STRING FILE ADDRESS SYMBOL "+
@@ -86,15 +90,35 @@ final class ReviewReport {
     }
 
     record Row(String kind,String ref,String file,String label,String status,long offset,int bytes,String encoding,
-               String related,String sha256,long size,long compressed,String cpu,String group,Integer port) {}
+               String related,String sha256,long size,long compressed,String cpu,String group,Integer port,
+               String analyzer,String analyzerVersion) {}
+    static String analyzer(String s) {
+        return s!=null && Set.of("openthedoor.formats","artifact","signals","aapt2").contains(s)?s:"UNKNOWN";
+    }
+    static String version(String id,String v) {
+        if(v==null) return "";
+        return switch(analyzer(id)){
+            case "artifact","signals" -> v.equals("4")?v:"";
+            case "openthedoor.formats" -> v.equals("2.0")?v:"";
+            case "aapt2" -> v.matches("3[0-6]\\.[0-9]{1,3}\\.[0-9]{1,3}")?v:"";
+            default -> "";
+        };
+    }
     @FunctionalInterface interface Rows { void add(Row row) throws IOException; }
     private final Analysis data;
     private final Map<String,String> fileIds=new HashMap<>();
     private final Map<String,String> addresses;
+    private final Map<String,String> firstProof=new HashMap<>();
+    private boolean modern;
     ReviewReport(Analysis data,Map<String,String> aliases) {
         this.data=data;
         addresses=aliases==null ? new HashMap<>():aliases;
         if (data==null) return;
+        for (int i=0;i<data.facts().size();i++) {
+            var f=data.facts().get(i);
+            if(!analyzer(f.analyzer()).equals("UNKNOWN")) modern=true;
+            if(f.kind().equals("ENDPOINT")) firstProof.putIfAbsent(f.value(),"proof-"+(i+1));
+        }
         for (var a:data.artifacts()) fileIds.put(a.path(),"file-"+(fileIds.size()+1));
         if (aliases==null) for (var e:data.endpoints()) addresses.put(e.value(),"endpoint-"+(addresses.size()+1));
     }
@@ -104,7 +128,7 @@ final class ReviewReport {
             int i=a.path().lastIndexOf("!/");
             String parent=a.path().equals("@")?"":fileIds.getOrDefault(i<0?"@":a.path().substring(0,i),"");
             out.add(new Row("FILE",fileIds.get(a.path()),parent,label(a.format()),label(a.support()),-1,0,"","",
-                    hash(a.sha256()),a.size(),a.compressed(),label(a.cpu()),label(a.category()),null));
+                    hash(a.sha256()),a.size(),a.compressed(),label(a.cpu()),label(a.category()),null,modern?"artifact":"UNKNOWN",modern?"4":""));
         }
     }
     void facts(Rows out) throws IOException {
@@ -115,13 +139,14 @@ final class ReviewReport {
             if ("WARNING".equals(f.kind()) && key.equals("UNKNOWN")) key=label(f.value());
             String ref="ENDPOINT".equals(f.kind())?addresses.getOrDefault(f.value(),""):"";
             out.add(new Row(label(f.kind()),"proof-"+(i+1),fileIds.getOrDefault(f.path(),""),key,label(f.status()),
-                    f.offset(),f.length(),label(f.encoding()),ref,"",-1,-1,"",detail(f),null));
+                    f.offset(),f.length(),label(f.encoding()),ref,"",-1,-1,"",detail(f),null,analyzer(f.analyzer()),version(f.analyzer(),f.analyzerVersion())));
         }
     }
     void endpoints(Rows out) throws IOException {
         if (data==null) return;
         for (var e:data.endpoints()) out.add(new Row("ROLE",addresses.getOrDefault(e.value(),""),"",label(e.category()),
-                label(e.status()),-1,0,label(e.transport()),"","",-1,-1,"",label(e.confidence()),e.port()));
+                label(e.status()),-1,0,label(e.transport()),firstProof.getOrDefault(e.value(),""),"",-1,-1,"",
+                label(e.confidence()),e.port(),modern?"signals":"UNKNOWN",modern?"4":""));
     }
 
     static void write(Analysis data,List<Inquiries.Inquiry> inquiries,Path dest,boolean fr) throws IOException {
@@ -195,7 +220,7 @@ final class ReviewReport {
             if (!json && !csv) out.write(fr?"\n## Hypothèses du projet\n\n":"\n## Project hypotheses\n\n");
             int i=0;
             for (var q:inquiries) rows.add(new Row("HYPOTHESIS","hypothesis-"+(++i),"","",label(q.status()),-1,0,
-                    "","","",-1,-1,"",q.pinned()?"PINNED":"",null));
+                    "","","",-1,-1,"",q.pinned()?"PINNED":"",null,"HUMAN",""));
             if (json) out.write("]}");
             if (html) out.write("</pre></html>");
         });

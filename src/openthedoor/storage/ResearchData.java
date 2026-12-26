@@ -107,10 +107,10 @@ final class ResearchData {
                 s.setString(6,f.support()); s.setString(7,f.cpu()); s.setLong(8,f.size()); s.setLong(9,f.compressed());
                 s.setString(10,f.sha256()); s.setString(11,f.text()); s.setString(12,f.hex()); s.setInt(13,f.interesting()?1:0);
             });
-            batch(db,"INSERT INTO observations VALUES(?,?,?,?,?,?,?,?,?,?,?)",cache,data.facts(),(s,f)->{
+            batch(db,"INSERT INTO observations VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",cache,data.facts(),(s,f)->{
                 s.setString(3,f.kind()); s.setString(4,f.key()); s.setString(5,f.value()); s.setString(6,f.path());
                 s.setLong(7,f.offset()); s.setInt(8,f.length()); s.setString(9,f.encoding()); s.setString(10,f.context());
-                s.setString(11,f.status());
+                s.setString(11,f.status()); s.setString(12,f.analyzer()); s.setString(13,f.analyzerVersion());
             });
             batch(db,"INSERT INTO inferred_roles VALUES(?,?,?,?,?,?,?,?,?,?)",cache,data.endpoints(),(s,e)->{
                 s.setString(3,e.value()); s.setString(4,e.domain()==null ? "" : e.domain()); s.setObject(5,e.port());
@@ -127,7 +127,7 @@ final class ResearchData {
         return rows(db,"SELECT * FROM observations WHERE cache=? ORDER BY position LIMIT 80512",r->{
             cancel();
             return new Fact(r.getString(3),r.getString(4),r.getString(5),r.getString(6),
-                    r.getLong(7),r.getInt(8),r.getString(9),r.getString(10),r.getString(11));
+                    r.getLong(7),r.getInt(8),r.getString(9),r.getString(10),r.getString(11),r.getString(12),r.getString(13));
         },cache);
     }
 

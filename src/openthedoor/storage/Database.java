@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Project database schema, transaction boundaries and connection-local settings. */
 final class Database {
-    static final int VERSION = 4;
+    static final int VERSION = 5;
     private static final int APPLICATION = 0x4F544444; // OTDD
     private Database() {}
 
@@ -31,10 +31,21 @@ final class Database {
     }
 
     static void initialise(Connection db, boolean create) throws SQLException {
+        initialise(db,create,null);
+    }
+
+    static void initialise(Connection db, boolean create, Path backup) throws SQLException {
         int current = (int) number(db, "PRAGMA user_version");
         if ((create && current != 0) || (!create && (current < 1 || current > VERSION
                 || number(db, "PRAGMA application_id") != APPLICATION))) throw new SQLException("Unsupported project database");
         rejectActiveSchema(db);
+        // Restore migrates a private staging copy. In-place upgrades require an intact private snapshot.
+        if (backup!=null && current>0 && current<VERSION) {
+            try {
+                WorkspaceFiles.rejectLinks(backup);
+                ProjectExchange.backup(db,backup);
+            } catch (java.io.IOException ex) { throw new SQLException("Pre-migration backup failed",ex); }
+        }
         if (!"wal".equalsIgnoreCase(one(db, "PRAGMA journal_mode=WAL", r -> r.getString(1)))) {
             throw new SQLException("WAL mode unavailable");
         }
@@ -50,6 +61,12 @@ final class Database {
                         case 2 -> createAnalysis(s);
                         case 3 -> CaptureSchema.create(c);
                         case 4 -> ResearchData.migrate(s);
+                        case 5 -> {
+                            s.execute("CREATE INDEX previous_roles ON inferred_roles(value,category)");
+                            s.execute("CREATE INDEX endpoint_edits ON research_history(ref) WHERE kind='ENDPOINT'");
+                            s.execute("ALTER TABLE observations ADD COLUMN analyzer TEXT NOT NULL DEFAULT ''");
+                            s.execute("ALTER TABLE observations ADD COLUMN analyzer_version TEXT NOT NULL DEFAULT ''");
+                        }
                         default -> throw new SQLException("Unknown migration");
                     }
                     s.execute("PRAGMA user_version=" + step);
@@ -129,6 +146,8 @@ final class Database {
         if (!"ok".equals(one(db,"PRAGMA integrity_check", r -> r.getString(1)))
                 || number(db,"SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)") != 0
                 || number(db,"SELECT count(*) FROM projects") != 1) return false;
+        // v1/v2 have no capture tables. The backup must retain its pre-upgrade schema.
+        if (number(db,"PRAGMA user_version")<3) return true;
         // Check a single committed snapshot. SQLite can count BLOB bytes without copying them to Java.
         // Sequence gaps are possible for rejected events, including gaps before an interruption.
         return number(db, """

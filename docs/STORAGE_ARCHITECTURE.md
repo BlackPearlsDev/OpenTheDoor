@@ -1,4 +1,4 @@
-# Persistent storage in 3.0.0-dev.3
+# Persistent storage in 3.0.0-dev.4
 
 ## Workspace ownership
 
@@ -33,7 +33,9 @@ The database header carries application ID `0x4F544444` and `PRAGMA user_version
 | 3 | `sessions` owns `connections` and `network_events`. Both children use composite primary keys and cascade on explicit session deletion. |
 | 4 | `research_cache` owns inventory, observations and inferred roles. `research_runs` links new detailed runs to content. Hypotheses, evidence links, recording links and a revision history stay local. |
 
-Schema 4 migrates existing databases on opening or restoring. Original summaries, preferences and recordings remain available. Only newly enriched readings have an inventory. Reusing the same content and policy writes a new dated journal entry referencing immutable results. See the [evidence model](EVIDENCE_MODEL.md). Keep a private backup for downgrade purposes.
+Schema 5 adds source module and version columns to observations, plus lookup indexes for existing roles and manual corrections. Empty producer columns mean that the source version was never recorded. Historical records remain immutable. New guesses may refresh a previously inferred project category only in the absence of an edit or note. Repeated analyses preserve recorded corrections even with empty notes.
+
+Before upgrading schemas 1–4 in place the application uses VACUUM INTO to prepare a private, version-preserving snapshot under backups. Integrity and foreign keys are checked, including recorded event accounting for schemas 3 and later. Snapshot failure leaves the project unavailable without migration. Restoring a backup migrates a separate staging copy. Keep the old image with the snapshot to roll back. Never replace an open database. Original summaries, preferences and recordings remain available. Only newly enriched readings have an inventory. Reusing the same content and policy writes a new dated journal entry referencing immutable results. See the [evidence model](EVIDENCE_MODEL.md). Keep a private backup for downgrade purposes.
 
 Times use Unix milliseconds. The session start index supports chronological queries. Keys on `(session_id, seq)` and `(session_id, id)` order events and connections within each session. The endpoint value is unique. Category, domain, discovery time and reverse endpoint-to-run lookup are indexed. Paged queries limit results to 1,000 rows and use fixed sort expressions. Complete, contiguous sessions seek directly to the first sequence of each requested page. Substring filters and large offsets in incomplete sessions can still scan rows.
 

@@ -23,7 +23,12 @@ final class StringStream {
     private final Sink sink;
     private final int minimum;
     private final ProtocolHints protocols;
-    private boolean strings, endpoints=true;
+    private boolean strings, endpoints=true, fragments=true;
+    // Keep a rolling count of nearby undecodable bytes, never the surrounding private text.
+    // CR/LF, tabs and NUL separators are ordinary boundaries and do not count as corruption.
+    private final long[] rejected=new long[6];
+    private int rejectIndex;
+    private boolean wrapped;
     private record Literal(String value,String encoding) {}
     private final Set<Literal> literals=new HashSet<>();
     private final StringBuilder text = new StringBuilder();
@@ -33,6 +38,8 @@ final class StringStream {
     private Order order=Order.NARROW;
     private boolean bom;
     private int consumed;
+    // Keep a field name and the preceding token boundary across overlapping windows.
+    private String prior="";
 
     StringStream(String path,Options options,Sink sink) {
         this.path=path;
@@ -113,20 +120,21 @@ final class StringStream {
         }
         if (a<128) {
             if (a>=32 && a!=127 || a=='\t') append(a,offset,1);
-            else finish(a==0);
+            else if (a==0 || a=='\r' || a=='\n') finish(a==0);
+            else malformed(offset);
             return 1;
         }
         // Reject malformed continuation bytes, overlong representations, surrogates and out-of-range values.
         int width=a<0xc2 || a>0xf4 ? 0 : a<0xe0 ? 2 : a<0xf0 ? 3 : 4;
-        if (width==0 || i+width>end) { finish(false); return 1; }
+        if (width==0 || i+width>end) { malformed(offset); return 1; }
         int cp=a & (0x7f>>width);
         for (int j=1;j<width;j++) {
             int c=b[i+j]&255;
-            if ((c&0xc0)!=0x80) { finish(false); return 1; }
+            if ((c&0xc0)!=0x80) { malformed(offset); return 1; }
             cp=(cp<<6)|(c&63);
         }
         if (width==3 && cp<0x800 || width==4 && cp<0x10000 || cp>0x10ffff
-                || cp>=0xd800 && cp<=0xdfff || !printable(cp)) finish(false);
+                || cp>=0xd800 && cp<=0xdfff || !printable(cp)) malformed(offset);
         else if (cp==0xfeff) finish(false);
         else append(cp,offset,width);
         return width;
@@ -159,12 +167,46 @@ final class StringStream {
         if (text.length()>=WINDOW) flush(false,false);
     }
 
+    private void malformed(long offset) {
+        finish(false);
+        rejected[rejectIndex++]=offset;
+        if (rejectIndex==rejected.length) {
+            rejectIndex=0;
+            wrapped=true;
+        }
+    }
+
+    private boolean noisy(long start) {
+        return order==Order.NARROW && wrapped && start-rejected[rejectIndex]<=48;
+    }
+
     private void finish(boolean nul) {
         if (text.isEmpty()) return;
         if (text.length()>=3 || text.length()==2 && (minimum==2 || text.indexOf(":")>=0
                 || (text.charAt(0)|32)=='w' && (text.charAt(1)|32)=='s')) flush(true,nul);
         text.setLength(0);
         consumed=0;
+        prior="";
+    }
+
+    private static boolean ambiguous(AddressProbe.Address address) {
+        if (address.port()!=null) return false;
+        String host=address.host();
+        // A single separator between two pieces of text is also common in arbitrary bytes.
+        // A route has no authority to validate. Preserve explicit IPv6 groups and dotted quads.
+        return switch (address.kind()) {
+            case "ROUTE" -> true;
+            case "DOMAIN" -> host.indexOf('.')==host.lastIndexOf('.');
+            case "IP" -> !host.startsWith("[") && host.contains("::")
+                    && host.indexOf(':')+1==host.lastIndexOf(':');
+            default -> false;
+        };
+    }
+
+    private static boolean quoted(String run,int from,int to) {
+        if (from==0 || to==run.length()) return false;
+        char quote=run.charAt(from-1);
+        return (quote=='"' || quote=='\'') && run.charAt(to)==quote;
     }
 
     private void flush(boolean last,boolean nul) {
@@ -178,9 +220,23 @@ final class StringStream {
         };
         int[] protectedEnd={cutoff};
         boolean[] address={false};
-        if (endpoints) AddressProbe.scan(run,consumed,cutoff,(a,from,to,field) -> {
+        int[] lastUriEnd={0};
+        boolean binary=noisy(offsets[0]);
+        int prefix=prior.length();
+        if (endpoints) AddressProbe.scan(prior+run,prefix+consumed,prefix+cutoff,"",(a,start,end,field) -> {
+            int from=start-prefix, to=end-prefix;
             if (!endpoints) return;
             int length=(int)(offsets[to]-offsets[from]);
+            // A standalone pattern between decoding failures is a byte observation. An explicit
+            // scheme, field, port, NUL terminator or URI-derived host supplies stronger boundaries.
+            if (a.kind().equals("URL") || a.kind().equals("URI")) lastUriEnd[0]=to;
+            boolean uncertain=binary && noisy(offsets[from]) && ambiguous(a) && field.isEmpty()
+                    && !(nul && to==run.length()) && !quoted(run,from,to) && from>=lastUriEnd[0];
+            if (uncertain || field.equals("CODE_SYMBOL")) {
+                if (fragments) fragments=sink.add(new Fact("FRAGMENT",a.kind(),a.value(),path,offsets[from],
+                        length,encoding,uncertain ? "BINARY_BOUNDARY" : field,"UNKNOWN"));
+                return;
+            }
             endpoints=sink.add(new Fact("ENDPOINT",a.kind(),a.value(),path,offsets[from],length,encoding,field,"CONFIRMED"));
             if (protocols!=null) protocols.uri(a,offsets[from],length,encoding);
             address[0]=true;
@@ -204,6 +260,7 @@ final class StringStream {
         }
         if (!last) {
             consumed=protectedEnd[0]-cutoff;
+            prior=run.substring(Math.max(0,cutoff-64),cutoff);
             text.delete(0,cutoff);
             System.arraycopy(offsets,cutoff,offsets,0,text.length()+1);
         }

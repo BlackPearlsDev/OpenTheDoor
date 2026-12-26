@@ -1,10 +1,12 @@
 # Environnement vérifié le 26 décembre 2026
 
+Phase 00.4. Les essais utilisent le JDK Temurin 21.0.13.1+2 dans out/tools. Android Build Tools 36.0.0, plateforme 37.0, compilateurs C# et MSVC locaux et Unity 6000.7.0f1 avec Unity CLI 1.4.0 portable ont servi aux échantillons. Aucun de ces outils de compilation n’est nécessaire à l’utilisateur. Voir le [corpus](docs/CLIENT_VALIDATION_CORPUS.md).
+
 Instantané de la machine de développement, sans identifiants matériels, adresse réseau ou chemin de profil personnel. Réinspecter avant chaque nouvelle mission.
 
 | Élément | Observation |
 | --- | --- |
-| Dépôt | OpenTheDoor, branche main, HEAD initial de la phase 00.3 011446b, suivi local origin/main, dépôt de travail initialement propre. URL origin conforme au [dépôt annoncé](https://github.com/BlackPearlsDev/OpenTheDoor). Aucune synchronisation distante. |
+| Dépôt | OpenTheDoor, branche main, HEAD initial de la phase 00.4 c719613, suivi local origin/main, dépôt de travail initialement propre. URL origin conforme au [dépôt annoncé](https://github.com/BlackPearlsDev/OpenTheDoor). Aucune synchronisation distante. |
 | Banc de test | Ryzen 5 3600, 6 cœurs, 12 processeurs logiques, 17 086 861 312 octets de mémoire physique, volume E sur disque SATA ST1000DM010-2EP102. |
 | Système | Windows 10 x64, build 19045, session sans élévation. Écriture vérifiée dans le dépôt. |
 | Outillage | Git 2.46.2.windows.1, Codex CLI 0.177.1. Configuration utilisateur présente, aucune modification globale. Profils de projet sous .codex. |

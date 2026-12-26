@@ -1,4 +1,4 @@
-# OpenTheDoor 3.0.0-dev.3 · Windows guide
+# OpenTheDoor 3.0.0-dev.4 · Windows guide
 
 ## First run
 
@@ -18,6 +18,15 @@ Select **Game analyzer → Choose file** or drop a file. Analysis starts immedia
 - **Strings** pages through readable text. Normal search ignores case. Regular expressions allow up to 128 characters with no braces or backreferences. CSV omits values unless explicitly requested. Exported values could contain secrets.
 - **Evidence** shows observations. **Pin evidence** creates a linked hypothesis with unknown status. Give it a name and add notes.
 
+## Understand the summary
+
+A finished task list means the planned work ended. Structural coverage describes how many files yielded readable structures. Recognized-only files count as unsupported. String searches may still identify leads there. An omitted field or a limit may hide other clues. Missing results are inconclusive.
+
+1. Review the name, version and potential technologies. Check individual manifests if multiple identities conflict.
+2. Open **Guide and limits**. Look at important files and possible roles. Check **Evidence** for doubtful fragments, including short strings surrounded by binary data.
+3. Follow a proof to its source file. Byte offsets start at zero in the decompressed file. Some locations cover the whole field. A possible role is a hypothesis. Session observations and personal notes have separate origins.
+4. To cross-check the name and version of a trusted APK, open **Analyzers**. The installation guide is available there. Check the local SDK, publisher and fingerprint before authorizing the next analysis. Optional AAPT2 reads a reduced copy in a temporary directory. Look for `aapt2` in the evidence. Successful checks can come from cache. Multi-APK archives use the built-in readers.
+
 ## Continue an investigation
 
 1. In **Investigation**, select a hypothesis or click **New hypothesis**, enter a title, then **Save**.
@@ -27,9 +36,9 @@ Select **Game analyzer → Choose file** or drop a file. Analysis starts immedia
 
 **Export report** offers Markdown, HTML, JSON and CSV. Use a new filename. Addresses, file names and free text are withheld. File hashes and sizes remain visible. Legacy project summaries and CLI reports may include paths and addresses.
 
-**Expert mode** changes subsequent scans until you switch projects or close the application. Select analysis families, set resource limits or add one rule per line such as `example.test=API`. Defaults allow 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root, 20,000 entries and 10,000 strings. Streaming text can go beyond the first 16 MiB used for structural analysis. Encrypted, split and ZIP64 archives are unsupported. Recognized files may be partial. IL2CPP metadata support covers selected layouts of versions 27, 29 and 31.
+**Expert mode** changes subsequent scans until you switch projects or close the application. Select analysis families, set resource limits or add one rule per line such as `example.test=API`. Defaults allow 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root, 20,000 entries and 10,000 strings. Streaming text can go beyond the first 16 MiB used for structural analysis. Encrypted, split and ZIP64 archives are unsupported. Recognized files may be partial. IL2CPP metadata support covers selected layouts of versions 24, 27, 29, 31 and 112. The tested 112 layout comes from Unity 6000.7.0f1 WebGL.
 
-Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Migration is automatic. Older versions cannot open the new schema.
+Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Before an in-place migration the app creates and checks a private copy under `backups`. Keep enough free space for a second copy. If the backup fails, the project stays unavailable and its schema remains unchanged. Migration to schema 5 is automatic. Older versions cannot open the new schema.
 
 ## Return to a project
 
@@ -64,7 +73,7 @@ In **Projects → Storage and transfers**, **Change workspace** opens a differen
 
 - **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
 - **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
-- **Export for Codex** creates a 17-file local ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. Review before sharing. Nothing is uploaded automatically.
+- **Export for Codex** creates a 21-file local ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. Review before sharing. Nothing is uploaded automatically.
 
 ## Existing configurations
 

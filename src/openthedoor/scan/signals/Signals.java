@@ -20,7 +20,7 @@ public final class Signals implements StringExtractor,EndpointClassifier {
     private static final Set<String> SYMBOLS=Set.of("CLASS","METHOD","NAMESPACE","ASSEMBLY","LIBRARY");
 
     @Override public Descriptor descriptor() {
-        return new Descriptor("signals","3",List.of("ASCII","UTF-8","UTF-16LE","UTF-16BE","BINARY"),
+        return new Descriptor("signals","4",List.of("ASCII","UTF-8","UTF-16LE","UTF-16BE","BINARY"),
                 List.of("strings","endpoints","protocols"),List.of("static heuristics","bounded text windows"),List.of());
     }
 
@@ -54,19 +54,31 @@ public final class Signals implements StringExtractor,EndpointClassifier {
             checkpoint();
             boolean structured=fact.kind().equals("STRING") && !RAW.contains(fact.key());
             boolean metadata=fact.kind().equals("METADATA");
+            boolean resource=fact.key().equals("android.resource") && fact.context().contains(" string/");
             if (metadata && fact.key().startsWith("android.") && !fact.key().equals("android.domain")
-                    && !fact.key().equals("android.intent.host")) continue;
+                    && !fact.key().equals("android.intent.host") && !resource) continue;
             if (!structured && !metadata && !SYMBOLS.contains(fact.kind())) continue;
+            if (metadata && fact.key().toLowerCase(java.util.Locale.ROOT).endsWith("version")) continue;
             ProtocolHints protocol=options.protocols()
                     ? hints.computeIfAbsent(fact.path(),p -> new ProtocolHints(p,sink)) : null;
             if (protocol!=null)
                 protocol.text(fact.value(),fact.offset(),fact.length(),fact.encoding(),fact.kind());
-            if (!full[0] && (structured || metadata)) AddressProbe.scan(fact.value(),(a,from,to,field) -> {
-                if (full[0] || !occurrences.add(new Occurrence(fact.path(),fact.offset(),a.value()))) return;
+            if (full[0] || !structured && !metadata) continue;
+            String context=metadata ? field(fact,resource) : "";
+            AddressProbe.scan(fact.value(),0,fact.value().length(),context,(a,from,to,field) -> {
+                if (full[0] || field.equals("CODE_SYMBOL")) return;
+                boolean newOccurrence=occurrences.add(new Occurrence(fact.path(),fact.offset(),a.value()));
+                if (!newOccurrence) {
+                    var existing=evidence.get(a.value());
+                    if (existing!=null) existing.structured(fact,field);
+                    return;
+                }
                 Fact endpoint=new Fact("ENDPOINT",a.kind(),a.value(),fact.path(),fact.offset(),fact.length(),
                         fact.encoding(),field.isEmpty() ? fact.key() : field,"CONFIRMED");
                 if (!sink.add(endpoint)) { full[0]=true; return; }
-                evidence.computeIfAbsent(a.value(),k -> new EndpointRules.Evidence(a)).add(endpoint);
+                var item=evidence.computeIfAbsent(a.value(),k -> new EndpointRules.Evidence(a));
+                item.add(endpoint);
+                item.structured(fact,field);
                 if (protocol!=null) protocol.uri(a,fact.offset(),fact.length(),fact.encoding());
             });
         }
@@ -76,6 +88,14 @@ public final class Signals implements StringExtractor,EndpointClassifier {
             results.add(rules.classify(entry));
         }
         return List.copyOf(results);
+    }
+
+    private static String field(Fact fact,boolean resource) {
+        if (fact.key().equals("android.domain") || fact.key().equals("android.intent.host")) return "HOST";
+        if (!resource) return AddressProbe.networkField(fact.key());
+        String name=fact.context().substring(fact.context().indexOf(" string/")+" string/".length());
+        int end=name.indexOf(' ');
+        return AddressProbe.networkField(end<0 ? name : name.substring(0,end));
     }
 
     private static void checkpoint() {

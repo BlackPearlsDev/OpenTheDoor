@@ -39,9 +39,16 @@ final class AnalysisData {
                 INSERT INTO analysis_runs(artifact_id,file_name,created,entry_count,expanded_bytes,limited)
                 VALUES (?,?,?,?,?,?)""", artifact, fileName, now, result.entryCount(), result.expandedBytes(), result.limited() ? 1 : 0);
         long run = number(db, "SELECT last_insert_rowid()");
+        String update=number(db,"PRAGMA user_version")<4 ? "DO NOTHING" : """
+                DO UPDATE SET category=excluded.category, confidence=excluded.confidence, reason=excluded.reason
+                WHERE endpoints.annotation='' AND NOT EXISTS
+                  (SELECT 1 FROM research_history WHERE kind='ENDPOINT' AND ref=endpoints.id)
+                AND (endpoints.category!=excluded.category OR endpoints.reason!=excluded.reason
+                     OR endpoints.confidence!=excluded.confidence)
+                AND EXISTS (SELECT 1 FROM inferred_roles r WHERE r.value=endpoints.value AND r.category=endpoints.category)""";
         try (var endpoint = db.prepareStatement("""
                 INSERT INTO endpoints(value,domain,port,transport,category,confidence,reason,discovered)
-                VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(value) DO NOTHING""");
+                VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(value)""" + " " + update);
              var finding = db.prepareStatement("""
                 INSERT OR IGNORE INTO findings(run_id,endpoint_id,source,context)
                 VALUES(?,(SELECT id FROM endpoints WHERE value=?),?,?)""")) {

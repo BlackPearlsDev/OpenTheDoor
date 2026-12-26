@@ -23,6 +23,12 @@ No JavaFX dependency is needed by the core services. The scanner never resolves 
 
 A transport event is a read, request or response body observation. A lifecycle transition opens or closes a connection separately. The technical log contains activity and errors. Application messages require evidence of framing. TCP pressure starts at 75% of the event or byte budget and clears below or at 50% of both. The network event loop never waits for space. The direct synthetic producer can wait. See [capture evidence](docs/CAPTURE_BENCHMARKS.md).
 
+## Phase 00.4 data flow
+
+UniversalAnalyzer attributes each fact to its producing module before persistence. The bounded format readers resolve Android references against compatible manifests and split tables before engine grouping. Signals 4 separates fragments from candidate addresses and retains the supporting context. Coverage groups inventory rows into five disjoint outcomes. The task progress indicator counts work performed independently of those outcomes.
+
+Research keys its immutable cache on the input digest, policy, reader descriptors and approved tool identity. ExternalAnalyzers runs the [optional local AAPT2 adapter](docs/EXTERNAL_ANALYZERS.md) only after a one-scan opt-in. The database uses schema 5 with an integrity-checked backup before upgrading in place. The GUI shares [Codex V3](docs/EVIDENCE_MODEL.md) data through enumerated labels and document-local references. No new Maven libraries are required.
+
 ## Target boundaries
 
 Introduce interfaces when there are consumers and testable contracts. Keep dependencies pointed from front ends to application services to narrow storage and transport interfaces.

@@ -10,11 +10,11 @@ import static openthedoor.scan.formats.Input.check;
 /** Header and directory readers for local, ordinary files. No native loader or script interpreter. */
 public final class Formats implements MetadataExtractor, EngineDetector {
     @Override public Descriptor descriptor() {
-        return new Descriptor("openthedoor.formats","1.0",List.of("APK","XAPK","APKS","APKM","AAB","OBB","ZIP",
-                "JAR","CLASS","DEX","AXML","ELF","SO","PE","EXE","DLL",".NET","IL2CPP","SWF","AIR",
+        return new Descriptor("openthedoor.formats","2.0",List.of("APK","XAPK","APKS","APKM","AAB","OBB","ZIP",
+                "JAR","CLASS","DEX","AXML","ARSC","ELF","SO","PE","EXE","DLL",".NET","IL2CPP","SWF","AIR",
                 "JSON","XML","YAML","INI","PROPERTIES","TEXT","HTML","AIR_XML","UNITYFS","GODOT_PACK"),
-                List.of("HEADER","MANIFEST","SYMBOLS","ENGINE_EVIDENCE"),
-                List.of("BOUNDED_PREFIX","NO_EXECUTION","NO_DECOMPILATION","IL2CPP_27_29_31"),
+                List.of("HEADER","MANIFEST","RESOURCES","ANDROID_REFERENCES","CLI_METADATA","SYMBOLS","ENGINE_EVIDENCE"),
+                List.of("BOUNDED_PREFIX","NO_EXECUTION","NO_DECOMPILATION","IL2CPP_24_LAYOUTS_27_29_31_112_LAYOUT"),
                 List.of("java.xml","Gson"));
     }
 
@@ -29,6 +29,7 @@ public final class Formats implements MetadataExtractor, EngineDetector {
             if (in.magic(0,"\257\033\261\372")) return Managed.il2cpp(in);
             if (in.magic(0,"dex\n")) return Android.dex(in);
             if (in.magic(0,"\003\000\010\000")) return Android.binaryXml(in);
+            if (in.magic(0,"\002\000\014\000")) return new ResourceTable(in).read();
             if (in.magic(0,"\312\376\272\276")) return new ClassFile(in).read();
             if (in.magic(0,"FWS") || in.magic(0,"CWS") || in.magic(0,"ZWS")) return swf(in);
             if (in.magic(0,"UnityFS\000")) return unityBundle(in);
@@ -108,6 +109,11 @@ public final class Formats implements MetadataExtractor, EngineDetector {
         in.meta("unity.bundleVersion",version,8,4);
         in.meta("unity.bundleRevision",revision,next,revision.length());
         return in.result("PARTIAL");
+    }
+
+    /** Separate from engine detection, so an Android app name remains available without the engine heuristic. */
+    public void resolve(List<Artifact> files,List<Fact> facts,Sink sink) {
+        AndroidResources.resolve(files,facts,sink);
     }
 
     @Override public void engines(List<Artifact> files,List<Fact> facts,Sink sink) {

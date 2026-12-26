@@ -39,7 +39,8 @@ public final class ProjectStore implements AutoCloseable {
                 try {
                     WorkspaceFiles.existing(file);
                     try (var db = Database.connect(file, false)) {
-                        Database.initialise(db,false);
+                        Database.initialise(db,false,files.root.resolve("backups")
+                                .resolve(id+"-before-v"+Database.VERSION+"-"+UUID.randomUUID()+".sqlite"));
                         read(db,file,id);
                         CaptureSchema.recover(db);
                         ready.add(id);

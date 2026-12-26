@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-dev.4 · 2026-12-26 · Phase 00.4
+
+- Added bounded Android table and alias resolution, Mono signatures and attributes, selected IL2CPP 24 and 112 layouts, typed endpoint signatures and reviewable binary fragments.
+- Added an optional local AAPT2 cross-check, structural coverage, guided summary, evidence navigation and privacy-filtered Codex V3 reports.
+- Schema 5 records the source module and version. The app verifies a private pre-upgrade backup before migrating an existing project. Older versions require their own prior backup.
+- Added a reproducible [validation corpus](docs/CLIENT_VALIDATION_CORPUS.md), [accuracy study](docs/ANALYZER_ACCURACY.md) and [paired SQLite measurements](docs/SQLITE_PERFORMANCE_INVESTIGATION.md).
+
 ## 3.0.0-dev.3 · 2026-12-26 · Phase 00.3
 
 - Added an offline artifact tree, per-file digests, bounded previews and structural readers for selected Android, Java, native, managed and Unity layouts.

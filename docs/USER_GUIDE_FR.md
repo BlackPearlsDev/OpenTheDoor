@@ -1,4 +1,4 @@
-# OpenTheDoor 3.0.0-dev.3 · Guide Windows
+# OpenTheDoor 3.0.0-dev.4 · Guide Windows
 
 ## Premier essai en une minute
 
@@ -18,6 +18,15 @@ Dans **Analyse du jeu**, cliquez sur **Choisir un fichier** ou déposez un fichi
 - **Chaînes** affiche du texte lisible par pages. La recherche ordinaire ignore les majuscules. Les expressions régulières sont limitées à 128 caractères, sans accolades ni références arrière. Le CSV masque les valeurs sauf accord explicite. Une valeur exportée peut contenir un secret.
 - **Preuves** permet de remonter à l’observation. **Épingler** crée une hypothèse liée, de statut inconnu. Donnez-lui ensuite un nom et ajoutez vos notes.
 
+## Comprendre la synthèse
+
+La fin des tâches indique que les lectures prévues sont terminées. Le détail de la couverture indique combien de fichiers ont livré des structures lisibles. Un fichier seulement reconnu compte parmi les non pris en charge. La recherche de chaînes peut encore y trouver des pistes. Un champ ignoré ou un quota atteint peut masquer une autre piste. Une absence de résultat reste indéterminée.
+
+1. Consultez le nom, la version et les technologies possibles. Si plusieurs identités se contredisent, vérifiez les manifestes des fichiers.
+2. Ouvrez **Guide et limites**. Examinez les fichiers importants et les rôles proposés. Utilisez **Preuves** pour revoir les fragments douteux, y compris les chaînes courtes entourées d’octets binaires.
+3. Depuis une preuve, rejoignez le fichier source. La position est comptée en octets à partir de zéro, après décompression. Certains indices désignent un champ entier. Un rôle probable est une hypothèse. Une observation de session et une annotation personnelle ont une origine distincte.
+4. Si vous avez besoin d’un contrôle indépendant du nom et de la version d’un APK de confiance, ouvrez **Analyseurs**. La procédure d’installation est affichée sur place. Vérifiez le SDK local, sa provenance et son empreinte avant de donner votre accord pour la prochaine analyse. L’outil facultatif AAPT2 lit une copie réduite dans un dossier temporaire. Cherchez `aapt2` dans les preuves. Les contrôles réussis peuvent être repris du cache. Les archives contenant plusieurs APK utilisent les lecteurs intégrés.
+
 ## Reprendre l’investigation
 
 1. Dans **Investigation**, choisissez une hypothèse ou cliquez sur **Nouvelle hypothèse**. Saisissez un titre et cliquez sur **Enregistrer**.
@@ -27,9 +36,9 @@ Dans **Analyse du jeu**, cliquez sur **Choisir un fichier** ou déposez un fichi
 
 **Exporter le rapport** propose Markdown, HTML, JSON et CSV. Choisissez un nouveau nom. Les adresses, noms de fichiers et textes libres sont masqués. Les empreintes et les tailles restent visibles. Le résumé historique du projet et le rapport de la ligne de commande peuvent contenir des chemins et des adresses.
 
-**Mode expert** modifie les analyses suivantes jusqu’au changement de projet ou à la fermeture. Vous pouvez choisir les familles d’analyse, limiter la mémoire utilisée par les résultats et ajouter une règle par ligne, par exemple `example.test=API`. Les réglages initiaux autorisent 1 Gio pour le fichier, 512 Mio par entrée, 1 Gio décompressé au total, deux niveaux imbriqués sous la racine, 20 000 entrées et 10 000 chaînes. Le texte en flux peut dépasser les 16 premiers Mio réservés aux structures. Les ZIP chiffrés, multivolumes et ZIP64 ne sont pas pris en charge. Un format reconnu peut rester partiel. Les métadonnées IL2CPP couvertes se limitent à certaines structures des versions 27, 29 et 31.
+**Mode expert** modifie les analyses suivantes jusqu’au changement de projet ou à la fermeture. Vous pouvez choisir les familles d’analyse, limiter la mémoire utilisée par les résultats et ajouter une règle par ligne, par exemple `example.test=API`. Les réglages initiaux autorisent 1 Gio pour le fichier, 512 Mio par entrée, 1 Gio décompressé au total, deux niveaux imbriqués sous la racine, 20 000 entrées et 10 000 chaînes. Le texte en flux peut dépasser les 16 premiers Mio réservés aux structures. Les ZIP chiffrés, multivolumes et ZIP64 ne sont pas pris en charge. Un format reconnu peut rester partiel. Les métadonnées IL2CPP couvertes se limitent à certaines structures des versions 24, 27, 29, 31 et 112. Le profil 112 testé provient de Unity 6000.7.0f1 WebGL.
 
-Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. La migration est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
+Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. Avant une migration sur place, OpenTheDoor crée et contrôle une copie privée dans le dossier `backups`. Gardez assez d’espace libre pour un double du projet. Si la copie échoue, le projet reste indisponible et son schéma est préservé. La migration vers le schéma 5 est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
 
 ## Retrouver son travail
 
@@ -64,7 +73,7 @@ Dans **Projets → Stockage et transferts**, **Changer de dossier** ouvre un aut
 
 - **Exporter le projet** crée une sauvegarde privée non chiffrée, captures comprises. **Importer un projet** restaure une copie indépendante. Utilisez uniquement des sauvegardes fiables. Les archives clientes restent séparées.
 - **Exporter les réglages** et **Importer les réglages** transfèrent le mode, le port et la limite dans un projet neuf. Choisissez toujours un nouveau nom de fichier.
-- **Exporter pour Codex** crée un ZIP local de 17 fichiers avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
+- **Exporter pour Codex** crée un ZIP local de 21 fichiers avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
 
 ## Reprendre l’ancien environnement
 

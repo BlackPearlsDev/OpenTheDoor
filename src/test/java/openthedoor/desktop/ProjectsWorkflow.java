@@ -21,6 +21,19 @@ final class ProjectsWorkflow {
 
     static void check(Workspace ui) throws Exception { new ProjectsWorkflow(ui).run(); }
 
+    static void fragments(Workspace ui) throws Exception {
+        new ProjectsWorkflow(ui).modal("summaryGuide", scene ->
+                ((Button) scene.lookup("#guide-FRAGMENT")).fire());
+    }
+
+    static void guide(Workspace ui) throws Exception {
+        new ProjectsWorkflow(ui).modal("summaryGuide", scene -> {
+            var button = (Button) scene.lookup("#guideFile0");
+            assertNotNull(button);
+            button.fire();
+        });
+    }
+
     static void settings(Workspace ui) throws Exception {
         new ProjectsWorkflow(ui).modal("expert", scene -> {
             var depth = (TextField) scene.lookup("#depth");

@@ -1,4 +1,10 @@
-# Architecture de l’analyse hors ligne · 3.0.0-dev.3
+# Architecture de l’analyse hors ligne · 3.0.0-dev.4
+
+## Révision 00.4
+
+Les contrats historiques ci-dessous sont complétés par la résolution ARSC, les [profils IL2CPP et .NET](IL2CPP_COMPATIBILITY.md), les fragments de Signals 4 et [l’adaptateur AAPT2](EXTERNAL_ANALYZERS.md). La version du lecteur est enregistrée avec chaque observation. La clé de cache inclut l’empreinte du programme facultatif autorisé. Un échec du contrôle est conservé sans empêcher une nouvelle tentative.
+
+La couverture répartit chaque élément inventorié entre lecture structurée, lecture partielle, lecture structurelle désactivée, format non pris en charge et structure invalide. Les fichiers simplement reconnus sont un sous-ensemble des formats non pris en charge. Ces comptes ne décrivent ni le pourcentage d’octets compris ni l’exhaustivité des résultats. Les chaînes de champs décodés ont priorité sur les aperçus génériques. Six familles très répétitives de lignes CLI ont chacune un plafond de 6 000. Sur le plafond global de 80 000 observations, les 4 000 dernières places sont réservées aux moteurs et adresses, hors avertissements.
 
 ## Du fichier à l’enquête
 

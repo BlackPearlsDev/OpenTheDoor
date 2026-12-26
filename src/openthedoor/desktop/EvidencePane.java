@@ -19,7 +19,10 @@ import static openthedoor.desktop.ResearchControls.*;
 final class EvidencePane {
     record Query(String text, boolean regex, String category) {}
     private static final Set<String> TECH = Set.of("ENGINE", "PROTOCOL", "LIBRARY", "ASSEMBLY", "WARNING");
-    private static final Set<String> STRING_KEYS = Set.of("TEXT", "CONFIG", "SYMBOL", "ADDRESS");
+    private static final Set<String> STRING_KEYS = Set.of("TEXT", "CONFIG", "SYMBOL", "ADDRESS",
+            "AXML_STRING", "ARSC_STRING", "DEX_STRING", "IL2CPP_LITERAL", "CLI_LITERAL", "JVM_LITERAL");
+    private final Research.Run run;
+    private final Consumer<String> openFile;
     private final Workspace ui;
     private final Analysis data;
     private final long runId;
@@ -32,10 +35,13 @@ final class EvidencePane {
     private final ComboBox<String> status;
     private final TextField search;
 
-    EvidencePane(Workspace ui, long runId, Analysis data, String mode, String initial, String path, Consumer<Query> export) {
+    EvidencePane(Workspace ui, Research.Run run, String mode, String initial, String path,
+                 String initialKind, Consumer<Query> export, Consumer<String> openFile) {
         this.ui = ui;
-        this.data = data;
-        this.runId = runId;
+        this.run = run;
+        this.data = run.data();
+        this.runId = run.id();
+        this.openFile = openFile;
         this.path = path;
         this.export = export;
         this.strings = mode.equals("strings");
@@ -48,6 +54,7 @@ final class EvidencePane {
         var types = data.facts().stream().filter(this::accept)
                 .map(f -> strings ? f.key() : f.kind()).distinct().sorted().toList();
         kind = choices(ui, mode + "Kind", "allTypes", types, k -> strings ? stringType(k) : t("kind." + k));
+        if (types.contains(initialKind)) kind.setValue(initialKind);
         status = choices(ui, mode + "Status", "allStatuses",
                 List.of("CONFIRMED", "LIKELY", "POSSIBLE", "UNKNOWN", "REFUTED"), c -> t("status." + c));
     }
@@ -74,6 +81,9 @@ final class EvidencePane {
         regex.setOnAction(e -> grid.reset());
 
         var info = detail(ui, "evidence");
+        grid.table.getItems().addListener((javafx.collections.ListChangeListener<Fact>) change -> {
+            if (!grid.table.getItems().isEmpty()) grid.table.getSelectionModel().selectFirst();
+        });
         info.setId(grid.table.getId() + "-detail");
         VBox.setVgrow(info, Priority.ALWAYS);
         var heading = label(t("evidence"), "section");
@@ -93,7 +103,10 @@ final class EvidencePane {
         }, "compact");
         pin.setId("pinFact");
         pin.disableProperty().bind(grid.table.getSelectionModel().selectedItemProperty().isNull());
-        var actions = new FlowPane(5, 5, pin, button(t("investigation"), () -> ui.navigate("investigation"), "compact"));
+        var locate = button(t("sourceFile"), () -> openFile.accept(grid.selected().path()), "compact");
+        locate.setId("locate-" + grid.table.getId());
+        locate.disableProperty().bind(pin.disableProperty());
+        var actions = new FlowPane(5, 5, locate, pin, button(t("investigation"), () -> ui.navigate("investigation"), "compact"));
         var details = new VBox(7, row(5, heading, space(), verdict), info, actions);
         details.getStyleClass().add("inspection");
         details.setMinWidth(196);
@@ -112,6 +125,10 @@ final class EvidencePane {
         VBox.setVgrow(split, Priority.ALWAYS);
         var body = new VBox(7);
         if (technology) {
+            var candidates = data.facts().stream().filter(f -> "ENGINE".equals(f.kind()) && !"Unknown".equals(f.key()))
+                    .map(f -> engineName(ui, f.key()) + " · " + t("status." + f.status()))
+                    .distinct().limit(4).collect(java.util.stream.Collectors.joining("     /     "));
+            if (!candidates.isEmpty()) body.getChildren().add(label(candidates, "section"));
             var hint = note(t("techHint"));
             hint.setMinHeight(Region.USE_PREF_SIZE);
             body.getChildren().add(hint);
@@ -149,26 +166,30 @@ final class EvidencePane {
                     .filter(f -> scope.isEmpty() || scope.equals(f.path()))
                     .filter(f -> query.category().isEmpty() || query.category().equals(f.kind()))
                     .filter(f -> certainty.isEmpty() || certainty.equals(f.status()))
-                    .filter(f -> matches(term, f.key(), f.value(), f.path(), f.context(), f.encoding()))
+                    .filter(f -> matches(term, f.key(), f.value(), f.path(), f.context(), f.encoding(), f.analyzer(), f.analyzerVersion()))
                     .toList();
             if (technology) results = results.stream().sorted(java.util.Comparator.comparingInt(f -> switch (f.kind()) {
                 case "ENGINE" -> 0;
-                case "LIBRARY", "ASSEMBLY" -> 1;
-                case "PROTOCOL" -> 2;
+                case "PROTOCOL" -> 1;
+                case "WARNING" -> 2;
                 default -> 3;
             })).toList();
+            if (!technology && !term.isEmpty()) results = results.stream().sorted(java.util.Comparator
+                    .comparingInt(f -> f.value().equalsIgnoreCase(term) ? 0 : 1)).toList();
             return page(results, offset);
         });
     }
 
     private String key(Fact fact) {
-        if (fact.kind().equals("ENGINE") && fact.key().equals("Unknown")) return t("status.UNKNOWN");
+        if (fact.kind().equals("ENGINE")) return engineName(ui, fact.key());
+        if (fact.kind().equals("SCOPE")) return ui.translated("kind.", fact.key());
         if (fact.kind().equals("STRING")) return stringType(fact.key());
         return fact.key();
     }
 
     private String value(Fact fact) {
         if (fact.kind().equals("WARNING")) return warning(ui, fact);
+        if (fact.kind().equals("SCOPE")) return t("analysisDisabled");
         if (!fact.kind().equals("ENGINE")) return fact.value();
         if (fact.key().equals("Unknown")) return t("unknownEngine");
         return fact.value().replace("PRIMARY?", t("enginePrimary")).replace("RUNTIME", t("engineRuntime"))
@@ -177,23 +198,37 @@ final class EvidencePane {
     }
 
     private String describe(Fact f) {
-        String location = displayPath(ui, f.path());
-        StringBuilder text = new StringBuilder(key(f))
-                .append("\n").append(value(f)).append("\n\n").append(t("endpointFile")).append("\n").append(location);
-        if (f.offset() >= 0) text.append("\n").append(t("offset")).append("   ").append(f.offset())
-                .append("   (0x").append(Long.toHexString(f.offset())).append(")");
+        String client = run.name().isBlank() ? t("sampleName") : run.name();
+        String module = f.analyzer().isBlank() ? t("unrecorded") : f.analyzer() + "  " + f.analyzerVersion();
+        StringBuilder text = new StringBuilder(key(f)).append("\n").append(value(f))
+                .append("\n\n").append(t("staticEvidence")).append("   ·   #").append(runId)
+                .append("\n").append(ExplorerControls.date(run.created()));
+        if (run.cached()) text.append("   ·   ").append(t("cacheHit"));
+        text.append("\n").append(client).append("\n").append(displayPath(ui, f.path()))
+                .append("\n").append(t("reader")).append("   ").append(module)
+                .append("\n").append(t("offset")).append("   ");
+        if (f.offset() >= 0) text.append(f.offset()).append("   (0x").append(Long.toHexString(f.offset())).append(")");
+        else text.append(t("unrecorded"));
         if (f.length() > 0) text.append("\n").append(t("length")).append("   ").append(f.length());
         if (!f.encoding().isBlank()) text.append("\n").append(t("encoding")).append("   ").append(encoding(ui, f.encoding()));
         if (!f.context().isBlank() && !"UNKNOWN".equals(f.context()))
-            text.append("\n\n").append(t("endpointContext")).append("\n").append(f.context());
-        if ("ENGINE".equals(f.kind()) || "PROTOCOL".equals(f.kind())) {
-            data.artifacts().stream().filter(a -> a.path().equals(f.path())).findFirst().ifPresent(file -> {
-                text.append("\n\n").append(format(ui, file.format())).append(" · ").append(t("support." + file.support()));
-                if (!file.cpu().isBlank() && !"UNKNOWN".equals(file.cpu())) text.append("\nCPU   ").append(file.cpu());
+            text.append("\n").append(t("endpointContext")).append("   ").append(ui.translated("context.", f.context()));
+        data.artifacts().stream().filter(a -> a.path().equals(f.path())).findFirst().ifPresent(file -> {
+            text.append("\n\n").append(format(ui, file.format())).append(" · ").append(t("support." + file.support()));
+            if (!file.cpu().isBlank() && !"UNKNOWN".equals(file.cpu())) text.append("\nCPU   ").append(file.cpu());
+            text.append("\nSHA-256\n").append(file.sha256());
+        });
+        if ("ENDPOINT".equals(f.kind())) {
+            data.endpoints().stream().filter(e -> e.value().equals(f.value())).findFirst().ifPresent(e -> {
+                text.append("\n\n").append(t("suggestedRole")).append("   ")
+                        .append(ui.translated("endpointClass.", e.category())).append("   ·   ")
+                        .append(ui.translated("status.", e.status())).append("\n")
+                        .append(new EndpointPane(ui).reason(e.reason()));
             });
+            text.append("\n").append(t("literalHint"));
         }
-        if ("ENDPOINT".equals(f.kind())) text.append("\n\n").append(t("literalHint"));
         if ("WARNING".equals(f.kind())) text.append("\n").append(f.value());
+        if ("FRAGMENT".equals(f.kind())) text.append("\n\n").append(t("fragmentHint"));
         return text.toString();
     }
 }

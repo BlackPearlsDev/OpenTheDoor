@@ -16,6 +16,8 @@ import javafx.stage.FileChooser;
 import openthedoor.scan.Analysis;
 import openthedoor.scan.Analysis.Fact;
 import openthedoor.scan.Analysis.Options;
+import openthedoor.scan.Coverage;
+import openthedoor.scan.ExternalAnalyzers;
 import openthedoor.storage.Research;
 import openthedoor.storage.Research.Run;
 
@@ -36,6 +38,8 @@ final class AnalyzerPane {
     private boolean loading, stopping;
     private Options options = Options.DEFAULT;
     private Run run;
+    private ExternalAnalyzers.Tool approved;
+    private String evidenceKind = "", focusedFile = "";
     private String error;
     private String section = "summary", filter = "", evidenceText = "", evidencePath = "";
 
@@ -48,6 +52,7 @@ final class AnalyzerPane {
 
     void reset() {
         options = Options.DEFAULT;
+        approved = null;
         show(null, null);
     }
 
@@ -56,8 +61,21 @@ final class AnalyzerPane {
         error = null;
         filter = "";
         evidencePath = "";
+        evidenceKind = "";
+        focusedFile = "";
         evidenceText = evidence == null ? "" : evidence;
         section = evidence == null ? "summary" : "evidence";
+    }
+
+    private Button external() {
+        var tools = button(t("externalButton") + (approved == null ? "" : " •"),
+                () -> new ExternalPane(ui).edit(approved, value -> {
+                    approved = value;
+                    ui.render();
+                }), "compact");
+        tools.setId("external");
+        if (approved != null) tools.setTooltip(new Tooltip(t("oneScan")));
+        return tools;
     }
 
     private Button expert() {
@@ -93,10 +111,12 @@ final class AnalyzerPane {
             var second = run == null ? button(t("sample"), () -> start(null))
                     : button(t("results"), () -> ui.navigate("analysis"));
             second.setId(run == null ? "sample" : "results");
-            var actions = row(10, browse, second, expert());
+            var actions = new FlowPane(8, 6, browse, second, expert(), external());
             actions.setAlignment(Pos.CENTER);
             actions.setPadding(new Insets(8, 0, 0, 0));
-            zone.getChildren().addAll(mark, label(t("drop"), "section"), note(t("formatsHint")), actions);
+            var formats = note(t("formatsHint"));
+            formats.setAlignment(Pos.CENTER);
+            zone.getChildren().addAll(mark, label(t("drop"), "section"), formats, actions);
             if (error != null) zone.getChildren().add(label(t(error), "warning"));
             if (run != null) zone.getChildren().add(label(counts(run.data()), "muted"));
             acceptDrop(zone);
@@ -134,9 +154,11 @@ final class AnalyzerPane {
         stopping = false;
         var source = research();
         var settings = options;
+        var tool = approved;
+        approved = null;
         task = new Task<>() {
             @Override protected Run call() throws Exception {
-                return source.analyze(file, settings, bytes -> updateMessage(ProjectsPane.size(bytes)));
+                return source.analyze(file, settings, bytes -> updateMessage(ProjectsPane.size(bytes)), tool);
             }
         };
         task.setOnSucceeded(e -> {
@@ -225,7 +247,7 @@ final class AnalyzerPane {
         var snapshot = run;
         var save = button(t("export"), () -> export(snapshot, null), "primary");
         save.setId("export");
-        var heading = row(8, historyBox(), expert(), button(t("another"), this::browse, "compact"), save);
+        var heading = row(8, historyBox(), external(), expert(), button(t("another"), this::browse, "compact"), save);
         var tabs = new TabPane();
         tabs.getStyleClass().add("research");
         tabs.setId("analysisTabs");
@@ -249,50 +271,63 @@ final class AnalyzerPane {
         if (run.data().limited()) box.getChildren().add(label(t("limited"), "warning"));
         box.getChildren().add(tabs);
         acceptDrop(box);
+        Runnable adapt = () -> {
+            var selected = tabs.getSelectionModel().getSelectedItem();
+            // The workspace supplies the single outer scroller for short windows.
+            if (selected != null && "summary".equals(selected.getId())) {
+                var content = (Region) selected.getContent();
+                box.setMinHeight(Math.max(475, content.prefHeight(Math.max(535, tabs.getWidth())) + 106)
+                        + (snapshot.data().limited() ? 28 : 0) + (error != null ? 28 : 0));
+            } else box.setMinHeight(395);
+        };
+        tabs.widthProperty().addListener((o, a, b) -> adapt.run());
+        tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> adapt.run());
+        adapt.run();
         return box;
     }
 
     private Node content(Run snapshot) {
         return switch (section) {
-            case "artifacts" -> new ArtifactPane(ui, snapshot.data(), path -> {
-                evidencePath = path;
-                evidenceText = "";
-                section = "evidence";
-                ui.render();
-            }).view();
-            case "technologies", "strings", "evidence" -> new EvidencePane(ui, snapshot.id(), snapshot.data(), section,
+            case "artifacts" -> new ArtifactPane(ui, snapshot.data(), path -> inspect(path, "", "")).view(focusedFile);
+            case "technologies", "strings", "evidence" -> new EvidencePane(ui, snapshot, section,
                     section.equals("evidence") ? evidenceText : "", section.equals("evidence") ? evidencePath : "",
-                    query -> export(snapshot, query)).view();
+                    section.equals("evidence") ? evidenceKind : "", query -> export(snapshot, query), this::locate).view();
             default -> summary(snapshot);
         };
     }
 
+    private void inspect(String path, String value, String kind) {
+        evidencePath = path;
+        evidenceText = value;
+        evidenceKind = kind;
+        section = "evidence";
+        ui.render();
+    }
+
+    private void locate(String path) {
+        focusedFile = path;
+        section = "artifacts";
+        ui.render();
+    }
+
     private String counts(Analysis data) {
-        return data.artifacts().size() + " " + t("files").toLowerCase(Locale.ROOT) + "   ·   "
-                + data.endpoints().size() + " " + t("endpoints").toLowerCase(Locale.ROOT) + "   ·   "
+        return t("fileCount") + "  " + data.artifacts().size() + "   ·   "
+                + t("endpoints") + "  " + data.endpoints().size() + "   ·   "
                 + data.durationMs() + " ms";
     }
 
     private Node summary(Run snapshot) {
         var data = snapshot.data();
-        var title = row(10, label(format(ui, data.format()), "metric"), label(counts(data), "muted"), space());
-        if (snapshot.cached()) title.getChildren().add(label(t("cacheHit"), "success"));
-        var engines = data.facts().stream().filter(f -> "ENGINE".equals(f.kind()) && !"Unknown".equals(f.key())).map(Fact::key)
-                .distinct().limit(4).collect(Collectors.joining(" · "));
+        var roles = new java.util.LinkedHashMap<String, Analysis.Endpoint>();
+        data.endpoints().forEach(e -> roles.put(e.value(), e));
         var weak = data.endpoints().stream().filter(e -> e.reason().equals("SHORT_LITERAL"))
                 .map(Analysis.Endpoint::value).collect(Collectors.toSet());
         var include = new CheckBox(t("shortLiterals") + " (" + weak.size() + ")");
         include.setId("shortLiterals");
         include.setTooltip(new Tooltip(t("reason.SHORT_LITERAL")));
-        String guidance = data.endpoints().isEmpty() ? "noAddresses" :
-                weak.size()==data.endpoints().size() ? "onlyShort" : "addressHint";
-        var help = note((engines.isBlank() ? t("noEngine") : t("engineHint") + " " + engines)
-                + "  " + t(guidance));
-        help.setMinHeight(Region.USE_PREF_SIZE);
-        var intro = new VBox(5, title, help);
+        var guide = new SummaryGuide(ui, snapshot, this::locate, kind -> inspect("", "", kind));
+        var intro = guide.header(counts(data));
         if (!weak.isEmpty()) intro.getChildren().add(include);
-        intro.setMinHeight(Region.USE_PREF_SIZE);
-        intro.getStyleClass().add("metrics");
 
         var search = new TextField(filter);
         search.setPromptText(t("filter"));
@@ -302,12 +337,24 @@ final class AnalyzerPane {
         var grid = new ExplorerControls<Fact>(ui, "findings", "noRows");
         var table = grid.table;
         grid.column("kind", t("kind"), 92, f -> f.key().equals("DOMAIN") ? t("domain") : f.key());
-        grid.column("value", t("value"), 320, Fact::value);
+        table.getColumns().getFirst().setMinWidth(90);
+        grid.column("value", t("value"), 300, Fact::value);
+        grid.column("role", t("suggestedRole"), 138, f -> {
+            var e = roles.get(f.value());
+            return e == null ? "—" : ui.translated("endpointClass.", e.category());
+        });
+        table.getColumns().getLast().setMinWidth(118);
         grid.column("source", t("source"), 222, f -> displayPath(ui, f.path()));
         table.setPlaceholder(note(t("empty")));
         var addresses = new java.util.LinkedHashMap<String, Fact>();
         for (var fact : data.facts()) if ("ENDPOINT".equals(fact.kind())) addresses.putIfAbsent(fact.value(), fact);
-        var matches = new FilteredList<>(FXCollections.observableArrayList(addresses.values()));
+        var ranked = new java.util.ArrayList<>(addresses.values());
+        ranked.sort(java.util.Comparator.comparingInt(f -> {
+            var role = roles.get(f.value());
+            if (role != null && Coverage.priority(role)) return 0;
+            return role == null || "LOW".equals(role.confidence()) ? 2 : 1;
+        }));
+        var matches = new FilteredList<>(FXCollections.observableArrayList(ranked));
         var sorted = new SortedList<>(matches);
         sorted.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(sorted);
@@ -325,15 +372,15 @@ final class AnalyzerPane {
             Clipboard.getSystemClipboard().setContent(item);
             ui.log(t("copied"));
         }, "compact");
-        var inspect = button(t("inspect"), () -> open(snapshot.id(), grid.selected().value()), "compact");
+        var inspect = button(t("inspect"), () -> inspect("", grid.selected().value(), "ENDPOINT"), "compact");
         inspect.setId("findingInspect");
         copy.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         inspect.disableProperty().bind(copy.disableProperty());
-        grid.openWith(f -> open(snapshot.id(), f.value()));
-        var hash = label("SHA-256    " + data.sha256(), "muted", "mono");
-        hash.setTooltip(new Tooltip(hash.getText()));
-        return new VBox(8, intro, row(8, search, copy, inspect), table,
-                row(8, hash, space(), button(t("investigation"), () -> ui.navigate("investigation"), "compact")));
+        grid.openWith(f -> inspect("", f.value(), "ENDPOINT"));
+        var content = new VBox(8, intro, row(8, search, copy, inspect), table, guide.shortcuts());
+        content.setMinHeight(Region.USE_PREF_SIZE);
+        table.setPrefHeight(145);
+        return content;
     }
 
     private void export(Run snapshot, EvidencePane.Query query) {

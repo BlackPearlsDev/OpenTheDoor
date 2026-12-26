@@ -51,7 +51,8 @@ final class ArtifactPane {
 
     private String t(String key) { return ui.t(key); }
 
-    Node view() {
+    Node view(String focus) {
+        if (!focus.isEmpty()) search.setText(focus);
         search.setId("artifactSearch");
         search.setPromptText(t("fileSearch"));
         search.setAccessibleText(t("fileSearch"));
@@ -111,9 +112,19 @@ final class ArtifactPane {
             return index;
         }, index -> {
             observations = index;
-            refresh();
+            refresh(focus);
         }, () -> count.setText(t("explorerReadError")));
-        return new VBox(8, row(8, search, extension, kind), split);
+        var clear = button(t("clearPath"), () -> {
+            search.clear();
+            extension.clear();
+            kind.getSelectionModel().selectFirst();
+            pause.stop();
+            refresh();
+        }, "compact");
+        clear.setId("clearArtifact");
+        clear.disableProperty().bind(search.textProperty().isEmpty().and(extension.textProperty().isEmpty())
+                .and(kind.valueProperty().isEqualTo("")));
+        return new VBox(8, row(8, search, extension, kind, clear), split);
     }
 
     private Artifact selected() {
@@ -121,7 +132,9 @@ final class ArtifactPane {
         return item == null ? null : item.getValue().file();
     }
 
-    private void refresh() {
+    private void refresh() { refresh(""); }
+
+    private void refresh(String focus) {
         if (observations == null) return;
         long ticket = ++revision;
         String term = search.getText().strip().toLowerCase(Locale.ROOT);
@@ -130,6 +143,7 @@ final class ArtifactPane {
         String group = kind.getValue();
         boolean filtered = !(term.isEmpty() && ext.isEmpty() && group.isEmpty());
         ui.async(() -> data.artifacts().stream().filter(file -> {
+            if (!focus.isEmpty()) return file.path().equals(focus);
             String name = file.path().toLowerCase(Locale.ROOT);
             if (!name.contains(term) || !name.endsWith(suffix)) return false;
             var facts = observations.getOrDefault(file.path(), List.of());
