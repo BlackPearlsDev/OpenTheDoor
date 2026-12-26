@@ -17,7 +17,7 @@ import java.util.zip.ZipOutputStream;
 public final class ShareArchive {
     private static final Gson JSON = new Gson();
     private static final Set<String> CATEGORIES = Set.of("UNKNOWN","LOCAL","API","CONFIG","CDN","THIRD_PARTY","REFERENCE","DYNAMIC",
-            "LOGIN","BACKEND","SIMULATION","UPDATE","TELEMETRY","ANALYTICS","ADS");
+            "LOGIN","BACKEND","SIMULATION","UPDATE","TELEMETRY","ANALYTICS","ADS","CONTENT");
     private ShareArchive() {}
 
     @FunctionalInterface
@@ -67,8 +67,17 @@ public final class ShareArchive {
     }
 
     public static void codex(ProjectStore store, Project p, Path file) throws SQLException, IOException {
+        codex(store,p,file,false);
+    }
+
+    public static void codexV2(ProjectStore store, Project p, Path file) throws SQLException, IOException {
+        codex(store,p,file,true);
+    }
+
+    private static void codex(ProjectStore store,Project p,Path file,boolean extended) throws SQLException,IOException {
         create(file, zip -> {
             var info = store.summary(p);
+            var aliases = new HashMap<String,String>();
             entry(zip,"PROJECT_CONTEXT.md", """
                     # Local investigation
 
@@ -91,15 +100,26 @@ public final class ShareArchive {
                 var page = store.endpoints(p, "", "", "value", true, offset, 500);
                 if (page.isEmpty()) break;
                 for (var e : page) {
-                    writer.beginObject().name("alias").value("endpoint-" + (++offset));
-                    writer.name("host_group").value(domains.computeIfAbsent(e.domain(), key -> domains.size()+1));
+                    String alias="endpoint-" + (++offset);
+                    if (extended) aliases.put(e.value(),alias);
+                    writer.beginObject().name("alias").value(alias);
+                    if (e.domain()!=null && !e.domain().isBlank())
+                        writer.name("host_group").value(domains.computeIfAbsent(e.domain(), key -> domains.size()+1));
+                    if (extended) {
+                        writer.name("signals").beginArray();
+                        for (String token:e.reason().split(" ")) {
+                            String safe=ReviewReport.label(token);
+                            if (!safe.equals("UNKNOWN")) writer.value(safe);
+                        }
+                        writer.endArray();
+                    }
                     writer.name("evidence").value(allowed(e.reason(),"domain literal","reference or documentation",
                             "possible third-party service or telemetry","possible CDN or resource host",
                             "local or private address","possible API or service route","configuration or resource file",
                             "dynamic HTTP route","URL literal"));
                     writer.name("category").value(CATEGORIES.contains(e.category()) ? e.category() : "OTHER");
                     writer.name("confidence").value(allowed(e.confidence(),"HIGH","MEDIUM","LOW"));
-                    writer.name("transport_hint").value(allowed(e.transport(),"HTTP","HTTPS","WS","WSS","TCP","UDP"));
+                    writer.name("transport_hint").value(allowed(e.transport(),"HTTP","HTTPS","WS","WSS","TCP","UDP","MQTT","MQTTS","GRPC","GRPCS","AMQP","AMQPS","RTMP","RTMPS"));
                     if (e.port() != null) writer.name("explicit_port").value(e.port());
                     writer.name("occurrences").value(e.occurrences());
                     writer.endObject();
@@ -111,11 +131,21 @@ public final class ShareArchive {
             zip.putNextEntry(new ZipEntry("SESSION_SUMMARY.json"));
             writer = new JsonWriter(new OutputStreamWriter(zip, StandardCharsets.UTF_8));
             writer.beginArray();
+            var recordings=new HashMap<String,String>();
             try (var db = new Sessions(p).connect();
                  var stmt = db.prepareStatement("SELECT * FROM sessions WHERE project_id=? ORDER BY started_at,id")) {
                 stmt.setString(1,p.id());
                 try (var rows = stmt.executeQuery()) {
-                    while (rows.next()) JSON.toJson(counters(Sessions.summary(rows)),Map.class,writer);
+                    while (rows.next()) {
+                        var recording=Sessions.summary(rows);
+                        var summary=counters(recording);
+                        if (extended) {
+                            String alias="session-"+(recordings.size()+1);
+                            recordings.put(recording.id(),alias);
+                            summary.put("alias",alias);
+                        }
+                        JSON.toJson(summary,Map.class,writer);
+                    }
                 }
             }
             writer.endArray();
@@ -130,9 +160,95 @@ public final class ShareArchive {
             entry(zip,"DIAGNOSTICS.md",checks.toString());
             entry(zip,"NOTES.md","# Notes\n\nPrivate text omitted. Notes present " + !p.notes().isBlank()
                     + ". Hypotheses present " + !p.hypotheses().isBlank() + ".\n");
+            if (extended) research(zip,store,p,aliases,recordings);
             entry(zip,"SYSTEM_INFO.json",JSON.toJson(Map.of("application",Workbench.VERSION,"java",Runtime.version().feature(),
                     "platform", File.separatorChar == '\\' ? "Windows" : "Unix-like")));
         });
+    }
+
+    @FunctionalInterface interface Sequence { void write(ReviewReport.Rows rows) throws IOException; }
+    private static void array(ZipOutputStream zip,String name,Sequence sequence) throws IOException {
+        zip.putNextEntry(new ZipEntry(name));
+        var json=new JsonWriter(new BufferedWriter(new OutputStreamWriter(zip,StandardCharsets.UTF_8)));
+        json.beginArray();
+        sequence.write(row->JSON.toJson(row,ReviewReport.Row.class,json));
+        json.endArray();
+        json.flush();
+        zip.closeEntry();
+    }
+    private static void research(ZipOutputStream zip,ProjectStore store,Project p,Map<String,String> aliases,Map<String,String> sessions)
+            throws IOException {
+        var research=new Research(store,p);
+        var runs=research.runs();
+        long latest=runs.isEmpty()?0:runs.getFirst().id();
+        var data=latest==0?null:research.data(latest);
+        var report=new ReviewReport(data,aliases);
+        entry(zip,"MANIFEST.json",JSON.toJson(Map.of("schema","openthedoor.codex/2","producer",Workbench.VERSION,
+                "inventory","latest structured analysis","endpoints","project history","analyses",runs.size(),
+                "identifiers","export-local","offset_unit","byte within decompressed file, -1 if unavailable",
+                "redactions",List.of("paths","strings","notes","payloads","hosts","URIs","previews"))));
+        array(zip,"ARTIFACT_INVENTORY.json",report::files);
+        array(zip,"TECHNOLOGY_REPORT.json",out->report.facts(row->{
+            if (row.kind().equals("ENGINE") || row.kind().equals("PROTOCOL")) out.add(row);
+        }));
+        array(zip,"FINDINGS.json",report::endpoints);
+        array(zip,"EVIDENCE.json",report::facts);
+        var engines=new LinkedHashSet<String>();
+        var warnings=new TreeMap<String,Integer>();
+        report.facts(row->{
+            if (row.kind().equals("ENGINE")) engines.add(row.label()+" / "+row.status()+" / "+row.file());
+            if (row.kind().equals("WARNING")) warnings.merge(row.label(),1,Integer::sum);
+        });
+        entry(zip,"ENGINE_REPORT.md","# Components and engine candidates\n\n"
+                +(engines.isEmpty()?"No evidence available.":"- "+String.join("\n- ",engines))
+                +"\n\nAn embedded component may be secondary. Inspect the matching file aliases and evidence.\n");
+        var book=new Inquiries(store,p);
+        var notes=new StringBuilder("# Project hypotheses\n\nFree text is withheld. Proof references refer to the latest analysis.\n\n");
+        int count=0;
+        for (var item:book.list()) {
+            var links=book.links(item.id());
+            notes.append("- hypothesis-").append(++count).append(" / ").append(ReviewReport.label(item.status()));
+            if (item.pinned()) notes.append(" / pinned");
+            int prior=0,recordings=0;
+            for (var link:links) {
+                if (link.run()==0) {
+                    recordings++;
+                    notes.append(" / ").append(sessions.getOrDefault(link.session(),"recording unavailable"));
+                }
+                else if (link.run()==latest) notes.append(" / proof-").append(link.position()+1);
+                else prior++;
+            }
+            notes.append(" / earlier observations ").append(prior).append(" / session links ").append(recordings).append('\n');
+        }
+        entry(zip,"HYPOTHESES.md",notes.toString());
+        var counts=new TreeMap<String,Map<String,Integer>>();
+        var changes=new LinkedHashMap<String,String>();
+        if (runs.size()>1) {
+            var previous=research.data(runs.get(1).id());
+            Map<String,String> ids=new HashMap<>();
+            int index=0;
+            for (var f:previous.artifacts()) ids.put(f.path(),"previous-file-"+(++index));
+            index=0;
+            for (var f:data.artifacts()) ids.put(f.path(),"file-"+(++index));
+            for (var row:Research.compare(previous,data)) {
+                counts.computeIfAbsent(row.kind(),k->new TreeMap<>()).merge(row.state(),1,Integer::sum);
+                if (row.state().equals("SAME")) continue;
+                if (row.kind().equals("FILE")) changes.put(ids.get(row.key()),row.state());
+                if (row.kind().equals("ENDPOINT") && aliases.containsKey(row.key())) changes.put(aliases.get(row.key()),row.state());
+            }
+        }
+        entry(zip,"VERSION_DIFF.json",JSON.toJson(Map.of("available",runs.size()>1,
+                "scope","previous vs latest structured run","counts",counts,"changes",changes)));
+        entry(zip,"ANALYSIS_LIMITATIONS.md","# Scope\n\n"
+                +(data==null?"No structured analysis yet.":("Format "+ReviewReport.label(data.format())
+                    +"\n\nScanner budget reached or module failed "+data.limited()
+                    +"\n\nDuration (ms) "+data.durationMs()+"\n\nWarnings "+warnings))
+                +"\n\nMetadata uses bounded prefixes. Static observations do not prove an active service or transport.\n");
+        entry(zip,"RECOMMENDED_NEXT_STEPS.md","# Next steps\n\n"
+                +(data==null?"Analyze an authorized local client.":"Review partial files and warnings first. "
+                +"Join ROLE references to endpoint aliases. Match evidence by related alias. "
+                +"Use file references to separate locations and compare with authorized session counts. "
+                +"Verify unresolved hypotheses in the local project before accepting them.")+"\n");
     }
 
     static void session(Sessions sessions, String id, Path file, boolean raw) throws SQLException, IOException {

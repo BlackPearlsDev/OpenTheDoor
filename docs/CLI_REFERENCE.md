@@ -1,4 +1,4 @@
-# Command-line reference · 3.0.0-dev.2
+# Command-line reference · 3.0.0-dev.3
 
 In the extracted Windows application directory use `OpenTheDoor-cli.exe`. The source-build equivalent is `java -jar target/OpenTheDoor.jar` with target/lib beside the JAR.
 
@@ -26,7 +26,7 @@ No arguments opens JavaFX. The classic editor also accepts `--legacy-ui`. The do
 | defaultHttpContentType | application/json with UTF-8 | Fallback MIME type. Recognized extensions override it. |
 | savePackets / logDir | false / logs | Opt-in binary and text records plus summary.md per session. Can contain secrets. |
 | maxPrintableBytes | 4096 | Preview length 0–65536. Does not limit binary records. |
-| apkPath | game.apk | Input ZIP-family file. |
+| apkPath | game.apk | Local client file or supported archive. The historical property name remains valid. |
 | scanOutput | reports/apk-scan-report.md | UTF-8 summary. Choose .md, .markdown or .txt, separate from input and config. |
 
 Example scan profile
@@ -60,4 +60,4 @@ savePackets=false
 
 JavaFX owns the persistent project workspace. CLI and Swing retain the original independent console and optional recording directory. A console line confirms output to the stream only. When the writer is saturated, check warnings and the final incomplete or rejected count. No automatic pruning is performed.
 
-Limits for archive work are set programmatically through ScanLimits. There is no CLI switch for them yet. The [protocol matrix](PROTOCOL_ENGINE.md) lists the evidence available in each mode.
+The CLI uses the offline analyzer with the default profile and a compatibility Markdown summary. It can include host names and paths. Review before sharing. The JavaFX expert panel controls desktop analysis limits and rules. There is no CLI switch for them yet. The [protocol matrix](PROTOCOL_ENGINE.md) lists the evidence available in each mode.

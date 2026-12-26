@@ -21,6 +21,27 @@ final class ProjectsWorkflow {
 
     static void check(Workspace ui) throws Exception { new ProjectsWorkflow(ui).run(); }
 
+    static void settings(Workspace ui) throws Exception {
+        new ProjectsWorkflow(ui).modal("expert", scene -> {
+            var depth = (TextField) scene.lookup("#depth");
+            depth.setText("9");
+            var apply = (Button) scene.lookup("#applySettings");
+            apply.fire();
+            assertTrue(scene.getWindow().isShowing());
+            ((Button) scene.lookup("#defaultSettings")).fire();
+            assertEquals("2", depth.getText());
+            ((TextArea) scene.lookup("#signatures")).setText("example.test=API");
+            apply.fire();
+        });
+    }
+
+    static void stringPrivacy(Workspace ui) throws Exception {
+        new ProjectsWorkflow(ui).modal("exportStrings", scene -> {
+            assertFalse(((CheckBox) scene.lookup("#includeValues")).isSelected());
+            scene.getWindow().hide();
+        });
+    }
+
     private void run() throws Exception {
         var original=ui.project();
         var home=ui.store().root();

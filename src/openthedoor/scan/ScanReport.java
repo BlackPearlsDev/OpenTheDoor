@@ -24,15 +24,15 @@ final class ScanReport {
         List<EndpointCandidate> candidates = result.urls().stream().map(EndpointCandidate::from)
                 .sorted(Comparator.comparingInt(EndpointCandidate::score).reversed().thenComparing(EndpointCandidate::url))
                 .toList();
-        StringBuilder out = new StringBuilder("# OpenTheDoor APK scan report\n\n");
-        out.append("Static strings only. No connection or protocol has been confirmed. ")
+        StringBuilder out = new StringBuilder("# OpenTheDoor static analysis\n\n");
+        out.append("Static evidence only. No connection or protocol has been confirmed. ")
                 .append("URL credentials, queries and fragments are omitted. Sources show the first occurrence.\n\n");
         if (!result.sha256().isEmpty()) {
             out.append("SHA-256: `").append(result.sha256()).append("`\n\n")
                     .append(result.entryCount()).append(" archive entries, ").append(result.expandedBytes())
                     .append(" expanded bytes including nested containers.\n\n");
         }
-        if (result.limited()) out.append("**Partial results. The findings limit was reached.**\n\n");
+        if (result.limited()) out.append("**Partial results. A module or resource limit interrupted some analysis.**\n\n");
 
         out.append("## URLs found\n\n");
         for (EndpointCandidate candidate : candidates.stream().limit(40).toList()) {
@@ -54,6 +54,15 @@ final class ScanReport {
         }
         omitted(out, domains.size(), 25);
 
+        var other=result.findings().stream().filter(f->!f.kind().equals("URL") && !f.kind().equals("DOMAIN")).toList();
+        if (!other.isEmpty()) {
+            out.append("## Additional address and route candidates\n\n");
+            for (var f:other.stream().limit(40).toList()) {
+                out.append("- ").append(f.kind()).append(" `").append(f.value().replace("`",""))
+                        .append("` - `").append(f.source()).append("`\n");
+            }
+            omitted(out,other.size(),40);
+        }
         out.append("## Possible access and config paths\n\n");
         Set<String> paths = new LinkedHashSet<>();
         for (EndpointCandidate candidate : candidates) {

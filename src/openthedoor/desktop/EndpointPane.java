@@ -20,7 +20,7 @@ import static openthedoor.desktop.ExplorerControls.*;
 final class EndpointPane {
     private static final List<String> CATEGORIES = List.of("UNKNOWN", "LOCAL", "API", "CONFIG", "CDN",
             "THIRD_PARTY", "REFERENCE", "DYNAMIC", "LOGIN", "BACKEND", "SIMULATION", "UPDATE",
-            "TELEMETRY", "ANALYTICS", "ADS");
+            "TELEMETRY", "ANALYTICS", "ADS", "CONTENT");
     private final Workspace ui;
 
     EndpointPane(Workspace ui) { this.ui = ui; }
@@ -65,8 +65,16 @@ final class EndpointPane {
                 category = index > 0 ? codes.get(index - 1) : "";
                 grid.reset();
             });
+            var levels = List.of("", "LOW", "MEDIUM", "HIGH");
+            var level = new ComboBox<String>();
+            level.setId("confidenceFilter");
+            level.setAccessibleText(t("endpointConfidence"));
+            level.getItems().add(t("confidenceAll"));
+            levels.stream().skip(1).map(EndpointPane.this::confidence).forEach(level.getItems()::add);
+            level.getSelectionModel().selectFirst();
+            level.setOnAction(e -> grid.reset());
             var refresh = button(t("explorerRefresh"), grid::refresh);
-            var filters = row(8, field, filter, refresh);
+            var filters = row(8, field, filter, level, refresh);
             grid.column("value", t("value"), 320, Endpoint::value);
             grid.column("transport", t("transport"), 99, EndpointPane.this::transport);
             grid.column("port", "Port", 66, Endpoint::port);
@@ -86,8 +94,9 @@ final class EndpointPane {
                 int offset = grid.offset();
                 String q = search.strip(), cat = category, key = sort;
                 boolean asc = ascending;
-                grid.request(() -> new Rows<>(store.endpoints(project, q, cat, key, asc, offset, SIZE),
-                        store.endpointCount(project, q, cat)));
+                String confidence = levels.get(Math.max(0, level.getSelectionModel().getSelectedIndex()));
+                grid.request(() -> new Rows<>(store.endpoints(project, q, cat, confidence, key, asc, offset, SIZE),
+                        store.endpointCount(project, q, cat, confidence)));
             });
             body.getChildren().setAll(list);
             return body;
@@ -157,6 +166,11 @@ final class EndpointPane {
             detail.column(null, t("endpointClient"), 157, s -> s.client().isBlank() ? t("sampleName") : s.client());
             detail.column(null, t("endpointFile"), 267, Source::source);
             detail.column(null, t("endpointContext"), 108, s -> "DOMAIN".equals(s.context()) ? t("domain") : s.context());
+            detail.openWith(s -> ui.inspect(s.runId(), endpoint.value()));
+            var inspect = button(t("inspect"), () -> ui.inspect(detail.selected().runId(), endpoint.value()), "compact");
+            inspect.setId("endpointInspect");
+            inspect.disableProperty().bind(detail.table.getSelectionModel().selectedItemProperty().isNull());
+            detail.pager.getChildren().add(inspect);
             detail.load(() -> {
                 int offset = detail.offset();
                 detail.request(() -> new Rows<>(store.sources(project, endpoint.id(), offset, SIZE), endpoint.occurrences()));
@@ -200,7 +214,11 @@ final class EndpointPane {
             case "dynamic HTTP route" -> t("endpointReason.dynamic");
             case "URL literal" -> t("endpointReason.url");
             case "domain literal" -> t("endpointReason.domain");
-            default -> text;
+            default -> java.util.Arrays.stream(text.split(" ")).map(code -> switch (code) {
+                case "HOST", "ROUTE", "CONFIG_FILE", "FIELD", "LOCAL", "SIGNATURE", "OVERRIDE",
+                        "MULTIPLE_SOURCES", "LIBRARY", "LITERAL", "PORT", "HYPOTHESIS", "SHORT_LITERAL" -> t("reason." + code);
+                default -> code;
+            }).collect(java.util.stream.Collectors.joining(" · "));
         };
     }
 }

@@ -1,4 +1,4 @@
-# OpenTheDoor 3.0.0-dev.2 · Windows guide
+# OpenTheDoor 3.0.0-dev.3 · Windows guide
 
 ## First run
 
@@ -6,17 +6,30 @@
 2. Double-click **OpenTheDoor.exe**. Java is bundled. No port opens on startup.
 3. Use **Français** or **Light** at the bottom left to change the language or appearance. Preferences live in the Windows user profile under `.openthedoor/desktop.properties`.
 4. Select **Try a sample**. The app builds a small synthetic ZIP and runs the same scanner used for your files. Expect three URLs and three domains. No address is contacted.
-5. Search for `wss://`. Select the remaining row and choose **Copy address**. The right column shows where the address first appeared.
+5. In **Summary**, search for `wss://`. Select the result and click **Inspect evidence**. Select a row to see its source, encoding and position when available.
 
 ## Analyze an authorized file
 
-Drop one file onto the overview or select **Choose archive**. The scanner treats APK, XAPK, APKS, APKM, AAB, ZIP and JAR as classic ZIP containers. It never runs their contents. Cancel to stop a scan. Each successful scan adds a report to the project. Check Activity for confirmation. If storage fails, export the current view before closing.
+Select **Game analyzer → Choose file** or drop a file. Analysis starts immediately. Readers are chosen from the contents. Imported programs are never run. Use **Cancel** to interrupt processing. Completed scans appear in project history. Matching file hashes and settings allow earlier results to be reused.
 
-Click a header to sort. An address may come from documentation or an unused SDK. A string alone cannot confirm a connection. Use SHA-256 to compare file content.
+- **Summary** shows the format, original processing time and first sources. An unknown engine is a valid result. An address may come from documentation or a secondary component. Isolated short fragments in unknown binary files may occur by chance. Use the checkbox in the summary to include them. They remain available in Endpoints and Evidence.
+- **Files** lets you explore nested archives. Select a file to see its sizes, SHA-256 and limited previews. Filter by configuration, manifest or library. Partial files can contain additional information.
+- **Technologies** groups engine, library and protocol clues. Look for an independent second source. A class name alone cannot establish communication.
+- **Strings** pages through readable text. Normal search ignores case. Regular expressions allow up to 128 characters with no braces or backreferences. CSV omits values unless explicitly requested. Exported values could contain secrets.
+- **Evidence** shows observations. **Pin evidence** creates a linked hypothesis with unknown status. Give it a name and add notes.
 
-**Export Markdown** creates an English summary readable in Notepad. Choose a separate .md file. The report covers the whole scan regardless of search and shows up to 40 URLs, 25 domains and 30 paths, with omissions indicated. URL user information, queries and fragments are stripped. Review remaining names, paths and addresses before sharing.
+## Continue an investigation
 
-Encrypted, split and ZIP64 archives are unsupported. Defaults allow a 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root and 20,000 entries. The 20,000 finding cap marks results as partial if reached. For read errors, check the format, permissions and size.
+1. In **Investigation**, select a hypothesis or click **New hypothesis**, enter a title, then **Save**.
+2. Select **Add evidence** and choose a scan. Search for a term, hold Ctrl to select several rows, then **Link selection**. Repeat with another scan. You may link an existing session manually. This does not verify the origin of its traffic.
+3. Save your explanation and judgement. **Timeline** records changes. In **Endpoints**, you can also correct a category and give a reason.
+4. Scan another version in the same project. In **Compare versions**, choose A and B, then compare. Select a change for both values. Different settings can also explain differences.
+
+**Export report** offers Markdown, HTML, JSON and CSV. Use a new filename. Addresses, file names and free text are withheld. File hashes and sizes remain visible. Legacy project summaries and CLI reports may include paths and addresses.
+
+**Expert mode** changes subsequent scans until you switch projects or close the application. Select analysis families, set resource limits or add one rule per line such as `example.test=API`. Defaults allow 1 GiB input, 512 MiB per entry, 1 GiB expanded overall, two nested levels below the root, 20,000 entries and 10,000 strings. Streaming text can go beyond the first 16 MiB used for structural analysis. Encrypted, split and ZIP64 archives are unsupported. Recognized files may be partial. IL2CPP metadata support covers selected layouts of versions 27, 29 and 31.
+
+Previews, strings, notes and paths are stored locally in plain text. Keep the workspace and backups private. When possible, keep a backup made with the previous version before opening an older project. Migration is automatic. Older versions cannot open the new schema.
 
 ## Return to a project
 
@@ -51,7 +64,7 @@ In **Projects → Storage and transfers**, **Change workspace** opens a differen
 
 - **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
 - **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
-- **Export for Codex** creates a seven-file local ZIP with summary statistics and address aliases. It excludes free text, names, paths, clients and raw captures. Review before sharing. Nothing is uploaded automatically.
+- **Export for Codex** creates a 17-file local ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. Review before sharing. Nothing is uploaded automatically.
 
 ## Existing configurations
 

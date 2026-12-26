@@ -16,4 +16,4 @@ Give people a local way to study authorized game clients, understand how a test 
 
 ## Current commitment
 
-Phase 00.2 builds on the verified 00.1 baseline with local project history, evidence management, review exports and measurable capture reliability. A file discovery remains a hypothesis. A completed session refers to events delivered to the logger. Check the [feature list](README.md), [delivery report](docs/DELIVERY_00_2.md) and [measured limits](docs/CAPTURE_BENCHMARKS.md).
+Phase 00.3 delivers offline client investigation, version comparisons and persistent evidence alongside the 00.2 project and capture tools. A client string alone cannot establish service activity. Endpoints remain hypotheses until independently verified. Prioritize a wider authorized validation corpus and safety checks before expanding format claims. See the [delivery report](docs/DELIVERY_00_3.md).

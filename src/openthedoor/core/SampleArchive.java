@@ -13,6 +13,13 @@ public final class SampleArchive {
     private SampleArchive() {}
 
     public static ScanResult analyze() throws IOException {
+        var file=create();
+        try { return Workbench.analyze(file); }
+        finally { Files.deleteIfExists(file); }
+    }
+
+    /** Caller owns this generated file, which must be removed after the scan. */
+    public static java.nio.file.Path create() throws IOException {
         var file = Files.createTempFile("openthedoor-sample-", ".zip");
         try {
             try (var zip = new ZipOutputStream(Files.newOutputStream(file))) {
@@ -21,9 +28,10 @@ public final class SampleArchive {
                         """);
                 entry(zip, "resources/servers.txt", "backup.example.net\nhttp://localhost:8080/default.json\n");
             }
-            return Workbench.analyze(file);
-        } finally {
+            return file;
+        } catch (IOException e) {
             Files.deleteIfExists(file);
+            throw e;
         }
     }
 

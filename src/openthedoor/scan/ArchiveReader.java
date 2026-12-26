@@ -19,10 +19,16 @@ final class ArchiveReader {
         void visit(String source, InputStream data) throws IOException;
     }
 
+    interface Inspection extends Visitor {
+        InputStream wrap(String path,InputStream input,boolean archive);
+        void finish(String path,long compressed,java.util.List<String> children) throws IOException;
+    }
+
     private final ScanLimits limits;
     private final Visitor visitor;
     private int entries;
     private long expandedBytes;
+    private long pathCharacters;
 
     ArchiveReader(ScanLimits limits, Visitor visitor) {
         this.limits = limits;
@@ -32,11 +38,13 @@ final class ArchiveReader {
     int entries() { return entries; }
     long expandedBytes() { return expandedBytes; }
 
-    void read(InputStream source) throws IOException {
-        readArchive(new MeteredInput(source, true), "", 0);
+    java.util.List<String> read(InputStream source) throws IOException {
+        return readArchive(new MeteredInput(source, true), "", 0);
     }
 
-    private void readArchive(InputStream input, String prefix, int depth) throws IOException {
+    private java.util.List<String> readArchive(InputStream input, String prefix, int depth) throws IOException {
+        var children=new java.util.LinkedHashSet<String>();
+        Inspection observer=visitor instanceof Inspection i ? i : null;
         if (depth > limits.maxDepth()) throw new ZipException("Nested archive depth limit exceeded");
         ArchiveTail tail = new ArchiveTail(input);
         int localEntries = 0;
@@ -46,27 +54,35 @@ final class ArchiveReader {
                 if (++entries > limits.maxEntries()) throw new ZipException("Archive entry count limit exceeded");
                 localEntries++;
                 String name = checkedName(entry.getName());
+                if (!children.add(name) && !entry.isDirectory()) throw new ZipException("Duplicate archive entry");
                 String path = prefix + name;
+                pathCharacters+=path.length();
+                if (pathCharacters>8_000_000) throw new ZipException("Archive path budget exceeded");
+                if (path.equals("@") && observer!=null) throw new ZipException("Ambiguous root path");
                 BufferedInputStream data = new BufferedInputStream(new MeteredInput(zip, false));
                 if (entry.isDirectory()) {
                     if (data.read() != -1) throw new ZipException("Data found in directory entry");
-                } else if (isArchive(data)) {
-                    readArchive(data, path + "!/", depth + 1);
                 } else {
-                    visitor.visit(path, data);
+                    boolean archive=isArchive(data);
+                    InputStream stream=observer==null ? data : observer.wrap(path,data,archive);
+                    java.util.List<String> names=java.util.List.of();
+                    if (archive) names=readArchive(stream,path+"!/",depth+1);
+                    else visitor.visit(path,stream);
+                    // Never let getNextEntry inflate unread bytes outside the meter and digest.
+                    stream.transferTo(OutputStream.nullOutputStream());
+                    if (observer!=null) observer.finish(path,entry.getCompressedSize(),names);
                 }
-                // Never let getNextEntry silently inflate unread data outside the budget.
-                data.transferTo(OutputStream.nullOutputStream());
             }
             // Read the central directory and any APK signing block through the same meter.
             tail.transferTo(OutputStream.nullOutputStream());
             tail.checkDirectory(localEntries);
+            return java.util.List.copyOf(children);
         } catch (IllegalArgumentException ex) {
             throw new IOException("Malformed ZIP entry", ex);
         }
     }
 
-    private static boolean isArchive(BufferedInputStream data) throws IOException {
+    static boolean isArchive(BufferedInputStream data) throws IOException {
         data.mark(4);
         int first = data.read(), second = data.read(), third = data.read(), fourth = data.read();
         data.reset();

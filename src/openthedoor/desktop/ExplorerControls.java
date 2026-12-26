@@ -37,7 +37,9 @@ final class ExplorerControls<T> {
     private int page, lastPage;
     private long request;
 
-    record Rows<T>(List<T> rows, long total) {}
+    record Rows<T>(List<T> rows, long total, String message) {
+        Rows(List<T> rows, long total) { this(rows, total, null); }
+    }
 
     ExplorerControls(Workspace ui, String id, String empty) {
         this.ui = ui;
@@ -95,7 +97,7 @@ final class ExplorerControls<T> {
                 move(lastPage);
                 return;
             }
-            table.setPlaceholder(note(ui.t(empty)));
+            table.setPlaceholder(note(ui.t(result.message() == null ? empty : result.message())));
             table.getItems().setAll(result.rows());
             range.setText(result.total() == 0 ? "0" :
                     (offset() + 1) + "–" + (offset() + result.rows().size()) + "   /   " + result.total());

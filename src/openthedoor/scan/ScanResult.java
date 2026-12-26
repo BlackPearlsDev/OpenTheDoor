@@ -18,9 +18,37 @@ public class ScanResult {
     public record Evidence(String category, String confidence, String reason) {}
     private final Set<Finding> origins = new LinkedHashSet<>();
 
+    private final Map<String,Analysis.Endpoint> enriched = new TreeMap<>();
+
+    /** Adapt the new immutable evidence for the compatibility report and the existing endpoint index. */
+    public static ScanResult from(Analysis data,Path input) {
+        var result=new ScanResult(input==null ? null : input.toAbsolutePath(),Integer.MAX_VALUE);
+        for (var address:data.endpoints()) result.enriched.put(address.value(),address);
+        for (var file:data.artifacts()) if (file.interesting() && !file.path().equals("@"))
+            result.addInterestingFile(file.path());
+        for (var fact:data.facts()) {
+            if (fact.kind().equals("PROTOCOL")) result.addHint(fact.key());
+            if (!fact.kind().equals("ENDPOINT") || !result.enriched.containsKey(fact.value())) continue;
+            if (fact.key().equals("URL")) {
+                // Signals already validated and redacted the URL. Keep single-label hosts and the exact evidence key.
+                result.origins.add(new Finding(fact.value(),fact.path(),"URL"));
+                result.urls.putIfAbsent(fact.value(),fact.path());
+            }
+            else if (fact.key().equals("DOMAIN")) result.addDomain(fact.value(),fact.path());
+            else result.origins.add(new Finding(fact.value(),fact.path(),fact.key()));
+        }
+        result.limited=data.limited();
+        result.complete(data.sha256(),data.entries(),data.expandedBytes());
+        return result;
+    }
+
+    public Analysis.Endpoint details(String value) { return enriched.get(value); }
+
     public List<Finding> occurrences() { return List.copyOf(origins); }
 
     public Evidence evidence(Finding f) {
+        var info=details(f.value());
+        if (info!=null) return new Evidence(info.category(),info.confidence(),info.reason());
         if (!"URL".equals(f.kind())) return new Evidence("UNKNOWN", "LOW", "domain literal");
         var candidate = EndpointCandidate.from(f.value());
         String category = switch (candidate.reason()) {
@@ -79,6 +107,10 @@ public class ScanResult {
         List<Finding> findings = new ArrayList<>(urls.size() + domains.size());
         urls.forEach((value, source) -> findings.add(new Finding(value, source, "URL")));
         domains.forEach((value, source) -> findings.add(new Finding(value, source, "DOMAIN")));
+        var seen=new java.util.HashSet<String>();
+        for (Finding f:origins) {
+            if (!f.kind().equals("URL") && !f.kind().equals("DOMAIN") && seen.add(f.value())) findings.add(f);
+        }
         return List.copyOf(findings);
     }
 

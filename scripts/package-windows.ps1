@@ -83,7 +83,7 @@ try {
     Copy-Item -LiteralPath 'LICENSE','config.example.properties' -Destination $image
     Copy-Item -LiteralPath 'mocks/default.json' -Destination "$image/mocks"
     Copy-Item -LiteralPath 'docs/USER_GUIDE_EN.md','docs/USER_GUIDE_FR.md' -Destination "$image/docs"
-    Copy-Item -LiteralPath "distribution/licenses/netty-$netty.txt","distribution/licenses/openjfx-$javafx.txt","distribution/licenses/storage.txt" -Destination "$image/licenses"
+    Copy-Item -LiteralPath "distribution/licenses/netty-$netty.txt","distribution/licenses/openjfx-$javafx.txt","distribution/licenses/storage.txt","distribution/licenses/re2j-1.9.txt" -Destination "$image/licenses"
     Copy-Item -LiteralPath "$Jdk/release" -Destination "$image/licenses/jdk-release.txt"
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem

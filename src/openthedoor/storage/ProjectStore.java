@@ -127,7 +127,7 @@ public final class ProjectStore implements AutoCloseable {
         return connectExisting(project);
     }
 
-    private <T> T query(Project project, Database.Operation<T> operation) {
+    <T> T query(Project project, Database.Operation<T> operation) {
         try (var db = connect(project)) {
             return operation.run(db);
         } catch (SQLException e) {
@@ -135,7 +135,7 @@ public final class ProjectStore implements AutoCloseable {
         }
     }
 
-    private <T> T write(Project p, Database.Operation<T> operation) {
+    <T> T write(Project p, Database.Operation<T> operation) {
         return query(p, db -> Database.transaction(db, c -> {
             execute(c,"UPDATE projects SET modified=? WHERE id=?",System.currentTimeMillis(),p.id());
             T result = operation.run(c);
@@ -356,11 +356,20 @@ public final class ProjectStore implements AutoCloseable {
 
     public List<Endpoint> endpoints(Project p,String search,String category,String sort,
                                     boolean asc,int offset,int limit) {
-        return query(p, db -> AnalysisData.endpoints(db,search,category,sort,asc,offset,limit));
+        return endpoints(p,search,category,"",sort,asc,offset,limit);
+    }
+
+    public List<Endpoint> endpoints(Project p,String search,String category,String confidence,String sort,
+                                    boolean asc,int offset,int limit) {
+        return query(p, db -> AnalysisData.endpoints(db,search,category,confidence,sort,asc,offset,limit));
     }
 
     public long endpointCount(Project p,String search,String category) {
-        return query(p, db -> AnalysisData.endpointCount(db,search,category));
+        return endpointCount(p,search,category,"");
+    }
+
+    public long endpointCount(Project p,String search,String category,String confidence) {
+        return query(p, db -> AnalysisData.endpointCount(db,search,category,confidence));
     }
 
     public List<String> categories(Project p) {
@@ -375,6 +384,10 @@ public final class ProjectStore implements AutoCloseable {
         String label = Project.title(category);
         Project.checked(annotation,10_000);
         write(p, db -> {
+            execute(db,"""
+                    INSERT INTO research_history(at,kind,ref,subject,previous,current,detail)
+                    SELECT ?,'ENDPOINT',id,value,category,?,? FROM endpoints WHERE id=?""",
+                    System.currentTimeMillis(),label,annotation,endpointId);
             if (execute(db,"UPDATE endpoints SET category=?,annotation=? WHERE id=?",label,annotation,endpointId) != 1) {
                 throw new IllegalArgumentException("Unknown endpoint");
             }

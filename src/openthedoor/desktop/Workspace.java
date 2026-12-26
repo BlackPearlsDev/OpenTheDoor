@@ -235,6 +235,19 @@ final class Workspace implements AutoCloseable {
     }
 
     String t(String key) { return messages.getString(key); }
+    String translated(String prefix, String code) {
+        return messages.containsKey(prefix + code) ? t(prefix + code) : code;
+    }
+    boolean french() { return preferences.french(); }
+
+    void inspect(long runId, String value) {
+        analyzer.open(runId, value);
+    }
+
+    void refreshAnalysis() {
+        // A background scan must not rebuild another page while the user is writing a note.
+        if (!closed && (page.equals("analysis") || page.equals("overview"))) render();
+    }
 
     void log(String text) {
         if (console.getLength() > 16000) console.deleteText(0, 4000);
@@ -256,12 +269,13 @@ final class Workspace implements AutoCloseable {
         logo.setFitHeight(34);
         var brand = row(8, logo, label("OpenTheDoor", "brand"));
         brand.setPadding(new Insets(6, 0, 18, 3));
-        var nav = new VBox(5, brand, label(t("workspace"), "eyebrow"));
+        var nav = new VBox(3, brand, label(t("workspace"), "eyebrow"));
         nav.getStyleClass().add("sidebar");
         nav.setPrefWidth(218);
         nav.setMinWidth(218);
         navigation.clear();
-        for (String id : List.of("overview", "projects", "analysis", "endpoints", "listener", "sessions", "doctor")) {
+        for (String id : List.of("overview", "projects", "analysis", "endpoints", "investigation",
+                "comparison", "listener", "sessions", "doctor")) {
             Button b = navButton(id, () -> navigate(id));
             navigation.put(id, b);
             nav.getChildren().add(b);
@@ -310,7 +324,8 @@ final class Workspace implements AutoCloseable {
         navigation.values().forEach(b -> b.setDisable(!ready));
         active.setDisable(!ready);
         share.setDisable(!ready);
-        var header = new VBox(6, row(10, label(t(page), "title"), space(), active, share, badge), note(t(page + "Hint")));
+        String hint = page.equals("analysis") && analyzer.hasResults() ? "resultsHint" : page + "Hint";
+        var header = new VBox(6, row(10, label(t(page), "title"), space(), active, share, badge), note(t(hint)));
         warning.setText(store != null && store.unavailableProjects() > 0 ? t("unreadableProjects") + " " + store.unavailableProjects() : "");
         if (!warning.getText().isEmpty()) header.getChildren().add(warning);
         header.setPadding(new Insets(0, 0, 16, 0));
@@ -323,14 +338,23 @@ final class Workspace implements AutoCloseable {
         Node content = switch (page) {
             case "projects" -> projects.view();
             case "analysis" -> analyzer.view();
+            case "investigation" -> new InvestigationPane(this).view();
+            case "comparison" -> new ComparisonPane(this).view();
             case "endpoints" -> new EndpointPane(this).view();
             case "sessions" -> new SessionPane(this).view();
             case "listener" -> listener.view();
             case "doctor" -> listener.diagnostics(environment());
             default -> overview();
         };
-        if (page.equals("sessions") || page.equals("endpoints") || page.equals("projects")
+        if (page.equals("investigation") || page.equals("comparison")
                 || (page.equals("analysis") && analyzer.hasResults())) {
+            // Leave all controls reachable when the log divider is raised or the screen is short.
+            if (content instanceof Region region) region.setMinHeight(page.equals("investigation") ? 440 : 395);
+            var scroll = new ScrollPane(content);
+            scroll.setFitToWidth(true);
+            scroll.setFitToHeight(true);
+            main.setCenter(scroll);
+        } else if (page.equals("sessions") || page.equals("endpoints") || page.equals("projects")) {
             main.setCenter(content);
         } else {
             var scroll = new ScrollPane(content);

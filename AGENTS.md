@@ -1,6 +1,6 @@
 # OpenTheDoor contributor instructions
 
-Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_2.md) before changing behavior. Respond to the owner in plain French. Keep product strings in the English and French bundles. Verify facts and record evidence.
+Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_3.md) before changing behavior. Respond to the owner in plain French. Keep product strings in the English and French bundles. Verify facts and record evidence.
 
 ## Coordination
 
@@ -17,7 +17,7 @@ The primary agent acts as Director. Delegate only independent scopes with a clea
 | security_qa | Safety review, dependency checks, regression and privacy tests |
 | build_release | Wrapper, CI, packaging, licenses and guides |
 
-Assign file ownership before edits. In particular agree on net/http between network and server_builder. The 00.2 storage contract is in [storage architecture](docs/STORAGE_ARCHITECTURE.md). Use a temporary profile with OPENTHEDOOR_HOME for packaged GUI tests. Run scripts/benchmark.ps1 against a fresh build for capture changes. Keep scripts/LoadCheck.java unchanged for baseline comparisons.
+Assign file ownership before edits. In particular agree on net/http between network and server_builder. Read [storage architecture](docs/STORAGE_ARCHITECTURE.md), [analyzer contracts](docs/ANALYZER_ARCHITECTURE.md) and [actual format coverage](docs/SUPPORTED_FORMATS.md). Preserve project migrations, private exports and the separation between observations and role hypotheses. Use a temporary profile with OPENTHEDOOR_HOME for packaged GUI tests. Run scripts/benchmark.ps1 against a fresh build for capture changes. Keep scripts/LoadCheck.java unchanged for baseline comparisons.
 
 The Director owns cross-package contracts and performs the integrated release check. Concurrent Maven builds must use separate working copies. Summarize changed files, commands, actual outcomes and residual risks.
 

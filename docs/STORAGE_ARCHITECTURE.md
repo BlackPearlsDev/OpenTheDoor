@@ -1,4 +1,4 @@
-# Persistent storage in 3.0.0-dev.2
+# Persistent storage in 3.0.0-dev.3
 
 ## Workspace ownership
 
@@ -31,12 +31,15 @@ The database header carries application ID `0x4F544444` and `PRAGMA user_version
 | 1 | `projects` holds one identity, creation and modification times, archive state, description, listener settings and quota. `notes` separates observations from hypotheses. `diagnostics` stores dated check results. |
 | 2 | `artifacts` stores the absolute client path and SHA-256. `analysis_runs` references the artifact when present. `reports` contains one Markdown snapshot per run. `findings` links each run and source to a deduplicated `endpoints` row. |
 | 3 | `sessions` owns `connections` and `network_events`. Both children use composite primary keys and cascade on explicit session deletion. |
+| 4 | `research_cache` owns inventory, observations and inferred roles. `research_runs` links new detailed runs to content. Hypotheses, evidence links, recording links and a revision history stay local. |
+
+Schema 4 migrates existing databases on opening or restoring. Original summaries, preferences and recordings remain available. Only newly enriched readings have an inventory. Reusing the same content and policy writes a new dated journal entry referencing immutable results. See the [evidence model](EVIDENCE_MODEL.md). Keep a private backup for downgrade purposes.
 
 Times use Unix milliseconds. The session start index supports chronological queries. Keys on `(session_id, seq)` and `(session_id, id)` order events and connections within each session. The endpoint value is unique. Category, domain, discovery time and reverse endpoint-to-run lookup are indexed. Paged queries limit results to 1,000 rows and use fixed sort expressions. Complete, contiguous sessions seek directly to the first sequence of each requested page. Substring filters and large offsets in incomplete sessions can still scan rows.
 
 ## References and analysis history
 
-The scanner reads the original archive. Persisting a result stores its digest and location without copying the file. A new digest at the same path creates a separate artifact version. Repeated scans of the same version share that reference. A built-in example creates a run without retaining its temporary input.
+The scanner reads the selected client file. Short previews and observations are stored in clear text. Persisting a result stores its digest and location without copying the file. A new digest at the same path creates a separate artifact version. Repeated scans of the same version share that reference. A built-in example creates a run without retaining its temporary input.
 
 A scan commits its artifact, run, findings and report as one unit. Prepared batches contain up to 256 findings. Each distinct source per endpoint and run remains queryable. The endpoint keeps its first discovery time, evidence, confidence and any user edits to classification or annotation. A later scan adds sources without replacing those edits. Explicit URL ports are optional. A URL scheme supplies a transport hint and a bare domain has unknown transport. Static evidence does not establish a connection.
 

@@ -5,7 +5,8 @@ import openthedoor.net.ListenerHandle;
 import openthedoor.net.http.HttpListenServer;
 import openthedoor.net.proxy.TcpProxyServer;
 import openthedoor.net.tcp.TcpListenServer;
-import openthedoor.scan.ApkScanner;
+import openthedoor.scan.UniversalAnalyzer;
+import openthedoor.scan.Analysis;
 import openthedoor.scan.ScanResult;
 
 import java.io.IOException;
@@ -19,10 +20,10 @@ public final class Workbench {
     private Workbench() {}
 
     public static final String VERSION = Objects.requireNonNullElse(
-            Workbench.class.getPackage().getImplementationVersion(), "3.0.0-dev.2");
+            Workbench.class.getPackage().getImplementationVersion(), "3.0.0-dev.3");
 
     public static ScanResult analyze(Path source) throws IOException {
-        return new ApkScanner(source.toString()).scan();
+        return ScanResult.from(new UniversalAnalyzer().analyze(source,Analysis.Options.DEFAULT,n -> {}),source);
     }
 
     public static ScanResult analyzeAndSave(ServerConfig config, Path propertiesFile) throws IOException {

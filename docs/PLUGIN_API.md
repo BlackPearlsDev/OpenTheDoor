@@ -1,6 +1,8 @@
 # Plugin API status
 
-Phase 00.1 ships no public plugin API, discovery mechanism, binary extension format or loader. Packages inside the application are internal. No third-party code is loaded from projects or archives.
+Phase 00.3 exposes internal contracts in [Modules.java](../src/openthedoor/scan/Modules.java). There is no public plugin API or dynamic loader. No third-party code is loaded from projects or archives.
+
+The internal descriptors carry identity, version, formats, capabilities, limitations and dependencies. ArtifactAnalyzer, MetadataExtractor, StringExtractor, EngineDetector, EndpointClassifier, EvidenceProvider and ReportExporter cover the stages of an offline analysis. UniversalAnalyzer accepts explicitly registered components and rejects duplicate IDs. One reader owns the forward-only stream. The storage layer implements project evidence and report output. See [analysis architecture](ANALYZER_ARCHITECTURE.md).
 
 ## Proposed contract for 3.4
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0-dev.3 · 2026-12-26 · Phase 00.3
+
+- Added an offline artifact tree, per-file digests, bounded previews and structural readers for selected Android, Java, native, managed and Unity layouts.
+- Added Unicode streaming evidence, address and protocol hypotheses, expert settings, a project-local analysis cache and a comparator.
+- Added persisted pins, evidence and session links, revision history, search, privacy-filtered multi-format reports and Codex review archive V2.
+- Migrated project databases to schema 4. Earlier reports remain readable. Preserve a private backup before upgrading. Older builds cannot read schema 4.
+- Added synthetic analyzer workloads, regression checks and bilingual desktop workflows. See the [delivery evidence](docs/DELIVERY_00_3.md).
+
 ## 3.0.0-dev.2 · 2026-12-26 · Phase 00.2
 
 - Added local projects, per-folder resume, referenced client files, hash verification, report history, notes, migration, backups and recovery.

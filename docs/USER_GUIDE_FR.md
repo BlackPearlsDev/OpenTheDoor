@@ -1,4 +1,4 @@
-# OpenTheDoor 3.0.0-dev.2 · Guide Windows
+# OpenTheDoor 3.0.0-dev.3 · Guide Windows
 
 ## Premier essai en une minute
 
@@ -6,17 +6,30 @@
 2. Double-cliquez sur **OpenTheDoor.exe**. Java est fourni. Le démarrage n’ouvre aucun port.
 3. En bas à gauche, cliquez sur **Français**. La langue et le thème sont mémorisés dans votre profil Windows, sous `.openthedoor/desktop.properties`.
 4. Cliquez sur **Essayer un exemple**. L’application fabrique et analyse une petite archive de test. Vous devez voir trois URL et trois domaines, sans contacter ces adresses.
-5. Tapez `wss://` dans le champ de recherche. Une seule ligne reste visible. Cliquez sur la ligne puis sur **Copier l’adresse**. Le chemin de droite indique où l’adresse a été trouvée.
+5. Dans **Synthèse**, tapez `wss://` dans le champ de recherche. Sélectionnez le résultat puis **Voir les preuves**. Choisissez une ligne pour voir son fichier, son encodage et sa position s’ils sont connus.
 
 ## Analyser un fichier autorisé
 
-Déposez un fichier sur l’accueil ou cliquez sur **Choisir une archive**. Les formats APK, XAPK, APKS, APKM, AAB, ZIP et JAR sont lus comme des archives ZIP classiques. Le programme ne lance aucun fichier du client. L’analyse peut être annulée. Chaque analyse réussie ajoute un rapport au projet. Vérifiez le message « Analyse enregistrée » dans Activité. Si le stockage échoue, exportez la vue actuelle avant de fermer.
+Dans **Analyse du jeu**, cliquez sur **Choisir un fichier** ou déposez un fichier. L’analyse démarre immédiatement. Elle choisit ses lecteurs selon le contenu. Aucun programme importé n’est lancé. **Annuler** interrompt la lecture. Une analyse terminée rejoint l’historique du projet. Si son empreinte et les réglages correspondent à un résultat existant, le logiciel le réutilise.
 
-Cliquez sur un titre pour trier la table. Le programme repère des chaînes de caractères. Une adresse peut venir d’une documentation ou d’un service inutilisé. Elle ne prouve aucune connexion. L’empreinte SHA-256 permet de comparer deux fichiers.
+- **Synthèse** indique le format, la durée de lecture initiale et les premières sources. Un moteur inconnu est un résultat possible. Une adresse peut venir de la documentation ou d’un composant secondaire. Les fragments courts isolés dans un binaire inconnu peuvent apparaître par hasard. Cochez la case annoncée dans la synthèse pour les voir. Ils restent consultables dans Adresses et Preuves.
+- **Fichiers** permet de parcourir les archives imbriquées. Sélectionnez un fichier pour ses tailles, son empreinte et ses aperçus limités. Filtrez les configurations, les manifestes ou les bibliothèques. Un fichier partiellement lu peut contenir d’autres informations.
+- **Technologies** regroupe les indices de moteurs, de bibliothèques et de protocoles. Cherchez une seconde preuve indépendante. Un nom de classe ne prouve aucune connexion.
+- **Chaînes** affiche du texte lisible par pages. La recherche ordinaire ignore les majuscules. Les expressions régulières sont limitées à 128 caractères, sans accolades ni références arrière. Le CSV masque les valeurs sauf accord explicite. Une valeur exportée peut contenir un secret.
+- **Preuves** permet de remonter à l’observation. **Épingler** crée une hypothèse liée, de statut inconnu. Donnez-lui ensuite un nom et ajoutez vos notes.
 
-**Exporter en Markdown** crée un résumé en anglais, lisible avec le Bloc-notes. Choisissez un fichier .md distinct. L’export concerne l’analyse entière, même si vous avez filtré la table. Il affiche au plus 40 URL, 25 domaines et 30 chemins et signale les omissions. Les identifiants placés avant le domaine et les paramètres des URL sont supprimés. Des noms, chemins et adresses peuvent encore être sensibles. Relisez le rapport avant partage.
+## Reprendre l’investigation
 
-Les archives chiffrées, fractionnées ou ZIP64 ne sont pas prises en charge. Limites par défaut de 1 Gio pour le fichier, 512 Mio par entrée, 1 Gio décompressé au total, deux niveaux imbriqués sous la racine et 20 000 entrées. Au plafond de 20 000 résultats, une mention indique que la liste est partielle. Pour une erreur de lecture, vérifiez le format et les droits d’accès.
+1. Dans **Investigation**, choisissez une hypothèse ou cliquez sur **Nouvelle hypothèse**. Saisissez un titre et cliquez sur **Enregistrer**.
+2. Choisissez **Associer des preuves**, puis une analyse. Recherchez un mot, maintenez Ctrl pour sélectionner plusieurs lignes et cliquez sur **Associer la sélection**. Répétez avec une autre version. Vous pouvez aussi associer une session existante. Cette association est votre choix, sans vérification automatique du trafic.
+3. Enregistrez une justification et une évaluation. **Chronologie** conserve les changements. Dans **Adresses**, vous pouvez aussi modifier une catégorie et noter votre justification.
+4. Analysez une autre version dans le même projet. Dans **Comparer les versions**, choisissez A puis B et lancez la comparaison. Cliquez sur un changement pour lire les deux valeurs. Une différence de réglages peut également expliquer un écart.
+
+**Exporter le rapport** propose Markdown, HTML, JSON et CSV. Choisissez un nouveau nom. Les adresses, noms de fichiers et textes libres sont masqués. Les empreintes et les tailles restent visibles. Le résumé historique du projet et le rapport de la ligne de commande peuvent contenir des chemins et des adresses.
+
+**Mode expert** modifie les analyses suivantes jusqu’au changement de projet ou à la fermeture. Vous pouvez choisir les familles d’analyse, limiter la mémoire utilisée par les résultats et ajouter une règle par ligne, par exemple `example.test=API`. Les réglages initiaux autorisent 1 Gio pour le fichier, 512 Mio par entrée, 1 Gio décompressé au total, deux niveaux imbriqués sous la racine, 20 000 entrées et 10 000 chaînes. Le texte en flux peut dépasser les 16 premiers Mio réservés aux structures. Les ZIP chiffrés, multivolumes et ZIP64 ne sont pas pris en charge. Un format reconnu peut rester partiel. Les métadonnées IL2CPP couvertes se limitent à certaines structures des versions 27, 29 et 31.
+
+Les aperçus, chaînes, notes et chemins sont enregistrés localement en clair. Gardez le projet et les sauvegardes privés. Avant d’ouvrir un ancien projet, conservez si possible une sauvegarde créée avec la version précédente. La migration est automatique et la version précédente ne peut pas ouvrir le nouveau schéma.
 
 ## Retrouver son travail
 
@@ -51,7 +64,7 @@ Dans **Projets → Stockage et transferts**, **Changer de dossier** ouvre un aut
 
 - **Exporter le projet** crée une sauvegarde privée non chiffrée, captures comprises. **Importer un projet** restaure une copie indépendante. Utilisez uniquement des sauvegardes fiables. Les archives clientes restent séparées.
 - **Exporter les réglages** et **Importer les réglages** transfèrent le mode, le port et la limite dans un projet neuf. Choisissez toujours un nouveau nom de fichier.
-- **Exporter pour Codex** crée un ZIP local de sept fichiers. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
+- **Exporter pour Codex** crée un ZIP local de 17 fichiers avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
 
 ## Reprendre l’ancien environnement
 

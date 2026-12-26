@@ -1,4 +1,4 @@
-# Décisions techniques · 00.1 et 00.2
+# Décisions techniques · 00.1 à 00.3
 
 | Décision | Motivation et conséquence |
 | --- | --- |
@@ -22,3 +22,14 @@
 | D13 · Conservation manuelle | Quota initial de 4 Gio de pages utilisées par projet, marge nécessaire pour le WAL. Aucun effacement automatique. Une session interrompue garde une fin inconnue. |
 | D14 · Partage local | La sauvegarde privée contient les données du projet. Les réglages JSON ne transportent que mode, port et quota. L’export Codex se limite aux statistiques et aux indications anonymisées. Les octets de session nécessitent un choix séparé. |
 | D15 · Compatibilité | Le bureau historique et la CLI gardent leurs sorties. L’import explicite d’un ancien profil dans JavaFX reprend seulement le mode local et le port. Le lancement ne démarre aucune écoute. |
+
+
+## Phase 00.3
+
+| Choix | Justification |
+| --- | --- |
+| D15 · Lecture statique | Un lecteur de flux complète les lecteurs de structures bornés. Les modules sont enregistrés dans le code. Les utilitaires externes étudiés restent hors distribution. |
+| D16 · SQLite 4 | Le contenu et la politique identifient un cache par projet. Le journal conserve chaque exécution, y compris les résultats réutilisés. Aucun offset fictif lors de la migration. |
+| D17 · Décisions humaines | Des liens explicites associent analyses et sessions à une hypothèse. Les décisions et leurs justifications restent distinctes des observations. |
+| D18 · Partage | Rapport V2 et ZIP Codex V2 à vocabulaire fermé. Chaînes locales uniquement sur choix explicite. Empreintes et tailles peuvent rester identifiantes. |
+| D19 · Recherche | RE2/J 1.9 et motifs courts. Les signatures de rôle sont des littéraux, sans code exécutable. |

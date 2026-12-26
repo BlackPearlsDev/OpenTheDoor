@@ -18,6 +18,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Objects;
 
 import static openthedoor.storage.Database.*;
 
@@ -42,7 +43,7 @@ final class AnalysisData {
                 INSERT INTO endpoints(value,domain,port,transport,category,confidence,reason,discovered)
                 VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(value) DO NOTHING""");
              var finding = db.prepareStatement("""
-                INSERT INTO findings(run_id,endpoint_id,source,context)
+                INSERT OR IGNORE INTO findings(run_id,endpoint_id,source,context)
                 VALUES(?,(SELECT id FROM endpoints WHERE value=?),?,?)""")) {
             int queued = 0;
             for (var item : result.occurrences()) {
@@ -50,10 +51,14 @@ final class AnalysisData {
                 URI url = item.kind().equals("URL") ? URI.create(item.value()) : null;
                 ScanResult.Evidence evidence = result.evidence(item);
                 endpoint.setString(1, item.value());
-                endpoint.setString(2, url == null ? item.value() : url.getHost());
-                if (url == null || url.getPort() < 0) endpoint.setNull(3, Types.INTEGER);
+                var details=result.details(item.value());
+                endpoint.setString(2,details!=null ? Objects.requireNonNullElse(details.domain(),"") :
+                        url == null ? item.value() : url.getHost());
+                if (details!=null) endpoint.setObject(3,details.port());
+                else if (url == null || url.getPort() < 0) endpoint.setNull(3, Types.INTEGER);
                 else endpoint.setInt(3, url.getPort());
-                endpoint.setString(4, url == null ? "UNKNOWN" : url.getScheme().toUpperCase(Locale.ROOT));
+                endpoint.setString(4,details!=null ? details.transport() :
+                        url == null ? "UNKNOWN" : url.getScheme().toUpperCase(Locale.ROOT));
                 endpoint.setString(5, evidence.category());
                 endpoint.setString(6, evidence.confidence());
                 endpoint.setString(7, evidence.reason());
@@ -80,18 +85,18 @@ final class AnalysisData {
     }
 
     private static final String FILTER = """
-             FROM endpoints e WHERE (?1='' OR e.category=?1) AND
+             FROM endpoints e WHERE (?1='' OR e.category=?1) AND (?3='' OR e.confidence=?3) AND
              (?2='' OR instr(lower(e.value),lower(?2))>0 OR instr(lower(e.annotation),lower(?2))>0
                 OR EXISTS (SELECT 1 FROM findings f JOIN analysis_runs r ON r.id=f.run_id
                 WHERE f.endpoint_id=e.id AND
                 (instr(lower(f.source),lower(?2))>0 OR instr(lower(r.file_name),lower(?2))>0)))
             """;
 
-    static long endpointCount(Connection db, String search, String category) throws SQLException {
-        return number(db, "SELECT count(*) " + FILTER, category, search);
+    static long endpointCount(Connection db, String search, String category,String confidence) throws SQLException {
+        return number(db, "SELECT count(*) " + FILTER, category, search,confidence);
     }
 
-    static List<ProjectStore.Endpoint> endpoints(Connection db, String search, String category, String sort,
+    static List<ProjectStore.Endpoint> endpoints(Connection db, String search, String category,String confidence, String sort,
                                                 boolean asc, int offset, int limit) throws SQLException {
         page(offset, limit);
         Set<String> columns = Set.of("domain","category","value","transport","port","discovered","confidence","occurrences");
@@ -99,14 +104,14 @@ final class AnalysisData {
         if (column.equals("confidence")) {
             column = "CASE confidence WHEN 'HIGH' THEN 3 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 1 ELSE 0 END";
         }
-        String order = " ORDER BY " + column + (asc ? " ASC" : " DESC") + ",e.id LIMIT ?3 OFFSET ?4";
+        String order = " ORDER BY " + column + (asc ? " ASC" : " DESC") + ",e.id LIMIT ?4 OFFSET ?5";
         return rows(db, """
                 SELECT e.*,(SELECT count(*) FROM findings f WHERE f.endpoint_id=e.id) AS occurrences
                 """ + FILTER + order, row -> new ProjectStore.Endpoint(
                 row.getLong("id"), row.getString("value"), row.getString("domain"), (Integer) row.getObject("port"),
                 row.getString("transport"), row.getString("category"), row.getString("confidence"),
                 row.getString("reason"), row.getLong("discovered"), row.getString("annotation"),
-                row.getLong("occurrences")), category, search, limit, offset);
+                row.getLong("occurrences")), category, search, confidence,limit, offset);
     }
 
     static List<ProjectStore.Source> sources(Connection db, long id, int offset, int limit) throws SQLException {
