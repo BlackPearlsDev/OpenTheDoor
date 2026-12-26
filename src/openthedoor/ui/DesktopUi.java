@@ -1,7 +1,7 @@
 package openthedoor.ui;
 
 import openthedoor.config.ServerConfig;
-import openthedoor.scan.ApkScanner;
+import openthedoor.core.Workbench;
 import openthedoor.scan.ScanResult;
 
 import javax.swing.BorderFactory;
@@ -55,12 +55,11 @@ import java.awt.Container;
 import java.awt.datatransfer.StringSelection;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.Arrays;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -133,6 +132,11 @@ public final class DesktopUi {
     private void show() {
         frame = new JFrame("OpenTheDoor");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosing(java.awt.event.WindowEvent e) {
+                if (runningProcess != null) runningProcess.destroy();
+            }
+        });
         frame.setMinimumSize(new Dimension(1060, 700));
         frame.setLayout(new BorderLayout());
         frame.getContentPane().setBackground(APP_BG);
@@ -189,7 +193,8 @@ public final class DesktopUi {
         JMenuItem openReport = new JMenuItem("Open report file");
         openReport.addActionListener(e -> openReportFile());
         JMenuItem exit = new JMenuItem("Exit");
-        exit.addActionListener(e -> frame.dispose());
+        exit.addActionListener(e -> frame.dispatchEvent(new java.awt.event.WindowEvent(
+                frame, java.awt.event.WindowEvent.WINDOW_CLOSING)));
         file.add(openReport);
         file.addSeparator();
         file.add(exit);
@@ -255,7 +260,7 @@ public final class DesktopUi {
         httpStatusField = new JTextField();
         contentTypeField = new JTextField();
         logDirField = new JTextField();
-        savePacketsField = new JCheckBox("Save packet files");
+        savePacketsField = new JCheckBox("Save raw files (may contain secrets)");
         maxPrintableBytesField = new JTextField();
         apkPathField = new JTextField();
         scanOutputField = new JTextField();
@@ -775,7 +780,7 @@ public final class DesktopUi {
 
     private void chooseFile(JTextField field, boolean apk) {
         JFileChooser chooser = new JFileChooser(new File("."));
-        if (apk) chooser.setFileFilter(new FileNameExtensionFilter("Android APK", "apk"));
+        if (apk) chooser.setFileFilter(new FileNameExtensionFilter("Client archive", "apk", "xapk", "apks", "apkm", "aab", "zip", "jar"));
         int result = apk ? chooser.showOpenDialog(frame) : chooser.showSaveDialog(frame);
         if (result == JFileChooser.APPROVE_OPTION) {
             field.setText(chooser.getSelectedFile().getPath());
@@ -783,7 +788,19 @@ public final class DesktopUi {
     }
 
     private void loadConfig() {
-        ServerConfig config = ServerConfig.load(configPath);
+        ServerConfig config;
+        try {
+            config = Files.notExists(Path.of(configPath)) ? new ServerConfig() : ServerConfig.load(configPath);
+        } catch (RuntimeException e) {
+            error("Cannot read configuration", e);
+            saveButton.setEnabled(false);
+            startButton.setEnabled(false);
+            scanButton.setEnabled(false);
+            return;
+        }
+        saveButton.setEnabled(true);
+        startButton.setEnabled(true);
+        scanButton.setEnabled(true);
         modeField.setSelectedItem(config.getMode());
         hostField.setText(config.getHost());
         portField.setText(String.valueOf(config.getPort()));
@@ -800,7 +817,7 @@ public final class DesktopUi {
         status("Configuration loaded.");
     }
 
-    private void saveConfig() {
+    private boolean saveConfig() {
         try {
             Properties properties = new Properties();
             File file = new File(configPath);
@@ -824,17 +841,18 @@ public final class DesktopUi {
             properties.setProperty("apkPath", apkPathField.getText().trim());
             properties.setProperty("scanOutput", scanOutputField.getText().trim());
 
-            try (FileOutputStream output = new FileOutputStream(file)) {
-                properties.store(output, "OpenTheDoor configuration");
-            }
+            ServerConfig.from(properties);
+            openthedoor.config.PropertyFiles.save(file.toPath(), properties);
             status("Configuration saved.");
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             error("Could not save configuration", e);
+            return false;
         }
     }
 
     private void runScan() {
-        saveConfig();
+        if (!saveConfig()) return;
         status("APK scan running...");
         reportArea.setText("Scanning " + apkPathField.getText().trim() + "...\n");
 
@@ -842,8 +860,7 @@ public final class DesktopUi {
             @Override
             protected String doInBackground() throws Exception {
                 ServerConfig config = ServerConfig.load(configPath);
-                ScanResult result = new ApkScanner(config.getApkPath()).scan();
-                result.writeMarkdown(config.getScanOutput());
+                ScanResult result = Workbench.analyzeAndSave(config, Path.of(configPath));
                 return result.toMarkdown();
             }
 
@@ -867,7 +884,11 @@ public final class DesktopUi {
                 reportArea.setText("No report found yet.");
                 return;
             }
-            reportArea.setText(new String(Files.readAllBytes(report.toPath()), StandardCharsets.UTF_8));
+            if (report.length() > 2 * 1024 * 1024) {
+                reportArea.setText("Large report. Open the Markdown file in a text editor.");
+                return;
+            }
+            reportArea.setText(Files.readString(report.toPath(), StandardCharsets.UTF_8));
             reportArea.setCaretPosition(0);
             status("Report loaded.");
         } catch (Exception e) {
@@ -882,6 +903,9 @@ public final class DesktopUi {
                 JOptionPane.showMessageDialog(frame, "No report file found yet.", "Open report", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
+            if (!report.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".md")) {
+                throw new IOException("Only Markdown reports can be opened.");
+            }
             Desktop.getDesktop().open(report);
         } catch (Exception e) {
             error("Could not open report", e);
@@ -893,28 +917,35 @@ public final class DesktopUi {
             JOptionPane.showMessageDialog(frame, "A process is already running.", "Start mode", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        saveConfig();
+        if (!"apk-scan".equals(value(modeField))) {
+            String host = hostField.getText().trim();
+            String warning = "";
+            if (!host.equals("127.0.0.1") && !host.equals("::1") && !host.equalsIgnoreCase("localhost")) {
+                warning += "This address may accept connections from other devices.\n";
+            }
+            if (savePacketsField.isSelected()) warning += "Raw files may include private data and secrets.\n";
+            if ("http-listen".equals(value(modeField)) && "443".equals(portField.getText().trim())) {
+                warning += "HTTP on port 443 is still unencrypted. HTTPS is unavailable.\n";
+            }
+            if (!warning.isEmpty() && JOptionPane.showConfirmDialog(frame, warning + "Start with these settings?",
+                    "Review listener settings", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE)
+                    != JOptionPane.OK_OPTION) return;
+        }
+        if (!saveConfig()) return;
         consoleArea.setText("");
 
         try {
-            String javaBin = new File(new File(System.getProperty("java.home"), "bin"), isWindows() ? "java.exe" : "java").getPath();
-            ProcessBuilder builder = new ProcessBuilder(Arrays.asList(
-                    javaBin,
-                    "-cp",
-                    "OpenTheDoor.jar" + File.pathSeparator + "libs" + File.separator + "netty-all-4.1.68.Final.jar",
-                    "openthedoor.Main",
-                    "--cli",
-                    configPath
-            ));
+            ProcessBuilder builder = new ProcessBuilder(command());
             builder.directory(new File("."));
             runningProcess = builder.start();
             status("Started " + value(modeField) + ".");
             appendConsole("$ " + String.join(" ", builder.command()) + "\n");
             pipe(runningProcess.getInputStream());
             pipe(runningProcess.getErrorStream());
+            Process process = runningProcess;
             new Thread(() -> {
                 try {
-                    int code = runningProcess.waitFor();
+                    int code = process.waitFor();
                     SwingUtilities.invokeLater(() -> status("Process exited with code " + code + "."));
                 } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
@@ -950,14 +981,23 @@ public final class DesktopUi {
     }
 
     private void appendConsole(String text) {
+        if (consoleArea.getDocument().getLength() > 256_000) {
+            consoleArea.replaceRange("", 0, 64_000);
+        }
         consoleArea.append(text);
         consoleArea.setCaretPosition(consoleArea.getDocument().getLength());
     }
 
+    private List<String> command() {
+        String app = System.getProperty("jpackage.app-path");
+        if (app != null) return List.of(Path.of(app).resolveSibling("OpenTheDoor-cli.exe").toString(), "--cli", configPath);
+        String javaBin = Path.of(System.getProperty("java.home"), "bin", isWindows() ? "java.exe" : "java").toString();
+        return List.of(javaBin, "-cp", System.getProperty("java.class.path"), "openthedoor.Main", "--cli", configPath);
+    }
+
     private String currentCommand() {
-        String cp = "OpenTheDoor.jar" + File.pathSeparator + "libs" + File.separator + "netty-all-4.1.68.Final.jar";
         String mode = value(modeField);
-        String command = "java -cp \"" + cp + "\" openthedoor.Main --cli " + configPath;
+        String command = command().stream().map(s -> "\"" + s + "\"").collect(java.util.stream.Collectors.joining(" "));
         if ("apk-scan".equals(mode)) {
             command += "\n\nThis runs the APK scan and writes: " + scanOutputField.getText().trim();
         } else if ("tcp-proxy".equals(mode)) {

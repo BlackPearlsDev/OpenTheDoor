@@ -1,13 +1,11 @@
 package openthedoor.net.proxy;
 
-import io.netty.bootstrap.ServerBootstrap;
-import io.netty.channel.*;
-import io.netty.channel.nio.NioEventLoopGroup;
-import io.netty.channel.socket.nio.NioServerSocketChannel;
 import openthedoor.config.ServerConfig;
-import openthedoor.log.SessionLogger;
+import openthedoor.net.ListenerHandle;
 
-import java.net.InetSocketAddress;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 
 public class TcpProxyServer {
     private final ServerConfig config;
@@ -16,32 +14,30 @@ public class TcpProxyServer {
         this.config = config;
     }
 
-    public void start() throws InterruptedException {
-        if (config.getTargetHost() == null || config.getTargetHost().trim().isEmpty()) {
+    public ListenerHandle bind() throws InterruptedException {
+        if (config.getTargetHost() == null || config.getTargetHost().isBlank()) {
             throw new IllegalArgumentException("targetHost is required for tcp-proxy mode");
         }
+        if (config.getPort() == config.getTargetPort()) checkDestination();
+        return ListenerHandle.bind(config, ListenerHandle.Mode.TCP_PROXY,
+                (logger, group, readers) -> new TcpProxyInitializer(config, logger, group));
+    }
 
-        EventLoopGroup bossGroup = new NioEventLoopGroup(1);
-        EventLoopGroup workerGroup = new NioEventLoopGroup();
-        SessionLogger logger = new SessionLogger(config, "tcp-proxy");
+    private void checkDestination() {
         try {
-            ServerBootstrap bootstrap = new ServerBootstrap();
-            bootstrap.group(bossGroup, workerGroup)
-                    .channel(NioServerSocketChannel.class)
-                    .childHandler(new TcpProxyInitializer(config, logger, workerGroup))
-                    .option(ChannelOption.SO_BACKLOG, 1024)
-                    .childOption(ChannelOption.AUTO_READ, false)
-                    .childOption(ChannelOption.SO_KEEPALIVE, true)
-                    .childOption(ChannelOption.TCP_NODELAY, true);
-
-            ChannelFuture future = bootstrap.bind(new InetSocketAddress(config.getHost(), config.getPort())).sync();
-            System.out.println("[BOOT] TCP proxy listening on " + config.getHost() + ":" + config.getPort());
-            System.out.println("[BOOT] Forwarding to " + config.getTargetHost() + ":" + config.getTargetPort());
-            future.channel().closeFuture().sync();
-        } finally {
-            System.out.println("[BOOT] Shutting down TCP proxy...");
-            bossGroup.shutdownGracefully();
-            workerGroup.shutdownGracefully();
+            InetAddress bind = InetAddress.getByName(config.getHost());
+            for (InetAddress target : InetAddress.getAllByName(config.getTargetHost())) {
+                if (target.isAnyLocalAddress() || target.equals(bind) || (bind.isAnyLocalAddress()
+                        && (target.isLoopbackAddress() || NetworkInterface.getByInetAddress(target) != null))) {
+                    throw new IllegalArgumentException("The proxy cannot forward to itself");
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Cannot verify the proxy destination", e);
         }
+    }
+
+    public void start() throws InterruptedException {
+        bind().runUntilStopped();
     }
 }

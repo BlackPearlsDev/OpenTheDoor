@@ -39,7 +39,7 @@ public class TcpProxyBackendHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-        System.out.println("[PROXY] Backend exception: " + cause.getMessage());
+        System.err.println("[PROXY] Backend exception: " + cause.getClass().getSimpleName());
         TcpProxyFrontendHandler.closeOnFlush(ctx.channel());
     }
 }

@@ -1,0 +1,28 @@
+# OpenTheDoor contributor instructions
+
+Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the most recent report under docs before changing behavior. Respond to the owner in plain French. Keep product strings in the English and French bundles. Verify facts and record evidence.
+
+## Coordination
+
+The primary agent acts as Director. Delegate only independent scopes with a clear benefit. Cap active subagents at four or the lower session limit. Use medium reasoning for ordinary work and high for critical changes. The project configuration and role definitions in .codex follow the [Codex subagent documentation](https://developers.openai.com/codex/subagents/). Roles inherit session permissions. They do not run automatically.
+
+| Profile | Scope |
+| --- | --- |
+| director | Priorities, interfaces, integration, verdict and handover |
+| client_analysis | Static evidence, streaming archives, provenance and limits |
+| network | Netty, transports, logging, lifecycle and test clients |
+| protocol | Detection, framing, confidence and decoders |
+| desktop_ux | Desktop, accessibility, localization and classic compatibility |
+| server_builder | Mock responses and synthetic server scenarios |
+| security_qa | Safety review, dependency checks, regression and privacy tests |
+| build_release | Wrapper, CI, packaging, licenses and guides |
+
+Assign file ownership before edits. In particular agree on net/http between network and server_builder. The Director owns cross-package contracts and performs the integrated release check. Concurrent Maven builds must use separate working copies. Summarize changed files, commands, actual outcomes and residual risks.
+
+## Workflow
+
+1. Inspect the working directory, Git state, local tools and active configuration keys. Preserve existing settings, user files and unrelated changes. Never run the user's config for a smoke test.
+2. Use generated fixtures under temporary paths. Work offline at runtime and keep network tests on loopback. Never execute an imported client, install a certificate, edit hosts, change firewall settings, bypass protections, push or publish without the relevant authorization.
+3. Build from the repository root with JDK 21 and `./mvnw.cmd clean verify` or `sh mvnw clean verify`. Desktop checks require an interactive Windows session and `-Dotd.ui=true`. No JavaFX imports in services. Avoid introducing a second path for CLI behavior.
+4. For Windows run `./scripts/package-windows.ps1 -TestDesktop` then `./scripts/test-portable.ps1`. See [test strategy](docs/TEST_STRATEGY.md). Use a new directory for new test inputs. Keep personal archives, reports, preferences and captures out of Git, CI and distribution.
+5. Update the changelog, decisions and relevant guides. Record PASS, FAIL or NOT TESTED per gate. Deliver a versioned build, exact location, launch steps, known changes, risks, next task and recommended model and reasoning level. Report failures openly. No remote changes without explicit approval.

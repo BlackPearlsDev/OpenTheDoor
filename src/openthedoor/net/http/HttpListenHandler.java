@@ -1,6 +1,8 @@
 package openthedoor.net.http;
 
+import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
@@ -9,109 +11,70 @@ import openthedoor.config.ServerConfig;
 import openthedoor.log.SessionLogger;
 import openthedoor.log.TrafficDirection;
 
-import java.io.File;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Set;
 
 public class HttpListenHandler extends SimpleChannelInboundHandler<FullHttpRequest> {
-    private final ServerConfig config;
+    private static final Set<String> METHODS = Set.of("GET", "POST", "HEAD", "PUT", "DELETE", "PATCH", "OPTIONS");
+    private final MockFiles mocks;
     private final SessionLogger logger;
 
     public HttpListenHandler(ServerConfig config, SessionLogger logger) {
-        this.config = config;
+        this.mocks = new MockFiles(config);
         this.logger = logger;
     }
 
     @Override
-    public void channelActive(ChannelHandlerContext ctx) {
-        System.out.println("[HTTP] CLIENT CONNECTED: " + ctx.channel().remoteAddress());
+    protected void channelRead0(ChannelHandlerContext ctx, FullHttpRequest request) {
+        String method = METHODS.contains(request.method().name()) ? request.method().name() : "OTHER";
+        int size = request.content().readableBytes();
+        // Keep only a synthetic request line and the length. Credentials can occur in any URI or header.
+        String header = method + " /[redacted] " + request.protocolVersion().text() + "\r\nContent-Length: " + size;
+        logger.logHttp(TrafficDirection.HTTP_REQUEST, ctx.channel().remoteAddress(), ctx.channel().localAddress(),
+                dump(header, request.content()), size, "HTTP " + method);
+
+        boolean valid = request.decoderResult().isSuccess();
+        MockFiles.Reply mock = valid ? mocks.resolve(request.uri()) : MockFiles.Reply.error(400);
+        boolean noBody = mock.status() == 204 || mock.status() == 205 || mock.status() == 304;
+        boolean head = request.method().equals(HttpMethod.HEAD);
+        boolean keepAlive = valid && HttpUtil.isKeepAlive(request);
+        FullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1,
+                HttpResponseStatus.valueOf(mock.status()),
+                noBody || head ? Unpooled.EMPTY_BUFFER : Unpooled.wrappedBuffer(mock.body()));
+        response.headers().set(HttpHeaderNames.CONTENT_TYPE, mock.contentType());
+        if (!noBody) HttpUtil.setContentLength(response, mock.body().length);
+        if (mock.status() == 205) HttpUtil.setContentLength(response, 0);
+        response.headers().set(HttpHeaderNames.CONNECTION, keepAlive ? HttpHeaderValues.KEEP_ALIVE : HttpHeaderValues.CLOSE);
+
+        StringBuilder headers = new StringBuilder("HTTP/1.1 ").append(response.status());
+        response.headers().forEach(h -> headers.append("\r\n").append(h.getKey()).append(": ").append(h.getValue()));
+        int bodyBytes = response.content().readableBytes();
+        byte[] responseDump = dump(headers.toString(), response.content());
+        ChannelFuture write = ctx.writeAndFlush(response);
+        write.addListener(future -> {
+            if (future.isSuccess()) {
+                logger.logHttp(TrafficDirection.HTTP_RESPONSE, ctx.channel().localAddress(), ctx.channel().remoteAddress(),
+                        responseDump, bodyBytes, "HTTP " + mock.status());
+            } else {
+                System.err.println("[HTTP] Response write failed");
+                ctx.close();
+            }
+        });
+        if (!keepAlive) write.addListener(ChannelFutureListener.CLOSE);
     }
 
-    @Override
-    public void channelInactive(ChannelHandlerContext ctx) {
-        System.out.println("[HTTP] CLIENT DISCONNECTED: " + ctx.channel().remoteAddress());
-    }
-
-    @Override
-    protected void channelRead0(ChannelHandlerContext ctx, FullHttpRequest request) throws Exception {
-        byte[] requestBytes = buildRequestDump(request).getBytes(StandardCharsets.UTF_8);
-        logger.logPacket(TrafficDirection.HTTP_REQUEST, ctx.channel().remoteAddress(), ctx.channel().localAddress(), requestBytes);
-
-        MockResponse mock = findMockResponse(request);
-        FullHttpResponse response = new DefaultFullHttpResponse(
-                HttpVersion.HTTP_1_1,
-                HttpResponseStatus.valueOf(mock.status),
-                Unpooled.copiedBuffer(mock.body)
-        );
-        response.headers().set(HttpHeaderNames.CONTENT_TYPE, mock.contentType);
-        response.headers().setInt(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes());
-
-        byte[] responseDump = ("HTTP/1.1 " + mock.status + "\nContent-Type: " + mock.contentType + "\n\n")
-                .getBytes(StandardCharsets.UTF_8);
-        logger.logPacket(TrafficDirection.HTTP_RESPONSE, ctx.channel().localAddress(), ctx.channel().remoteAddress(), responseDump);
-
-        boolean keepAlive = HttpUtil.isKeepAlive(request);
-        if (keepAlive) {
-            response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.KEEP_ALIVE);
-            ctx.writeAndFlush(response);
-        } else {
-            response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.CLOSE);
-            ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
-        }
-    }
-
-    private String buildRequestDump(FullHttpRequest request) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(request.method().name()).append(' ').append(request.uri()).append(" HTTP/1.1\n");
-        sb.append(request.headers()).append('\n');
-        sb.append(request.content().toString(StandardCharsets.UTF_8));
-        return sb.toString();
-    }
-
-    private MockResponse findMockResponse(FullHttpRequest request) throws Exception {
-        String path = new URI(request.uri()).getPath();
-        if (path == null || path.isEmpty() || path.equals("/")) path = "/index.json";
-        path = path.replace("..", "");
-
-        File file = new File(config.getMockDir(), path.startsWith("/") ? path.substring(1) : path);
-        if (!file.exists() || !file.isFile()) {
-            file = new File(config.getMockDir(), "default.json");
-        }
-
-        if (file.exists() && file.isFile()) {
-            byte[] body = Files.readAllBytes(file.toPath());
-            return new MockResponse(config.getDefaultHttpStatus(), contentTypeFor(file.getName()), body);
-        }
-
-        String fallback = "{\"status\":\"ok\",\"message\":\"request received\"}";
-        return new MockResponse(config.getDefaultHttpStatus(), config.getDefaultHttpContentType(), fallback.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private String contentTypeFor(String name) {
-        String lower = name.toLowerCase();
-        if (lower.endsWith(".json")) return "application/json; charset=UTF-8";
-        if (lower.endsWith(".xml")) return "application/xml; charset=UTF-8";
-        if (lower.endsWith(".txt")) return "text/plain; charset=UTF-8";
-        if (lower.endsWith(".html") || lower.endsWith(".htm")) return "text/html; charset=UTF-8";
-        return config.getDefaultHttpContentType();
+    private byte[] dump(String headers, ByteBuf body) {
+        if (!logger.recording()) return null;
+        byte[] prefix = (headers + "\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1);
+        byte[] data = Arrays.copyOf(prefix, prefix.length + body.readableBytes());
+        body.getBytes(body.readerIndex(), data, prefix.length, body.readableBytes());
+        return data;
     }
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-        System.out.println("[HTTP] EXCEPTION: " + cause.getClass().getSimpleName() + " -> " + cause.getMessage());
+        System.err.println("[HTTP] " + cause.getClass().getSimpleName());
         ctx.close();
-    }
-
-    private static class MockResponse {
-        final int status;
-        final String contentType;
-        final byte[] body;
-
-        MockResponse(int status, String contentType, byte[] body) {
-            this.status = status;
-            this.contentType = contentType;
-            this.body = body;
-        }
     }
 }

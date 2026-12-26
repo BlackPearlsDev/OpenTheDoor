@@ -19,6 +19,17 @@
 *.aab
 *.dex
 *.ipa
+*.xapk
+*.apkm
+*.obb
+*.pcap
+*.pcapng
+/clients/
+/projects/
+/exports/
+/.openthedoor/
+/mocks/*
+!/mocks/default.json
 
 # IDE metadata
 /.classpath
@@ -35,3 +46,6 @@ desktop.ini
 *.tmp
 *.bak
 *.swp
+
+# Codex
+.codex

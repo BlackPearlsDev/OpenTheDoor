@@ -1,0 +1,26 @@
+# Verification strategy
+
+Use synthetic files, loopback and temporary directories. Never launch the local user's service profile. Keep real clients, certificates and captures out of fixtures. A skipped gate is **NOT TESTED**. Record **FAIL** on failure and describe repairs and reruns separately. A measured **PASS** should name what was asserted.
+
+## Repeatable checks
+
+1. With JDK 21, run `./mvnw.cmd clean verify`. The JavaFX test is opt-in. On an interactive Windows desktop run `./mvnw.cmd "-Dotd.ui=true" clean verify` for the whole suite.
+2. Run `./scripts/package-windows.ps1 -TestDesktop`. The script repeats compilation and tests, stages a clean image, generates the ZIP and sidecar, extracts to a path containing spaces and verifies CLI version with no external Java on PATH. Supply `-Jdk path` to select a JDK. The previous application image is preserved on repeat runs.
+3. Run `./scripts/test-portable.ps1`. It checks the checksum, looks for unexpected packaged files, observes both real window titles, checks responsiveness, shutdown and launch-time listeners, then verifies a synthetic export and invalid configuration exit status. Only a temporary extraction in target is used.
+4. Run `java -Xmx48m -cp target/OpenTheDoor.jar scripts/LoadCheck.java`. It creates a compressed entry with 128 MiB of padding and a final URL, then drives 100,000 metadata events into the logger. Every submitted event must be accounted for as processed or incomplete. This test intentionally saturates a queue. It is not a lossless capture benchmark.
+5. Inspect `target/surefire-reports` and the generated `target/ui-checks` screenshots before cleaning. Run `git diff --check` and confirm personal files are unchanged.
+6. During an online security review, run `./scripts/audit-dependencies.ps1`. It submits allowlisted public Maven package names and versions to OSV and writes `target/osv-review.csv`. Review the scope and limitations in [SECURITY.md](../SECURITY.md).
+
+## Coverage by suite
+
+| Suite | Evidence |
+| --- | --- |
+| LaunchTest | Safe defaults, aliases, range and control validation, invalid file refusal, read-only overrides, path collisions, example and report |
+| PreferencesTest, WorkspaceTest | Corrupt-file preservation, language keys, saved theme, interactive sample and search, port check, actual TCP and HTTP counts and stop |
+| LocalChecksTest | Missing optional tools, busy port, release and repeat probe |
+| ApkScannerTest | Large entries, chunk boundaries, nested magic, UTF-16, malformed and truncated data, CRC, path checks, budgets, cancellation, redaction, digest and export |
+| PacketTypeDetectorTest, HexDumpTest | False positives, compression signatures, TLS ClientHello, WebSocket upgrade, MQTT CONNECT and preview compatibility |
+| ListenersTest | Fragmented and combined TCP writes, startup, busy port and rebind, proxy echo, binary HTTP, paths, status codes and HEAD |
+| SessionLoggerTest | Private default, distinct sessions, writer drain, explicit overload reporting |
+
+Use a separate test environment for future authenticated TLS services, passive captures, live emulator integration and sessions at sustained disk load. Do not mark service support based on a detector test. CI runs the noninteractive build and CLI check. The desktop release gate remains local.

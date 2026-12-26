@@ -1,0 +1,16 @@
+# Environnement vérifié le 26 décembre 2026
+
+Instantané de la machine de développement, sans identifiants matériels, adresse réseau ou chemin de profil personnel. Réinspecter avant chaque nouvelle mission.
+
+| Élément | Observation |
+| --- | --- |
+| Dépôt | OpenTheDoor, branche main, HEAD initial 119923b, suivi local origin/main, dépôt de travail initialement propre. URL origin conforme au [dépôt annoncé](https://github.com/BlackPearlsDev/OpenTheDoor). Aucune synchronisation distante. |
+| Système | Windows 10 x64, build 19045, session sans élévation. Écriture vérifiée dans le dépôt. |
+| Outillage | Git 2.46.2.windows.1, Codex CLI 0.177.1. Configuration utilisateur présente, aucune modification globale. Profils de projet sous .codex. |
+| Java | Temurin 21.0.12.1 actif au départ, javac, jar, jlink et jpackage disponibles. Installations Java 8, 11 et 17 également repérées. La distribution a été produite avec Temurin x64 21.0.13.1+2 dans out/tools. |
+| Compilation | Maven et Gradle absents du PATH initial. Cache Maven présent. Maven Wrapper 3.4.0, Maven 3.10.3, POM pour Java 21. L’ancien fichier Eclipse privé ciblait Java 17 et le JAR historique. Il est inchangé. |
+| Android | SDK sous LocalAppData, platform-tools/adb 1.0.41 (37.0.1), binaire Android Emulator présent, Nox et nox_adb actifs, dossier BlueStacks MSI installé. Aucun émulateur piloté. |
+| Réseau | Ethernet actif, Hamachi signalé absent, pilote Npcap actif et DLL présente. Wireshark et TShark non trouvés dans le PATH ou le dossier standard sondé. Aucune capture démarrée. |
+| Configuration locale | Le profil historique active l’écoute étendue et le stockage brut avec HTTP sur 443. Il n’a été ni lancé ni migré. Le nouveau bureau utilise un profil local distinct. |
+
+La vérification de présence dans JavaFX teste des fichiers. Les constats sur les processus, le service Npcap et les interfaces ci-dessus viennent de l’inspection Windows de cette mission. Ils ne constituent pas une fonctionnalité du bureau.

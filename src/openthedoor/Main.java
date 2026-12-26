@@ -1,89 +1,52 @@
 package openthedoor;
 
-import openthedoor.config.ServerConfig;
-import openthedoor.net.http.HttpListenServer;
-import openthedoor.net.proxy.TcpProxyServer;
-import openthedoor.net.tcp.TcpListenServer;
-import openthedoor.scan.ApkScanner;
-import openthedoor.scan.ScanResult;
+import openthedoor.cli.Commands;
+import openthedoor.core.Workbench;
+import openthedoor.desktop.WorkspaceApp;
 import openthedoor.ui.DesktopUi;
 
-public class Main {
+import java.nio.file.Path;
+import java.util.Locale;
+
+public final class Main {
+    private Main() {}
+
     public static void main(String[] args) {
         try {
-            if (args.length == 0) {
-                DesktopUi.launch("config.properties");
-                return;
-            }
-
-            boolean cli = "--cli".equalsIgnoreCase(args[0]);
-            if ("--ui".equalsIgnoreCase(args[0])) {
-                String uiConfigPath = args.length >= 2 ? args[1] : "config.properties";
-                DesktopUi.launch(uiConfigPath);
-                return;
-            }
-
-            String configPath = cli
-                    ? (args.length >= 2 ? args[1] : "config.properties")
-                    : args[0];
-            ServerConfig config = ServerConfig.load(configPath);
-
-            int overrideOffset = cli ? 2 : 1;
-            if (args.length >= overrideOffset + 1) config.setHost(args[overrideOffset]);
-            if (args.length >= overrideOffset + 2) config.setPort(Integer.parseInt(args[overrideOffset + 1]));
-
-            printBoot(config);
-
-            String mode = config.getMode().toLowerCase().trim();
-            switch (mode) {
-                case "ui":
-                case "desktop":
-                    DesktopUi.launch(configPath);
-                    break;
-
-                case "tcp":
-                case "listen":
-                case "tcp-listen":
-                case "auto":
-                    new TcpListenServer(config).start();
-                    break;
-
-                case "http":
-                case "http-listen":
-                    new HttpListenServer(config).start();
-                    break;
-
-                case "proxy":
-                case "tcp-proxy":
-                    new TcpProxyServer(config).start();
-                    break;
-
-                case "apk":
-                case "apk-scan":
-                    ScanResult result = new ApkScanner(config.getApkPath()).scan();
-                    result.writeMarkdown(config.getScanOutput());
-                    System.out.println(result.toConsoleString());
-                    System.out.println("[SCAN] Report written to: " + config.getScanOutput());
-                    break;
-
-                default:
-                    throw new IllegalArgumentException("Unknown mode: " + config.getMode());
-            }
+            launch(args);
         } catch (Exception e) {
-            System.err.println("[BOOT] Fatal error:");
-            e.printStackTrace();
+            String message = e instanceof NumberFormatException ? "Port must be 1–65535" : e.getMessage();
+            System.err.println("[ERROR] " + (message == null ? e.getClass().getSimpleName() : message));
+            System.exit(1);
         }
     }
 
-    private static void printBoot(ServerConfig config) {
-        System.out.println("==================================================");
-        System.out.println("[BOOT] OpenTheDoor");
-        System.out.println("[BOOT] Host: " + config.getHost());
-        System.out.println("[BOOT] Port: " + config.getPort());
-        System.out.println("[BOOT] Mode: " + config.getMode());
-        if (config.getTargetHost() != null && !config.getTargetHost().isEmpty()) {
-            System.out.println("[BOOT] Target: " + config.getTargetHost() + ":" + config.getTargetPort());
+    static void launch(String[] args) throws Exception {
+        String command = args.length == 0 ? "--desktop" : args[0].toLowerCase(Locale.ROOT);
+        switch (command) {
+            case "--desktop" -> WorkspaceApp.open();
+            case "--ui", "--legacy-ui" -> DesktopUi.launch(args.length >= 2 ? args[1] : "config.properties");
+            case "--version" -> System.out.println("OpenTheDoor " + Workbench.VERSION);
+            case "--help", "-h" -> System.out.println("""
+                    OpenTheDoor
+                      --desktop                         JavaFX desktop (default)
+                      --ui [config.properties]          Classic configuration editor
+                      --cli [config.properties [host [port]]]
+                      --doctor [port]                   Local environment and port check
+                      --version
+                    Modes: auto, tcp-listen, http-listen (plain HTTP), tcp-proxy, apk-scan
+                    """);
+            case "--doctor" -> Commands.doctor(args);
+            default -> {
+                int offset = command.equals("--cli") ? 1 : 0;
+                Path file = Path.of(args.length > offset ? args[offset] : "config.properties");
+                var config = Commands.configuration(args, offset, file);
+                if (config.getMode().equalsIgnoreCase("ui") || config.getMode().equalsIgnoreCase("desktop")) {
+                    DesktopUi.launch(file.toString());
+                } else {
+                    Commands.run(config, file);
+                }
+            }
         }
-        System.out.println("==================================================");
     }
 }

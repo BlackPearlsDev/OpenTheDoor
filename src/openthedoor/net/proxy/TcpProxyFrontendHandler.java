@@ -23,23 +23,28 @@ public class TcpProxyFrontendHandler extends ChannelInboundHandlerAdapter {
     @Override
     public void channelActive(final ChannelHandlerContext ctx) {
         final Channel inboundChannel = ctx.channel();
-        System.out.println("[PROXY] Client connected: " + inboundChannel.remoteAddress());
+        System.out.println("[PROXY] Client connected");
 
         Bootstrap b = new Bootstrap();
         b.group(workerGroup)
                 .channel(NioSocketChannel.class)
                 .option(ChannelOption.AUTO_READ, false)
                 .option(ChannelOption.TCP_NODELAY, true)
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 10000)
                 .handler(new TcpProxyBackendHandler(inboundChannel, logger));
 
         ChannelFuture f = b.connect(config.getTargetHost(), config.getTargetPort());
         outboundChannel = f.channel();
         f.addListener((ChannelFutureListener) future -> {
             if (future.isSuccess()) {
-                System.out.println("[PROXY] Connected to target: " + config.getTargetHost() + ":" + config.getTargetPort());
-                inboundChannel.read();
+                if (!inboundChannel.isActive()) {
+                    future.channel().close();
+                } else {
+                    System.out.println("[PROXY] Connected to target");
+                    inboundChannel.read();
+                }
             } else {
-                System.out.println("[PROXY] Target connection failed: " + future.cause().getMessage());
+                System.err.println("[PROXY] Target connection failed: " + future.cause().getClass().getSimpleName());
                 inboundChannel.close();
             }
         });
@@ -65,17 +70,19 @@ public class TcpProxyFrontendHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
-        System.out.println("[PROXY] Client disconnected: " + ctx.channel().remoteAddress());
+        System.out.println("[PROXY] Client disconnected");
         closeOnFlush(outboundChannel);
     }
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-        System.out.println("[PROXY] Frontend exception: " + cause.getMessage());
+        System.err.println("[PROXY] Frontend exception: " + cause.getClass().getSimpleName());
         closeOnFlush(ctx.channel());
     }
 
     static void closeOnFlush(Channel ch) {
-        if (ch != null && ch.isActive()) ch.writeAndFlush(io.netty.buffer.Unpooled.EMPTY_BUFFER).addListener(ChannelFutureListener.CLOSE);
+        if (ch == null) return;
+        if (ch.isActive()) ch.writeAndFlush(io.netty.buffer.Unpooled.EMPTY_BUFFER).addListener(ChannelFutureListener.CLOSE);
+        else ch.close();
     }
 }
