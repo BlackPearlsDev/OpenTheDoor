@@ -1,4 +1,10 @@
-# OpenTheDoor 3.0.0-dev.8 · Windows guide
+# OpenTheDoor 3.0.0-dev.9 · Windows guide
+
+## Build a local test server
+
+Open **Servers** and select the Orbite demo. Save it, open the test tab and run the nine cases. Use the simulator to step through READY, PING and INC, or edit the graph to change a reply. All these steps work offline. For a live test, save and validate the changes, then explicitly confirm startup on this PC. Use the displayed loopback port and stop the server after testing.
+
+For a simple server keep the wizard defaults PING and PONG, select TCP with port 0 and create the simulation. The reply should end in 0D 0A. Try a different request and check that the server remains silent. From Protocol Lab you can create a server with no reply actions yet. Choose the behavior yourself. Archived versions and private exports can contain sensitive values. Read the [migration guide](SERVER_MIGRATION.md) and review [V8](CODEX_V8.md) before sharing.
 
 ## Understand a message
 
@@ -119,7 +125,7 @@ In **Projects → Storage and transfers**, **Change workspace** opens a differen
 
 - **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
 - **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
-- **Export for Codex** creates a 63-file local V7 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and captures and review before sharing. Nothing is uploaded automatically.
+- **Export for Codex** creates a 75-file local V8 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and captures and review before sharing. Nothing is uploaded automatically.
 
 ## Existing configurations
 

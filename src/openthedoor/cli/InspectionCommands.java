@@ -9,6 +9,7 @@ import openthedoor.inspection.binary.BinaryTools;
 import openthedoor.scan.*;
 import openthedoor.storage.*;
 import openthedoor.lab.*;
+import openthedoor.scenario.*;
 import openthedoor.storage.InspectionService.*;
 
 /** Explicit private output. Never execute an input, launch an adapter or echo an exception containing a secret. */
@@ -35,8 +36,11 @@ public final class InspectionCommands {
             int count=switch(cmd){
                 case "demo","list" -> 4;
                 case "codex" -> 5;
-                case "lab-demo","profiles","notes","groups","comparisons" -> 5;
-                case "lab-import" -> 6;
+                case "server-demo","server-list","lab-demo","profiles","notes","groups","comparisons" -> 5;
+                case "lab-import","server-import" -> 6;
+                case "server-test","server-validate" -> 7;
+                case "server-run" -> 8;
+                case "server-export" -> 9;
                 case "lab-test","lab-apply","lab-add","lab-export" -> 8;
                 case "bytes","read","group" -> 6;
                 case "decode","inflate","follow","members","add","raw" -> 7;
@@ -59,7 +63,23 @@ public final class InspectionCommands {
                             if(s.id().matches("[a-f0-9-]{1,40}"))out.println((s.capture()?"C/":"L/")+s.id()+" "+item.count());
                         }
                     }
-                    case "codex" -> ShareArchive.codexV7(store,project,local(args[4]));
+                    case "codex" -> ShareArchive.codexV8(store,project,local(args[4]));
+                    case "server-demo","server-list","server-test","server-validate","server-run","server-import","server-export" -> {
+                        var db=new ServerStore(store,project);
+                        if(cmd.equals("server-demo"))out.println(db.create(ScenarioKit.template("DEMO")).id());
+                        else if(cmd.equals("server-list"))for(var s:db.servers(false))
+                            out.println(JSON.toJson(Map.of("id",s.id(),"version",s.version(),"name",s.name())));
+                        else if(cmd.equals("server-import"))out.println(db.create(ServerFiles.copy(local(args[4]))).id());
+                        else{
+                            var s=db.get(args[4],Integer.parseInt(args[5]));
+                            switch(cmd){
+                                case "server-validate" -> out.println(JSON.toJson(ScenarioEngine.validate(s)));
+                                case "server-test" -> out.println(JSON.toJson(ServerRuntime.test(db,s,()->false)));
+                                case "server-run" -> ScenarioRunner.serve(store,project,s,Integer.parseInt(args[6]),out);
+                                case "server-export" -> ServerFiles.write(local(args[7]),args[6],s);
+                            }
+                        }
+                    }
                     case "lab-demo" -> out.println(new LabService(store,project).installDemo().id());
                     case "profiles" -> out.println(JSON.toJson(new LabService(store,project).db.profiles(false)));
                     case "lab-import" -> out.println(LabFiles.importNew(new LabService(store,project),local(args[4])).id());

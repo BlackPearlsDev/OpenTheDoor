@@ -23,3 +23,5 @@ Instantané de la machine de développement, sans identifiants matériels, adres
 | Configuration locale | Le profil historique active l’écoute étendue et le stockage brut avec HTTP sur 443. Il n’a été ni lancé ni migré. Le nouveau bureau utilise un profil local distinct. |
 
 La vérification de présence dans JavaFX teste des fichiers. Les constats sur les processus, le service Npcap et les interfaces ci-dessus viennent de l’inspection Windows de cette mission. Ils ne constituent pas une fonctionnalité du bureau.
+
+Phase 00.9. Les [mesures des scénarios](docs/SERVER_BENCHMARKS.md) utilisent le même JDK 21. Les essais Npcap ciblent uniquement des sockets de test ouverts par le banc sur 127.0.0.1. L’exécution du projet serveur exporté utilise son propre dossier de travail. Le test du portable utilise OPENTHEDOOR_HOME dans un répertoire neuf.

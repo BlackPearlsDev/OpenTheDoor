@@ -1,4 +1,20 @@
-# Command-line reference · 3.0.0-dev.8
+# Command-line reference · 3.0.0-dev.9
+
+## Servers
+
+Use a private terminal, an existing local workspace, the project UUID and an explicit acknowledgement. Close the desktop before opening the same workspace. The demo installs the fictitious Orbite protocol with nine cases. The CLI uses the same compiler, test service, server runtime and private exporter as the desktop. CLI exports include the full suite. Use the desktop for a subset.
+
+```text
+--inspect <root> <project> server-demo --private
+--inspect <root> <project> server-list --private
+--inspect <root> <project> server-validate <server> <version> --private
+--inspect <root> <project> server-test <server> <version> --private
+--inspect <root> <project> server-export <server> <version> <JSON|ZIP|MD|JAVA> <new-file> --private
+--inspect <root> <project> server-import <file.json-or-zip> --private
+--inspect <root> <project> server-run <server> <version> <seconds> --private
+```
+
+Read the test JSON `status` and individual results. A successful command only confirms that reporting succeeded. Only `server-run` starts listeners, on 127.0.0.1 for 1 to 3 600 seconds. Use the desktop for HTTPS and WSS with an explicit test certificate. No passwords in command arguments. No raw recording or persistent variable restore on the CLI. Keep JSON, Markdown, archives and Java exports private. Use `codex` for a separate review package.
 
 ## Protocol Lab
 
@@ -14,7 +30,7 @@ Use the same workspace and project UUID as for inspection. Replace placeholders,
 --inspect <root> <project> lab-import <profile.json-or-zip> --private
 ```
 
-Other cohorts are VALIDATION, INCOMPATIBLE and COUNTEREXAMPLE. An import always creates a new local identity. Profile exports may contain private values. For redacted sharing use the existing codex command, now [V7](CODEX_V7.md).
+Other cohorts are VALIDATION, INCOMPATIBLE and COUNTEREXAMPLE. An import always creates a new local identity. Profile exports may contain private values. For redacted sharing use the existing codex command, now [V8](CODEX_V8.md).
 
 ## Client hints and inspection
 
@@ -49,7 +65,7 @@ Use `C/<capture-id>` or `L/<listener-session-uuid>` as the source. Append `/P/<s
 
 For `search`, flow 0 with P searches all events in one source. A and B require a positive flow. Select TEXT, HEX, BASE64, BITS, REGEX or a numeric kind such as UINT16_LE. Results include private context and stop at 500 hits. For `framing` use FIXED with a positive width or DELIMITER with a hex delimiter. For U16_BE, U16_LE, U32_BE, U32_LE and VARINT pass `1 00` for unused parameters. Supported annotation kinds are RANGE, PACKET, MESSAGE, FLOW, FIELD, DIFFERENCE, FRAMING and STRUCTURE.
 
-See the [decoder limits](DECODER_CAPABILITIES.md) and [workflow](PACKET_INSPECTOR.md). Reconstruction, expert detection, annotation and comparison save project metadata. The separate BIN export only writes a new file. Codex V7 omits raw data.
+See the [decoder limits](DECODER_CAPABILITIES.md) and [workflow](PACKET_INSPECTOR.md). Reconstruction, expert detection, annotation and comparison save project metadata. The separate BIN export only writes a new file. Codex V8 omits raw data.
 
 ## Capture and discovery
 

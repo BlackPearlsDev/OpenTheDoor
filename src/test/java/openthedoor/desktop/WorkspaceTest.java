@@ -134,6 +134,7 @@ class WorkspaceTest {
             ObservationWorkflow.check(this);
             InspectorWorkflow.check(this);
             LabWorkflow.check(this);
+            ServerWorkflow.check(this);
             DiscoveryWorkflow.check(this);
             if (uiError.get() != null) throw new AssertionError("JavaFX event failed", uiError.get());
         } finally {

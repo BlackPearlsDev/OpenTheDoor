@@ -97,6 +97,10 @@ public final class ShareArchive {
         codex(store,p,file,7);
     }
 
+    public static void codexV8(ProjectStore store,Project p,Path file)throws SQLException,IOException {
+        codex(store,p,file,8);
+    }
+
     private static void codex(ProjectStore store,Project p,Path file,int schema) throws SQLException,IOException {
         boolean extended=schema>=2;
         create(file, zip -> {
@@ -267,6 +271,7 @@ public final class ShareArchive {
             var capture=new CaptureShare(db,zip,aliases,hypotheses,schema>=6?sessions:null);
             capture.write(manifest);
             if(schema>=7)capture.protocols(manifest);
+            if(schema>=8)capture.servers(manifest);
             db.rollback();
             entry(zip,"MANIFEST.json",JSON.toJson(manifest));
         }

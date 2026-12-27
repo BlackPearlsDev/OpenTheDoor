@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-dev.9 · 2026-12-27 · Phase 00.9
+
+- Added the bilingual Servers workspace, guided creation, graph editor, immutable versions, typed variables and session states.
+- Added deterministic simulation, stepping, assertions, local monitoring, nine templates including Orbite and explicit loopback execution on six transports.
+- Added filtered Codex V8 sharing with 75 entries and schema 10 migration with verified backup. Private exchange supports JSON, ZIP, Markdown and a Java 21 laboratory project.
+- Preserved Protocol Lab profiles as pinned snapshots. Existing observations never become executable replies automatically.
+
 ## 3.0.0-dev.8 · 2026-12-27 · Phase 00.8
 
 - Added visual protocol design, framing suggestions, bounded declarative codecs, synthetic generation, the Orbite offline demo and bilingual test tools.

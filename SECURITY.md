@@ -2,7 +2,7 @@
 
 OpenTheDoor is for authorized local tests, preservation and interoperability. Use synthetic data wherever possible. Never automate the bypass of identity checks, TLS protections, purchase controls or anti-cheat. No feature changes the system trust store, firewall, hosts file or global network configuration.
 
-The [Protocol Lab](docs/PROTOCOL_LAB.md) trusts neither imported profiles nor synthetic archives. Keep private JSON, ZIP, CSV, Markdown, generated BIN, backups and the shared local library private. Profile metadata and constants may themselves identify a service. Review [V7](docs/CODEX_V7.md) separately. It is the redacted sharing format. No decryption, code execution or network operation is part of the decoder. A local validation result never authorizes replay.
+The [Protocol Lab](docs/PROTOCOL_LAB.md) trusts neither imported profiles nor synthetic archives. Keep private JSON, ZIP, CSV, Markdown, generated BIN, backups and the shared local library private. Profile metadata and constants may themselves identify a service. Review [V8](docs/CODEX_V8.md) separately. It is the redacted sharing format. No decryption, code execution or network operation is part of the decoder. A local validation result never authorizes replay.
 
 The dev.8 dependency review returned no matching OSV record for the 34 queried Maven coordinates, including JNA. All 22 runtime JARs matched the dev.7 build. This is a point-in-time check and does not cover all native components or newly reported issues.
 
@@ -19,7 +19,7 @@ Only start services on authorized interfaces. A private address or wildcard can 
 - The scanner reads entries as streams without extracting or executing them. It checks paths, end records, size, depth and entry limits. ZIP validation covers the supported subset. It does not attest to the safety or authenticity of the client. SHA-256 identifies content.
 - Static analysis reads client data locally. Stored strings, previews, field values, investigation notes and manual labels can include secrets. Protect the entire SQLite project and its backups. Build 00.4 never runs imported code. XML processing disables DTD and external entity resolution. Regex search uses the bounded [RE2/J](https://github.com/google/re2j) 1.9 engine. See the [reader budgets](docs/ANALYZER_ARCHITECTURE.md).
 - Use the [inspector](docs/PACKET_INSPECTOR.md) on authorized evidence only. Rendered bytes, decoded bodies, the clipboard, notes, derived scratch files, CLI history and private BIN exports can contain secrets. A shared port may include traffic outside a game. Validate the complete filter before capture. Keep referenced captures under your control. Missing or changed inputs must never be replaced silently.
-- Review reports and the Codex V7 archive use controlled labels, measurements, aliases and file hashes. Hashes can identify known files. The string CSV requires a separate explicit choice to include values. The exported archive is local. Review it before sharing.
+- Review reports and the Codex V8 archive use controlled labels, measurements, aliases and file hashes. Hashes can identify known files. The string CSV requires a separate explicit choice to include values. The exported archive is local. Review it before sharing.
 - Legacy summaries omit URL credentials, queries and fragments. Some common token path patterns are redacted. Filenames, paths, literal values and hosts can still identify people or services. Review before sharing. The scanner writes regular Markdown or text reports. No automatic upload.
 - When explicitly enabled, raw recording may contain credentials, private messages, addresses and binary secrets. HTTP request dumps omit the URI and request headers. Bodies remain byte-for-byte, including any secrets. Provide a private log directory with appropriate permissions and delete unneeded sessions.
 - The writer bounds queued and in-flight work to 8,192 ordinary entries and 32 MiB of snapshots, plus 256 reserved lifecycle slots. TCP readers slow down at the high watermark. Rejections and incomplete writes are reported separately. A broken storage device may also prevent the final status update. Check interrupted sessions after restart. The compatibility file output has no quota.
@@ -53,3 +53,9 @@ Upstream notices are under distribution/licenses, including the [RE2/J notice](d
 ## Reporting
 
 Send a minimal synthetic example privately to the maintainer using an available private channel. Include the version and observed impact. Never attach credentials, proprietary clients, raw sessions or real customer traffic to public issues.
+
+## Local scenarios
+
+Treat imported JSON and synthetic inputs as private, untrusted data. The graph language has no shell, arbitrary code, SQL, file path or outbound request action. Only a user-selected fixture can contribute file bytes to a reply. Runtime selection is bound to the embedded profile revision. Start explicitly on 127.0.0.1 and stop after the experiment. No client is launched or redirected. HTTPS and WSS require a test identity and normal client trust. Never place real credentials in literals, fixtures, logs or exports. The private Java ZIP includes executable code, so review its provenance before building. Use [V8](docs/CODEX_V8.md) for filtered reviews. See [limits](docs/SCENARIO_ENGINE.md) and [local files](docs/SERVER_EXPORTER.md).
+
+The dev.9 OSV check covered 34 Maven coordinates with no matching advisory in the response. This snapshot does not establish safety for all native or future versions.

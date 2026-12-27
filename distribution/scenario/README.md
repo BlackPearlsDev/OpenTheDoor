@@ -1,0 +1,7 @@
+# OpenTheDoor · Laboratoire local / Local lab
+
+Conservez cette archive en privé. Avec le JDK 21 dans le PATH, ouvrez ce dossier et lancez **build.cmd**. La compilation et les essais utilisent les bibliothèques fournies. Vérifiez le résultat PASS et les scénarios dans **server.json** avant de lancer **run.cmd**. La durée est de cinq minutes. Le port apparaît après 127.0.0.1. Arrêt anticipé par Ctrl+C. Aucun accès distant. Chaque lancement crée un projet de laboratoire dans workspace. Ne partagez pas ce dossier.
+
+Keep the archive private. Install JDK 21 on PATH and run **build.cmd** for the offline build and fixture suite. Review **server.json** and require PASS before running **run.cmd**. It listens locally for five minutes. Each run creates a private project under workspace. Stop with Ctrl+C. No automatic capture of raw data. TLS endpoints require the desktop application and an explicitly selected test certificate. No private keys are packaged.
+
+Optional Maven build with **mvnw.cmd clean package** (Maven and plugins may download on first use). Run **java -cp "target/classes;lib/*" ServerTest** separately. The offline build does not depend on Maven. No tests selected gives NOT TESTED and a nonzero exit. The editable JSON includes embedded profiles and the selected synthetic tests. The manifest identifies the original export. Re-export to update its digest. JavaFX and Npcap are not required. See LICENSE and licenses for redistribution terms.

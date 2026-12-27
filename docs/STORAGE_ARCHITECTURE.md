@@ -1,4 +1,8 @@
-# Persistent storage in 3.0.0-dev.8
+# Persistent storage in 3.0.0-dev.9
+
+## Schema 10
+
+[Server migration](SERVER_MIGRATION.md) adds five tables to the existing project database. A revision holds the graph, embedded profile snapshots, variable definitions, state list and synthetic test inputs. A report references the immutable revision. The final live report and optional persistent values share one transaction. Each start uses temporary listener slots and ordinary V2 session records. Resetting simulation data leaves packet evidence untouched.
 
 ## Schema 9
 

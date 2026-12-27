@@ -25,6 +25,10 @@ public final class NetworkService implements AutoCloseable {
         volatile long started;
         volatile ConnectionManager manager;
         NettyTransport server;
+        ListenerApplication application;
+        void editable(){
+            if(application!=null)throw new IllegalStateException("SCENARIO");
+        }
         Slot(ListenerConfig c){config=c;port=c.port();}
         ListenerView view(){
             var m=manager;
@@ -82,12 +86,14 @@ public final class NetworkService implements AutoCloseable {
     public synchronized void save(ListenerConfig c){
         load();
         var old=slots.get(c.id());
+        if(old!=null)old.editable();
         if(old!=null && old.active())throw new IllegalStateException("ACTIVE");
         if(store.open(project.id()).archived())throw new IllegalStateException("ARCHIVED");
         data.save(c);
         slots.put(c.id(),new Slot(c));
     }
     public synchronized ListenerConfig duplicate(String id){
+        slot(id).editable();
         String name=slot(id).config.name();
         var copy=slot(id).config.copy(name.substring(0,Math.min(name.length(),75))+" (2)");
         save(copy);
@@ -95,6 +101,7 @@ public final class NetworkService implements AutoCloseable {
     }
     public synchronized void delete(String id){
         usable();
+        slot(id).editable();
         if(slot(id).active())throw new IllegalStateException("ACTIVE");
         data.remove(id);
         slots.remove(id);
@@ -132,6 +139,33 @@ public final class NetworkService implements AutoCloseable {
     public synchronized void start(String id,boolean record,char[] password){
         load();
         var s=slot(id);
+        s.editable();
+        bind(s,record,password);
+    }
+
+    /** Temporary listener with normal capture history, never added to saved configurations. */
+    public synchronized void startScenario(ListenerConfig c, boolean record, char[] password, ListenerApplication app){
+        load();
+        if(!c.host().equals("127.0.0.1") || c.echo() || !c.mockDir().isEmpty() || !c.mocks().isEmpty())
+            throw new IllegalArgumentException("SCENARIO");
+        var s=new Slot(c);
+        s.application=Objects.requireNonNull(app);
+        if(slots.putIfAbsent(c.id(),s)!=null)throw new IllegalArgumentException("ID");
+        bind(s,record,password);
+        if(s.state!=State.RUNNING){
+            slots.remove(c.id(),s);
+            throw new IllegalStateException(s.error);
+        }
+    }
+
+    public synchronized void releaseScenario(String id,ListenerApplication owner){
+        var s=slots.get(id);
+        if(s==null || owner==null || owner!=s.application)return;
+        stop(id);
+        slots.remove(id,s);
+    }
+
+    private void bind(Slot s,boolean record,char[] password){
         if(s.active())return;
         var c=s.config;
         s.state=State.STARTING;s.started=System.currentTimeMillis();s.manager=null;s.port=c.port();s.error="";
@@ -146,6 +180,7 @@ public final class NetworkService implements AutoCloseable {
             cfg.setCapture(new CaptureTarget(current.database(),current.id(),current.quotaBytes()));
             var logger=new SessionLogger(cfg,c.transport().name().toLowerCase(Locale.ROOT)+"-listen",8192,16*1024*1024);
             var events=new ConnectionManager(c,logger,bus,()->unexpected(s,logger.sessionId()));
+            events.attach(s.application);
             s.manager=events;
             data.begin(logger.sessionId(),c);
             phase="INTERFACE";
@@ -204,7 +239,7 @@ public final class NetworkService implements AutoCloseable {
         finish(s);
         s.state=s.error.isEmpty()?State.STOPPED:State.FAILED;
     }
-    public synchronized void restart(String id,boolean record,char[] password){stop(id);start(id,record,password);}
+    public synchronized void restart(String id,boolean record,char[] password){slot(id).editable();stop(id);start(id,record,password);}
     public synchronized void stopAll(){for(String id:slots.keySet())stop(id);}
     @Override public synchronized void close(){
         if(closed)return;

@@ -1,12 +1,14 @@
 # OpenTheDoor contributor instructions
 
-Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_8.md) before changing behavior. Respond to the owner in plain French. Keep messages, messagesNetwork, messagesDiscovery, messagesTools, messagesObserve, messagesInspector, messagesActions, messagesLab and messagesResults key sets paired in English and French. Use the [network guide](docs/NETWORK_ENGINE.md) for session boundaries and [transport matrix](docs/SUPPORTED_PROTOCOLS.md) for measured support. Verify facts and record evidence.
+Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_9.md) before changing behavior. Respond to the owner in plain French. Keep messages, messagesNetwork, messagesDiscovery, messagesTools, messagesObserve, messagesInspector, messagesActions, messagesLab, messagesResults, messagesServers and messagesScenario key sets paired in English and French. Use the [network guide](docs/NETWORK_ENGINE.md) for session boundaries and [transport matrix](docs/SUPPORTED_PROTOCOLS.md) for measured support. Verify facts and record evidence.
 
 Consult [capture mode boundaries](docs/CAPTURE_ENGINE.md) and [privacy controls](docs/CAPTURE_PRIVACY.md). Use generated data for tests. Keep native integration tests explicit and confined to owned loopback endpoints. Keep unknown loss statistics nullable.
 
 Preserve the [inspection model](docs/PACKET_INSPECTOR.md), the distinction between source and derived offsets, the [integrity rules](docs/STREAM_INTEGRITY.md) and proof verification. Re-run the inspector, scanner cancellation and migration checks before release.
 
 Read the [lab contracts](docs/PROTOCOL_LAB.md), [schema](docs/PROTOCOL_DEFINITION_FORMAT.md), [test rules](docs/PROTOCOL_VALIDATION.md), [migration](docs/LAB_MIGRATION.md) and [Codex V7 exclusions](docs/CODEX_V7.md) for lab changes. Keep the profile language closed, limit decoding and preserve independent holdouts and immutable evidence. Re-run the synthesis and comparison workflows with the [benchmarks](docs/PROTOCOL_BENCHMARKS.md).
+
+For server work read [engine](docs/SCENARIO_ENGINE.md), [graph](docs/VISUAL_SERVER_BUILDER.md), [runtime limits](docs/SESSION_CONTEXT.md), [transports](docs/SCENARIO_TRANSPORTS.md), [storage](docs/SERVER_MIGRATION.md) and [Codex V8](docs/CODEX_V8.md). Keep the offline and live interpreter shared. Verify two simultaneous clients, a generated standalone project and the [benchmark cases](docs/SERVER_BENCHMARKS.md).
 
 ## Coordination
 

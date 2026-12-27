@@ -1,0 +1,24 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>local.example</groupId>
+  <artifactId>laboratory</artifactId>
+  <version>1.0</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build><plugins>
+    <plugin><artifactId>maven-compiler-plugin</artifactId><version>3.16.0</version>
+      <configuration>
+        <compilerArgs>
+          <arg>-classpath</arg>
+          <arg>${project.basedir}/lib/server-engine.jar</arg>
+        </compilerArgs>
+      </configuration>
+    </plugin>
+    <plugin><artifactId>maven-clean-plugin</artifactId><version>3.5.0</version></plugin>
+    <plugin><artifactId>maven-resources-plugin</artifactId><version>3.5.0</version></plugin>
+    <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.7.0</version></plugin>
+    <plugin><artifactId>maven-jar-plugin</artifactId><version>3.5.1</version></plugin>
+  </plugins></build>
+</project>

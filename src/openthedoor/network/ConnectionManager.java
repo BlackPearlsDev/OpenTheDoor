@@ -13,6 +13,9 @@ final class ConnectionManager implements TransportEvents {
     final SessionLogger writer;
     private final NetworkEventBus bus;
     private final Runnable onFailure;
+    private ListenerApplication application;
+    void attach(ListenerApplication app){application=app;}
+    public ListenerApplication application(){return application;}
     private final Map<Long,Connection> active=new LinkedHashMap<>();
     private final ArrayDeque<Peer> history=new ArrayDeque<>();
     private long received,sent,inBytes,outBytes,priorIn,priorOut,prior=System.nanoTime();
@@ -38,6 +41,9 @@ final class ConnectionManager implements TransportEvents {
         config=c; writer=logger; bus=target; this.onFailure=onFailure;
     }
     public synchronized long open(Channel channel,InetSocketAddress remote){
+        if(application!=null && (remote==null || remote.getAddress()==null || !remote.getAddress().isLoopbackAddress())){
+            error(0,"INTERFACE"); return 0;
+        }
         if(ended || active.size()>=config.maxConnections() || !writer.stats().error().isEmpty()){
             error(0,"LIMIT"); return 0;
         }
@@ -50,6 +56,7 @@ final class ConnectionManager implements TransportEvents {
     public synchronized void close(long id){
         var c=active.remove(id);
         if(c==null)return;
+        if(application!=null)application.disconnected(id,c.error);
         writer.closeConnection(id,c.info());
         if(history.size()>=256)history.removeFirst();
         history.addLast(c.snapshot(id,System.currentTimeMillis()));
@@ -87,11 +94,13 @@ final class ConnectionManager implements TransportEvents {
     public synchronized void error(long id,String code){
         var c=active.get(id);
         if(c!=null)c.error=code;
+        else if(application!=null)application.refused(code);
         lastError=code;
         notice(id,"ERROR",code);
     }
     public synchronized void rejected(long id,int size,String code){
         if(ended)return;
+        if(application!=null)application.refused(code);
         writer.reject(size);received++;inBytes+=size;
         var c=active.get(id);
         if(c!=null){c.error=code;c.in++;c.inSize+=size;c.last=System.currentTimeMillis();}

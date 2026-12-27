@@ -1,6 +1,7 @@
 package openthedoor.network;
 
 import io.netty.channel.*;
+import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.http.websocketx.*;
 import io.netty.util.ReferenceCountUtil;
 
@@ -16,6 +17,16 @@ final class WebSocketTransport extends SimpleChannelInboundHandler<WebSocketFram
     private WebSocketTransport(StreamLink link, boolean echo) {
         this.link = link;
         this.echo = echo;
+    }
+
+    static void connected(ChannelHandlerContext ctx, StreamLink link) {
+        if (link.app != null) link.connect(ctx, new ListenerApplication.ReplyPort(ctx.channel(), answer -> {
+            var body = Unpooled.wrappedBuffer(answer.bytes());
+            return write(link, ctx, answer.binary() ? new BinaryWebSocketFrame(body) : new TextWebSocketFrame(body));
+        }, () -> {
+            if (ctx.channel().isActive())
+                write(link, ctx, new CloseWebSocketFrame(1000, "")).addListener(ChannelFutureListener.CLOSE);
+        }));
     }
 
     static void install(ChannelHandlerContext ctx, StreamLink link, ListenerConfig config) {
@@ -85,12 +96,15 @@ final class WebSocketTransport extends SimpleChannelInboundHandler<WebSocketFram
 
     @Override protected void channelRead0(ChannelHandlerContext ctx, WebSocketFrame frame) {
         if (closing) return;
-        link.read(kind(frame), "", snapshot(frame.content()));
+        byte[] bytes = snapshot(frame.content());
+        link.read(kind(frame), "", bytes);
         if (frame instanceof CloseWebSocketFrame) {
             closing = true;
             write(link, ctx, frame.retain()).addListener(ChannelFutureListener.CLOSE);
         } else if (frame instanceof PingWebSocketFrame) {
             write(link, ctx, new PongWebSocketFrame(frame.content().retain()));
+        } else if (link.app != null && (frame instanceof BinaryWebSocketFrame || frame instanceof TextWebSocketFrame)) {
+            link.receive(ctx, bytes, frame instanceof BinaryWebSocketFrame, null);
         } else if (echo && (frame instanceof BinaryWebSocketFrame || frame instanceof TextWebSocketFrame)) {
             write(link, ctx, frame.retain());
         }

@@ -128,7 +128,10 @@ final class LabPane extends LabUi {
             tips.setId("lab-tips");
             var card=panel(8,label(t("intro"),"section"),note(t("introHelp")),
                     actions(btn("demo",this::demo,"primary"),btn("inspect",()->ui.navigate("inspector")),btn("create",this::create)),
-                    origin,tips);
+                    origin,tips,actions(btn("testServer",()->{
+                        if(editedJson!=null){say(t("applyFirst"));return;}
+                        ui.servers.fromProfile(draft);
+                    }),note(t("testServerHelp"))));
             var steps=stack(label(t("path"),"section"),
                     row(10,btn("one",()->select(2)),note(t("oneHint"))),
                     row(10,btn("two",()->select(1)),note(t("twoHint"))),

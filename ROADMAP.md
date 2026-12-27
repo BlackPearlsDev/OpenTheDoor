@@ -1,6 +1,6 @@
 # OpenTheDoor roadmap
 
-See the [00.8 report](docs/DELIVERY_00_8.md) for delivered scope. Later stages are proposals subject to validation.
+See the [00.9 report](docs/DELIVERY_00_9.md) for delivered scope. Later stages are proposals subject to validation.
 
 | Stage | Work and completion evidence |
 | --- | --- |
@@ -12,7 +12,8 @@ See the [00.8 report](docs/DELIVERY_00_8.md) for delivered scope. Later stages a
 | 00.6 · 3.0.0-dev.6 | Optional Npcap, streaming PCAP and PCAPNG, flow and DNS evidence, graph, links to investigations, Codex V5 and schema 7. Physical adapters and Android captures need further validation. |
 | 00.7 · 3.0.0-dev.7 | Guided client observation, packet inspector, TCP reconstruction, binary tools, saved evidence and Codex V6. Continue physical interface and Android validation. |
 | 00.8 · 3.0.0-dev.8 | [Protocol Lab](docs/PROTOCOL_LAB.md), JSON profiles, visual design, corpus validation, synthetic generation, pinned revisions, offline demo, Codex V7 and schema 9. |
-| 00.9 · next | Visual Server Builder & Local Scenario Engine. Start with explicit synthetic inputs and reviewed transitions on loopback. Keep the receiver independent and never infer rules from timing alone. |
+| 00.9 · 3.0.0-dev.9 | [Visual Server Builder](docs/VISUAL_SERVER_BUILDER.md), local scenarios, tests, standalone Java export, Codex V8 and schema 10. |
+| 00.10 · next | Plugin Ecosystem & Extensibility Framework. Start with versioned interfaces, explicit permissions, isolation, revocation and tests for a bundled example. |
 | 3.0 | Finish client analysis, provenance, explicit limit controls, generic endpoint explorer, engine evidence, project dashboard, full French parity and migration from the classic editor |
 | 3.1 | Consolidate authorized passive discovery and capture import after 00.6. Extend network diagnostics and cross-client interoperability. |
 | 3.2 | Packet inspector and protocol lab, TCP stream reconstruction, framing, comparisons, decoder profiles, indexed sessions, quotas and rotation |
@@ -26,3 +27,5 @@ See the [00.8 report](docs/DELIVERY_00_8.md) for delivered scope. Later stages a
 Retain held-out builds and version pairs, additional Unity variants and native IL2CPP, Flash and AIR clients, complex Android resources, recall and false-negative monitoring, a second Windows computer after reboot, and SQLite timing variance under controlled disk load. Recheck multi-writer contention, long-running traffic, large messages and independent device interoperability.
 
 Track actual support in the [format matrix](docs/SUPPORTED_FORMATS.md). Engine-specific rules belong in separate components. Transport support must record detection, decoding, listening, client and server status separately. No planning entry implies runtime support.
+
+Continue physical Ethernet and Wi-Fi, Android hardware, Nox, Android Emulator, a second Windows computer, more Unity layouts, Flash and AIR. Retain the codec backlog for MessagePack, CBOR, BSON, Protocol Buffers, AMF, LZ4, Zstandard and Brotli. Measure SQLite variability and shutdown under pressure. Keep Windows signing, independent per-state timers, complex nested response editing and certificate handling for exported projects on the backlog.

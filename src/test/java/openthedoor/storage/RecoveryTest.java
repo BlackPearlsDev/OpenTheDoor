@@ -18,7 +18,7 @@ class RecoveryTest {
     private String probe(String mode) throws Exception {
         Path output=temp.resolve(mode+".log");
         String java=Path.of(System.getProperty("java.home"),"bin","java").toString();
-        var child=new ProcessBuilder(java,"-cp",System.getProperty("java.class.path"),
+        var child=new ProcessBuilder(java,"-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8","-cp",System.getProperty("java.class.path"),
                 CrashProbe.class.getName(),mode,temp.resolve("private").toString())
                 .redirectErrorStream(true).redirectOutput(output.toFile()).start();
         try {

@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Phase 00.9
+
+Compare all 428 named dev.8 tests, including private CLI filtering. Verify both themes, bilingual forms, graph editing and explicit start/stop in `WorkspaceTest`. Exercise [test vectors](SCENARIO_TESTING.md), profile pinning, deterministic stepping, rollback, six loopback transports, two simultaneous clients, saturation, [migration](SERVER_MIGRATION.md), private round trips and [V8](CODEX_V8.md). Compile the exported project separately and use an independent process and two clients. See the [benchmark commands](SERVER_BENCHMARKS.md). Use fresh synthetic directories and isolated preferences.
+
 ## Phase 00.8
 
 Compare the 363 named dev.7 tests. Exercise [Lab validation](PROTOCOL_VALIDATION.md), closed JSON, round trips, gaps, ambiguous structures, cancellation, versioned outcomes, private interchange, real local clients, V7 filtering and [schema 9](LAB_MIGRATION.md). Run [profile and historical benchmarks](PROTOCOL_BENCHMARKS.md) and the desktop suite with an isolated home. Do not rely on synthetic corpus validation for field semantics.

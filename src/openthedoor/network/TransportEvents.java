@@ -11,6 +11,7 @@ public interface TransportEvents {
     void tls(long connection,String version,String cipher);
     void error(long connection,String code);
     boolean saturated();
+    default ListenerApplication application(){return null;}
     default void closed() {}
     default void rejected(long connection,int bytes,String code){error(connection,code);}
 }

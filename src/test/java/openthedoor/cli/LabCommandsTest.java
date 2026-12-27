@@ -19,6 +19,20 @@ class LabCommandsTest {
         try(var out=new PrintStream(bytes)){InspectionCommands.run(full,out);}
         return bytes.toString().strip();
     }
+    @Test void serverCliChecksPrivacyReportsAndNewImportIdentity()throws Exception{
+        try(var store=new ProjectStore(temp)){project=store.create("CLI","").id();}
+        assertThrows(IllegalArgumentException.class,()->run("server-demo"));
+        var id=run("server-demo","--private");
+        assertTrue(run("server-list","--private").contains(id));
+        assertTrue(run("server-validate",id,"1","--private").contains("VALID"));
+        assertTrue(run("server-test",id,"1","--private").contains("\"status\":\"PASS\""));
+        var export=temp.resolve("server.zip");
+        run("server-export",id,"1","ZIP",export.toString(),"--private");
+        var copy=run("server-import",export.toString(),"--private");
+        assertNotEquals(id,copy);
+        assertThrows(IllegalArgumentException.class,()->run("server-run",copy,"1","0","--private"));
+        assertThrows(IllegalArgumentException.class,()->run("server-run",copy,"1","60"));
+    }
     @Test void privateLabUsesTheSameProjectAndCodexOmitsTheFixture()throws Exception{
         try(var store=new ProjectStore(temp)){project=store.create("CLI","").id();}
         assertThrows(IllegalArgumentException.class,()->run("lab-demo"));
@@ -34,7 +48,7 @@ class LabCommandsTest {
         var archive=temp.resolve("study.zip");
         run("codex",archive.toString());
         try(var zip=new ZipFile(archive.toFile())){
-            assertEquals(63,zip.size());
+            assertEquals(75,zip.size());
             var report=new String(zip.getInputStream(zip.getEntry("PROTOCOL_TEST_RESULTS.json")).readAllBytes());
             assertFalse(report.contains("Nova"));assertFalse(report.contains(id));
         }

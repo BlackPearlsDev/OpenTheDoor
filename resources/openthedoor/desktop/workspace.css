@@ -183,3 +183,38 @@
     -fx-background-color: -rail; -fx-border-color: -edge; -fx-font-size: 13px;
 }
 #lab-screen .titled-pane > .content { -fx-background-color: -surface; -fx-border-color: -edge; }
+
+/* Visual Server Builder */
+#sv-screen { -fx-font-size: 13px; }
+#sv-screen .button.compact, #sv-screen .menu-button, #sv-screen .text-field {
+    -fx-font-size: 13px; -fx-padding: 4 8;
+}
+#sv-screen .menu-button > .label { -fx-padding: 0 3; }
+#sv-screen .combo-box .list-cell { -fx-padding: 4 8; }
+#sv-screen .muted, #sv-screen .tab-label { -fx-font-size: 12px; }
+#sv-screen .titled-pane > .content { -fx-background-color: -surface; -fx-border-color: -edge; }
+#sv-screen .titled-pane > .title { -fx-background-color: -rail; -fx-font-size: 13px; }
+#sv-screen .sv-title { -fx-text-fill: -current-text; -fx-font-weight: bold; -fx-font-size: 15px; }
+#sv-screen .sv-good, #sv-screen .sv-event .sv-kind { -fx-text-fill: -signal; }
+#sv-screen .sv-bad { -fx-text-fill: -warn; }
+#sv-screen .sv-state { -fx-background-color: -highlight; -fx-background-radius: 12; -fx-padding: 4 10; }
+#sv-canvas { -fx-background-color: -edge; -fx-padding: 1; }
+#sv-canvas:focused { -fx-background-color: -action; }
+#sv-canvas .viewport, #sv-screen .sv-plain { -fx-background-color: -input; }
+.sv-grid {
+    -fx-background-color: -input,
+        linear-gradient(from 0px 0px to 24px 0px, repeat, derive(-edge,-15%) 0%, transparent 5%),
+        linear-gradient(from 0px 0px to 0px 24px, repeat, derive(-edge,-15%) 0%, transparent 5%);
+}
+.sv-node {
+    -fx-background-color: -surface; -fx-background-radius: 8;
+    -fx-border-color: -edge; -fx-border-radius: 7; -fx-border-width: 1;
+    -fx-padding: 7 11; -fx-cursor: hand;
+}
+.sv-node:hover { -fx-border-color: -soft; }
+.sv-node.sv-selected { -fx-background-color: -current; -fx-border-color: -action; }
+.sv-node.sv-invalid { -fx-border-color: -warn; -fx-border-style: dashed; }
+.sv-kind, .sv-branch { -fx-text-fill: -current-text; -fx-font-weight: bold; }
+.sv-edge { -fx-fill: transparent; -fx-stroke: -soft; -fx-stroke-width: 1.8; }
+.sv-arrow { -fx-fill: -soft; }
+.sv-branch { -fx-font-size: 11px; -fx-background-color: -input; }

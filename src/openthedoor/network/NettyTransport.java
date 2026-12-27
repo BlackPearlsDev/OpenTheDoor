@@ -3,6 +3,8 @@ package openthedoor.network;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import openthedoor.network.ListenerApplication.ReplyPort;
 import io.netty.channel.*;
 import io.netty.channel.group.ChannelGroup;
 import io.netty.channel.group.DefaultChannelGroup;
@@ -149,12 +151,27 @@ public final class NettyTransport implements AutoCloseable {
     /** Per-channel state stays on its event loop. Recheck pressure without blocking it. */
     static final class StreamLink extends ChannelInboundHandlerAdapter {
         final TransportEvents events;
+        final ListenerApplication app;
         final AssemblyBudget budget = new AssemblyBudget(this);
         long id;
         boolean readingFile, upgraded;
         private boolean retry, failed;
 
-        StreamLink(TransportEvents events) { this.events = events; }
+        StreamLink(TransportEvents events) { this.events = events; app = events.application(); }
+
+        void connect(ChannelHandlerContext ctx, ReplyPort port) {
+            if (app != null && !app.connected(id, port)) {
+                fail("SESSION_LIMIT");
+                ctx.close();
+            }
+        }
+
+        void receive(ChannelHandlerContext ctx, byte[] bytes, boolean binary, ListenerApplication.Http http) {
+            if (app != null && !app.receive(id, bytes, binary, http)) {
+                fail("OVERLOAD");
+                ctx.close();
+            }
+        }
 
         @Override public void channelActive(ChannelHandlerContext ctx) {
             var ch = ctx.channel();
@@ -181,7 +198,7 @@ public final class NettyTransport implements AutoCloseable {
 
         void pressure(Channel ch) {
             if (!ch.isActive()) return;
-            boolean ready = !readingFile && ch.isWritable() && !events.saturated();
+            boolean ready = !readingFile && ch.isWritable() && !events.saturated() && (app == null || !app.busy(id));
             if (ch.config().isAutoRead() != ready) ch.config().setAutoRead(ready);
             if (!ready && !retry) {
                 retry = true;
@@ -210,8 +227,18 @@ public final class NettyTransport implements AutoCloseable {
         private final StreamLink link;
         private final boolean echo;
         TcpReader(StreamLink link, boolean echo) { this.link = link; this.echo = echo; }
+        @Override public void channelActive(ChannelHandlerContext ctx) {
+            if (link.app != null) link.connect(ctx, new ReplyPort(ctx.channel(), answer -> {
+                var write = ctx.writeAndFlush(Unpooled.wrappedBuffer(answer.bytes()));
+                link.sent(write, "TCP_FRAGMENT", "", answer.bytes());
+                return write;
+            }, ctx::close));
+            ctx.fireChannelActive();
+        }
         @Override protected void channelRead0(ChannelHandlerContext ctx, ByteBuf buf) {
-            link.read("TCP_FRAGMENT", "", snapshot(buf));
+            byte[] bytes = snapshot(buf);
+            link.read("TCP_FRAGMENT", "", bytes);
+            link.receive(ctx, bytes, true, null);
             if (echo) {
                 byte[] sent = snapshot(buf);
                 link.sent(ctx.writeAndFlush(buf.retain()), "TCP_FRAGMENT", "", sent);
@@ -281,6 +308,7 @@ public final class NettyTransport implements AutoCloseable {
             long now = System.nanoTime();
             peers.values().removeIf(remote -> {
                 if (now - remote.last() < TimeUnit.SECONDS.toNanos(config.timeoutSeconds())) return false;
+                if (events.application() != null) events.error(remote.id(), "TIMEOUT");
                 events.close(remote.id());
                 return true;
             });
@@ -299,7 +327,19 @@ public final class NettyTransport implements AutoCloseable {
                     ? 0 : events.open(ctx.channel(), sender);
             if (id == 0) { events.rejected(0, bytes, "LIMIT"); return; }
             peers.put(sender, new Remote(id, System.nanoTime()));
-            events.data(id, false, "UDP_DATAGRAM", "", snapshot(content));
+            byte[] packet = snapshot(content);
+            events.data(id, false, "UDP_DATAGRAM", "", packet);
+            var app = events.application();
+            if (app != null) {
+                if (peer == null && !app.connected(id, udpPort(ctx, sender, id))) {
+                    events.error(id, "SESSION_LIMIT");
+                    remove(sender, id);
+                } else if (!app.receive(id, packet, true, null)) {
+                    events.error(id, "OVERLOAD");
+                    remove(sender, id);
+                }
+                return;
+            }
             if (config.echo()) {
                 if (!ctx.channel().isWritable()) { events.error(id, "OVERLOAD"); return; }
                 byte[] sent = snapshot(content);
@@ -309,6 +349,29 @@ public final class NettyTransport implements AutoCloseable {
                 });
             }
         }
+        private boolean current(InetSocketAddress sender, long id) {
+            var peer = peers.get(sender);
+            return peer != null && peer.id() == id;
+        }
+        private void remove(InetSocketAddress sender, long id) {
+            if (current(sender, id)) {
+                peers.remove(sender);
+                events.close(id);
+            }
+        }
+        private ReplyPort udpPort(ChannelHandlerContext ctx, InetSocketAddress sender, long id) {
+            return new ReplyPort(ctx.channel(), answer -> {
+                if (!current(sender, id) || answer.bytes().length > 65507)
+                    return ctx.newFailedFuture(new IllegalStateException("DATAGRAM"));
+                var write = ctx.writeAndFlush(new DatagramPacket(Unpooled.wrappedBuffer(answer.bytes()), sender));
+                write.addListener(f -> {
+                    if (f.isSuccess()) events.data(id, true, "UDP_DATAGRAM", "", answer.bytes());
+                    else events.error(id, "WRITE_FAILED");
+                });
+                return write;
+            }, () -> remove(sender, id));
+        }
+
         @Override public void channelInactive(ChannelHandlerContext ctx) {
             if (timer != null) timer.cancel(false);
             peers.values().forEach(p -> events.close(p.id()));

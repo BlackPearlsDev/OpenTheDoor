@@ -118,18 +118,34 @@ try {
     if ($LASTEXITCODE) { throw 'Profile export failed.' }
     $copy = & $cli --inspect $workspace $projectId lab-import "$test/orbite.json" --private
     if ($LASTEXITCODE -or $copy -eq $lab -or $copy -notmatch '^[a-f0-9-]{36}$') { throw 'Profile copy failed.' }
+    $server = & $cli --inspect $workspace $projectId server-demo --private
+    if ($LASTEXITCODE -or $server -notmatch '^[a-f0-9-]{36}$') { throw 'Server demo failed.' }
+    $suite = & $cli --inspect $workspace $projectId server-test $server 1 --private
+    if ($LASTEXITCODE) { throw 'Suite failed.' }
+    $suite = $suite | ConvertFrom-Json
+    if ($suite.status -ne 'PASS' -or $suite.results.Count -ne 9) { throw 'Scenario outcome mismatch.' }
+    & $cli --inspect $workspace $projectId server-export $server 1 ZIP "$test/server.zip" --private
+    if ($LASTEXITCODE) { throw 'Scenario archive failed.' }
+    $again = & $cli --inspect $workspace $projectId server-import "$test/server.zip" --private
+    if ($LASTEXITCODE -or $again -eq $server -or $again -notmatch '^[a-f0-9-]{36}$') { throw 'Scenario import failed.' }
+    Write-Host 'PASS | Server demo, nine offline cases, archive and separate import'
     & $cli --inspect $workspace $projectId codex "$test/redacted.zip"
     if ($LASTEXITCODE) { throw 'Codex export failed.' }
     $study = [IO.Compression.ZipFile]::OpenRead("$test/redacted.zip")
     try {
-        if ($study.Entries.Count -ne 63) { throw 'Incomplete Codex V7.' }
+        if ($study.Entries.Count -ne 75) { throw 'Incomplete Codex V8.' }
+        $scenario = [IO.StreamReader]::new($study.GetEntry('SCENARIO_TEST_RESULTS.json').Open())
+        try { $report = $scenario.ReadToEnd() } finally { $scenario.Dispose() }
+        if ($report.Contains('Orbite') -or $report.Contains($server) -or $report.Contains('000181') -or !$report.Contains('PASS')) {
+            throw 'Unexpected scenario report.'
+        }
         $reader = [IO.StreamReader]::new($study.GetEntry('PROTOCOL_TEST_RESULTS.json').Open())
         try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
         if ($text.Contains('Nova') -or $text.Contains($lab) -or !$text.Contains('other_version')) {
             throw 'Unexpected sharing content.'
         }
     } finally { $study.Dispose() }
-    Write-Host 'PASS | Offline Protocol Lab, 9 vectors, revision comparison, JSON copy, 63-entry Codex V7'
+    Write-Host 'PASS | Offline Protocol Lab, 9 vectors, revision comparison, JSON copy, 75-entry Codex V8'
     Set-Content -LiteralPath 'bad.properties' -Encoding Ascii -Value 'port=70000'
     $result = & $cli --cli bad.properties 2>&1
     if ($LASTEXITCODE -eq 0) { throw 'Invalid config accepted.' }

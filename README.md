@@ -1,10 +1,10 @@
 # OpenTheDoor
 
-**3.0.0-dev.8 · Phase 00.8 · Windows x64**
+**3.0.0-dev.9 · Phase 00.9 · Windows x64**
 
 A local workbench for authorized game preservation and interoperability experiments. Created by Black Pearl. [MIT license](LICENSE).
 
-[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_8.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
+[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_9.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
 
 ## Run the portable build
 
@@ -17,6 +17,10 @@ This development package is built locally under `out/`. No release has been publ
 Choose **Analyze an EXE or APK → Observe this client**. Check the proposed service and port before starting a targeted observation. Import an authorized device capture for Android. Use a local test listener only if the client is configured to contact this computer. The program never launches the supplied client or redirects it. Keep raw recording off unless you need it and are allowed to retain the bytes.
 
 For a reproducible offline trial, open **Packet inspector → Offline demo**, reveal bytes and follow flow 1. Compare its two requests, check the GZIP reply in flow 13 and inspect the gap in flow 17. See the [walkthrough in French](docs/PACKET_INSPECTOR_USER_GUIDE.md), [inspection model](docs/PACKET_INSPECTOR.md), [stream integrity](docs/STREAM_INTEGRITY.md), [decoder matrix](docs/DECODER_CAPABILITIES.md) and [measurements](docs/RECONSTRUCTION_BENCHMARKS.md).
+
+## Build a test server
+
+Choose **Servers** and open the Orbite demo. Save it, simulate READY, then run all nine tests. Start the server explicitly in the live tab to test your own client on 127.0.0.1. Stop it afterwards. A Protocol Lab profile can also seed a new draft with no replies. Only actions you configure define the behavior. See the [walkthrough](docs/SERVER_BUILDER_USER_GUIDE_FR.md), [graph](docs/VISUAL_SERVER_BUILDER.md), [format](docs/SCENARIO_DEFINITION_FORMAT.md), [standalone project](docs/SERVER_EXPORTER.md), [benchmarks](docs/SERVER_BENCHMARKS.md) and [migration](docs/SERVER_MIGRATION.md).
 
 ## Network Discovery
 
@@ -34,7 +38,7 @@ Analyze [the sample settings](docs/examples/discovery-client.json), then open **
 - Open [Protocol Lab](docs/PROTOCOL_LAB.md) on selected bytes, design a profile, generate a synthetic fixture and [validate it](docs/PROTOCOL_VALIDATION.md) on independent samples. Try the [offline demo](docs/PROTOCOL_LAB_USER_GUIDE_FR.md) without a driver.
 - Export privacy-filtered Markdown, HTML, JSON or CSV, or a local 63-file Codex review ZIP. Read [the evidence model](docs/EVIDENCE_MODEL.md) before sharing.
 - Run multiple [local test servers](docs/LISTENER_MANAGER.md) for TCP, UDP, HTTP/1.1, HTTPS, WS and WSS. Use the built-in test client, monitor peers, inspect saved bytes, check [local connectivity](docs/CONNECTION_DOCTOR.md) and link observations to investigations. [Transport coverage](docs/SUPPORTED_PROTOCOLS.md) · [TLS identities](docs/TLS_CONFIGURATION.md) · [Measurements](docs/NETWORK_BENCHMARKS.md).
-- Export privacy-filtered V7 summaries. The [quick start walkthrough](TUTORIAL.md) covers the original TCP and HTTP tools.
+- Export [privacy-filtered V8 summaries](docs/CODEX_V8.md). The [quick start walkthrough](TUTORIAL.md) covers the original TCP and HTTP tools.
 - Check Java, optional tool files and local port availability. Configure the dark or light theme.
 - Use the classic English editor or CLI for existing properties, aliases, a TCP test proxy and explicitly authorized recording. Read the [protocol matrix](docs/PROTOCOL_ENGINE.md) before interpreting guesses.
 

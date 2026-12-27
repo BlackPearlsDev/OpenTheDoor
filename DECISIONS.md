@@ -60,3 +60,11 @@
 | D30 · Affichage | Une fenêtre de 1 500 événements limite le travail JavaFX. Les lectures paginées reprennent en base. Une pause visuelle laisse la capture active. |
 | D31 · Confidentialité | Les profils d’écoute et les réponses sont privés. Les huit compléments Codex V4 utilisent des alias, des compteurs et des codes limités. Aucun chemin, mot de passe, contenu brut ou clé. |
 | D32 · Suite | La validation du scanner reste au programme qualité. La priorité suivante est la phase 00.6 sur la découverte et les captures explicitement autorisées. |
+
+## 2026-12-27 · 00.9 · Reviewed local behavior
+
+- Keep graph, forms, tests and standalone export on one immutable definition and step interpreter. Restrict execution to acyclic graphs, bounded templates and local events. When rules overlap, require distinct priorities.
+- Pin profile snapshots. Reuse Protocol Lab framing, decoding and encoding. A profile copied into a new server starts with zero response actions.
+- Use temporary listener slots on 127.0.0.1. Live instances hold their saved version even while the draft changes. Raw evidence and persistent simulation variables require separate opt-ins.
+- Store revisions and reports in schema 10. Restore as a new revision. Distinguish private exports containing synthetic constants from the filtered [V8 archive](docs/CODEX_V8.md).
+- Ship fixed Java launchers and reusable headless components. Keep test identities outside exported projects. Reuse the JDK 21 build and wrapper. No new runtime dependency.

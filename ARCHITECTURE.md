@@ -56,3 +56,9 @@ Introduce interfaces when there are consumers and testable contracts. Keep depen
 - Security and report components will enforce output boundaries and exclusions. A reviewed Plugin API, automation CLI and local AI adapter will expose scoped operations. Neither plugins nor AI are required to run the application.
 
 See [decisions](DECISIONS.md) and [protocol matrix](docs/PROTOCOL_ENGINE.md).
+
+## Visual Server Builder · 00.9
+
+`Scenario.Server` is the only persistent input to the editor, forms, CLI and exported runtime. `ServerJson` enforces a closed record schema. `ScenarioCompiler` checks dependencies, priority and acyclic paths. Each `ScenarioEngine` owns its state. A `Session` creates one step cursor per event. The same cursor drives automatic execution, single stepping and `ScenarioTests`. No user-supplied code runs.
+
+`LiveServer` plugs into NetworkService using ListenerApplication. Each admitted peer has a bounded mailbox. TCP uses the LabFraming cursor. UDP keeps datagram boundaries, WS consumes aggregated messages and HTTP dispatches requests. The existing network recorder still owns the original observations. `ServerRuntime` combines the immutable revision with a live instance and saves the measured summary and opt-in variables together on close. `ServerStore` owns revision and test history. `ServerFiles` and `ServerExport` implement private local exchange. `ServerShare` builds a separate filtered V8 summary. See [server format](docs/SCENARIO_DEFINITION_FORMAT.md), [transports](docs/SCENARIO_TRANSPORTS.md) and [data model](docs/SERVER_MIGRATION.md).

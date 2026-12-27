@@ -19,6 +19,7 @@ class LabUi {
                 ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
     }
     LabUi(Workspace ui){this.ui=ui;}
+    String prefix(){return "lab-";}
     String t(String code){
         if(code==null||code.isBlank())return "—";
         var words=ui.french()?FR:EN;
@@ -35,7 +36,7 @@ class LabUi {
     Button btn(String key,Runnable action,String... styles){
         var b=button(t(key),action,styles);
         b.getStyleClass().add("compact");
-        b.setId("lab-"+key);
+        b.setId(prefix()+key);
         if(!t(key+"Help").equals(key+"Help")) {
             b.setAccessibleHelp(t(key+"Help"));
             b.setTooltip(new Tooltip(t(key+"Help")));
@@ -43,11 +44,11 @@ class LabUi {
         return b;
     }
     TextField input(String key,Object value){
-        return field("lab-"+key,String.valueOf(value),t(key));
+        return field(prefix()+key,String.valueOf(value),t(key));
     }
     <T> ComboBox<T> combo(String key,Function<T,String> show){
         ComboBox<T> c=new ComboBox<>();
-        c.setId("lab-"+key);
+        c.setId(prefix()+key);
         c.setAccessibleText(t(key));
         c.setPromptText(t(key));
         c.setConverter(display(show));
@@ -64,7 +65,7 @@ class LabUi {
     }
     <T> TableView<T> grid(String id,String empty){
         TableView<T> grid=new TableView<>();
-        grid.setId("lab-"+id);
+        grid.setId(prefix()+id);
         grid.setAccessibleText(t(id));
         grid.setPlaceholder(note(t(empty)));
         grid.setMinSize(0,88);
@@ -94,12 +95,12 @@ class LabUi {
         warning.getStyleClass().add("warning");
         var content=stack(fields);
         content.getChildren().add(warning);
-        var window=dialog(ui,t(title),"lab-"+title+"Dialog",content,635);
+        var window=dialog(ui,t(title),prefix()+title+"Dialog",content,635);
         var ok=new ButtonType(t("apply"),ButtonBar.ButtonData.OK_DONE);
         var pane=window.getDialogPane();
         pane.getButtonTypes().addAll(ok,new ButtonType(ui.t("cancel"),ButtonBar.ButtonData.CANCEL_CLOSE));
         var button=(Button)pane.lookupButton(ok);
-        button.setId("lab-apply");
+        button.setId(prefix()+"apply");
         button.getStyleClass().add("primary");
         button.addEventFilter(ActionEvent.ACTION,e->{
             try{apply.run();}

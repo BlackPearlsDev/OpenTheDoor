@@ -1,0 +1,855 @@
+{
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenTheDoor · otd.scenario/1",
+  "$ref": "#/$defs/Server",
+  "$defs": {
+    "Server": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": "string",
+          "maxLength": 131072,
+          "const": "otd.scenario/1"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "version": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "listeners": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Endpoint"
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Profile"
+          }
+        },
+        "flows": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Flow"
+          }
+        },
+        "variables": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Variable"
+          }
+        },
+        "states": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        },
+        "initial": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "terminal": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        },
+        "tests": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Fixture"
+          }
+        },
+        "limits": {
+          "$ref": "#/$defs/Limits"
+        }
+      },
+      "required": [
+        "format",
+        "id",
+        "name",
+        "description",
+        "author",
+        "version",
+        "listeners",
+        "profiles",
+        "flows",
+        "variables",
+        "states",
+        "initial",
+        "terminal",
+        "tests",
+        "limits"
+      ]
+    },
+    "Endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "transport": {
+          "type": "string",
+          "maxLength": 131072,
+          "enum": [
+            "TCP",
+            "UDP",
+            "HTTP",
+            "HTTPS",
+            "WS",
+            "WSS"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "profile": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "framing": {
+          "$ref": "#/$defs/Framing"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "transport",
+        "port",
+        "path",
+        "timeout",
+        "profile",
+        "revision",
+        "framing"
+      ]
+    },
+    "Framing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "size": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "width": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "order": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "header": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "inclusive": {
+          "type": "boolean"
+        },
+        "min": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "max": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "delimiter": {
+          "type": "string",
+          "maxLength": 131072
+        }
+      },
+      "required": [
+        "kind",
+        "size",
+        "offset",
+        "width",
+        "order",
+        "header",
+        "inclusive",
+        "min",
+        "max",
+        "delimiter"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "version": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "transport": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "framing": {
+          "$ref": "#/$defs/Framing"
+        },
+        "messages": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Message"
+          }
+        },
+        "pipeline": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "id",
+        "name",
+        "description",
+        "author",
+        "version",
+        "transport",
+        "framing",
+        "messages",
+        "pipeline"
+      ]
+    },
+    "Message": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "direction": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "id",
+        "direction",
+        "fields"
+      ]
+    },
+    "Field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "size": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "order": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "lengthFrom": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "countFrom": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "count": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "condition": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "constant": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "min": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "max": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "delimiter": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "prefix": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "labels": {
+          "type": "object",
+          "maxProperties": 512,
+          "propertyNames": {
+            "maxLength": 1024
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "offset",
+        "size",
+        "order",
+        "lengthFrom",
+        "countFrom",
+        "count",
+        "condition",
+        "constant",
+        "min",
+        "max",
+        "delimiter",
+        "prefix",
+        "labels",
+        "description",
+        "children"
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "size": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "parameter": {
+          "type": "string",
+          "maxLength": 131072
+        }
+      },
+      "required": [
+        "kind",
+        "offset",
+        "size",
+        "parameter"
+      ]
+    },
+    "Flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "listener": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "nodes": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "listener",
+        "priority",
+        "nodes",
+        "edges"
+      ]
+    },
+    "Block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 131072,
+          "enum": [
+            "START",
+            "CONNECT",
+            "DISCONNECT",
+            "MESSAGE",
+            "HTTP",
+            "UDP",
+            "WS",
+            "TIMEOUT",
+            "ERROR",
+            "IF",
+            "SET",
+            "ADD",
+            "RESET",
+            "STATE",
+            "WAIT",
+            "LOG",
+            "SEND",
+            "CLOSE",
+            "STOP",
+            "FAIL",
+            "POINT",
+            "COMMENT"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "x": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "params": {
+          "type": "object",
+          "maxProperties": 512,
+          "propertyNames": {
+            "maxLength": 1024
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "x",
+        "y",
+        "params"
+      ]
+    },
+    "Edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "port": {
+          "type": "string",
+          "maxLength": 131072,
+          "enum": [
+            "YES",
+            "NO",
+            "NEXT"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "maxLength": 131072
+        }
+      },
+      "required": [
+        "from",
+        "port",
+        "to"
+      ]
+    },
+    "Variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 131072,
+          "enum": [
+            "MESSAGE",
+            "SESSION",
+            "GLOBAL",
+            "PERSISTENT"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 131072,
+          "enum": [
+            "BOOLEAN",
+            "INTEGER",
+            "DECIMAL",
+            "STRING",
+            "BYTES",
+            "LIST",
+            "STRUCT"
+          ]
+        },
+        "initial": {
+          "type": "string",
+          "maxLength": 131072
+        }
+      },
+      "required": [
+        "name",
+        "scope",
+        "type",
+        "initial"
+      ]
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "initial": {
+          "type": "object",
+          "maxProperties": 512,
+          "propertyNames": {
+            "maxLength": 1024
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Input"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/Expect"
+          }
+        },
+        "maxMillis": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "name",
+        "state",
+        "initial",
+        "events",
+        "checks",
+        "maxMillis"
+      ]
+    },
+    "Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "listener": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "event": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "body": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 1398104
+        },
+        "method": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "query": {
+          "type": "object",
+          "maxProperties": 512,
+          "propertyNames": {
+            "maxLength": 1024
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        },
+        "headers": {
+          "type": "object",
+          "maxProperties": 512,
+          "propertyNames": {
+            "maxLength": 1024
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        },
+        "binary": {
+          "type": "boolean"
+        },
+        "now": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "listener",
+        "event",
+        "body",
+        "method",
+        "path",
+        "query",
+        "headers",
+        "binary",
+        "now"
+      ]
+    },
+    "Expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "maxLength": 131072,
+          "enum": [
+            "TEXT",
+            "HEX",
+            "JSON",
+            "HTTP",
+            "STATE",
+            "VAR",
+            "NUMBER",
+            "PRESENT",
+            "ABSENT",
+            "MESSAGE",
+            "REPLIES",
+            "ERROR",
+            "STATUS"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 131072
+        }
+      },
+      "required": [
+        "kind",
+        "key",
+        "value"
+      ]
+    },
+    "Limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "replies": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "delay": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "sessions": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "steps",
+        "replies",
+        "bytes",
+        "delay",
+        "sessions"
+      ]
+    }
+  }
+}

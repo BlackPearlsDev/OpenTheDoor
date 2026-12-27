@@ -177,6 +177,13 @@ public final class LabFraming {
             }
         }
 
+        /** Live streams can commit a closed JSON value immediately. Any subsequent whitespace
+         * belongs to the next value. The same grammar and size checks still apply. */
+        public void flushJson() {
+            if (ended || failed()) throw new IllegalStateException("FRAMING_ENDED");
+            if (closed) emit();
+        }
+
         public String finish() {
             if (ended) throw new IllegalStateException("FRAMING_ENDED");
             ended = true;

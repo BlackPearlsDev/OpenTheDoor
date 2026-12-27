@@ -1,0 +1,1087 @@
+{
+  "format": "otd.scenario/1",
+  "id": "a9d69211-2a09-482a-a364-4d2f6f2ccdbc",
+  "name": "Orbite",
+  "description": "",
+  "author": "Local",
+  "version": 1,
+  "listeners": [
+    {
+      "id": "main",
+      "name": "Orbite",
+      "transport": "TCP",
+      "port": 0,
+      "path": "/ws",
+      "timeout": 30,
+      "profile": "c03f10ae-3e0e-4e16-bc20-000000000009",
+      "revision": 1,
+      "framing": {
+        "kind": "LENGTH",
+        "size": 0,
+        "offset": 0,
+        "width": 2,
+        "order": "BE",
+        "header": 0,
+        "inclusive": false,
+        "min": 1,
+        "max": 65536,
+        "delimiter": ""
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "format": "otd.protocol/1",
+      "id": "c03f10ae-3e0e-4e16-bc20-000000000009",
+      "name": "Orbite / V4",
+      "description": "TCP 16 BE",
+      "author": "OpenTheDoor",
+      "version": 1,
+      "transport": "TCP",
+      "framing": {
+        "kind": "LENGTH",
+        "size": 0,
+        "offset": 0,
+        "width": 2,
+        "order": "BE",
+        "header": 0,
+        "inclusive": false,
+        "min": 1,
+        "max": 65536,
+        "delimiter": ""
+      },
+      "messages": [
+        {
+          "name": "READY",
+          "id": "1",
+          "direction": "A",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "1",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "PING",
+          "id": "2",
+          "direction": "A",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "2",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "INC",
+          "id": "3",
+          "direction": "A",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "3",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "GET",
+          "id": "4",
+          "direction": "A",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "4",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "BYE",
+          "id": "5",
+          "direction": "A",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "5",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "FAULT",
+          "id": "6",
+          "direction": "A",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "6",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "WELCOME",
+          "id": "129",
+          "direction": "B",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "129",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "PONG",
+          "id": "130",
+          "direction": "B",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "130",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "COUNT",
+          "id": "131",
+          "direction": "B",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "131",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            },
+            {
+              "name": "value",
+              "type": "UINT32",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "END",
+          "id": "132",
+          "direction": "B",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "UINT8",
+              "offset": -1,
+              "size": -1,
+              "order": "BE",
+              "lengthFrom": "",
+              "countFrom": "",
+              "count": 1,
+              "condition": "",
+              "constant": "132",
+              "min": "",
+              "max": "",
+              "delimiter": "",
+              "prefix": 0,
+              "labels": {},
+              "description": "",
+              "children": []
+            }
+          ]
+        }
+      ],
+      "pipeline": []
+    }
+  ],
+  "flows": [
+    {
+      "id": "Orbite",
+      "name": "Orbite",
+      "listener": "main",
+      "priority": 0,
+      "nodes": [
+        {
+          "id": "n1",
+          "kind": "MESSAGE",
+          "title": "",
+          "x": 40,
+          "y": 44,
+          "params": {
+            "state": "CONNECTED",
+            "message": "READY"
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "STATE",
+          "title": "",
+          "x": 266,
+          "y": 44,
+          "params": {
+            "name": "READY"
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "SEND",
+          "title": "",
+          "x": 492,
+          "y": 44,
+          "params": {
+            "message": "WELCOME",
+            "format": "PROFILE"
+          }
+        },
+        {
+          "id": "n4",
+          "kind": "STOP",
+          "title": "",
+          "x": 718,
+          "y": 44,
+          "params": {}
+        },
+        {
+          "id": "n5",
+          "kind": "MESSAGE",
+          "title": "",
+          "x": 40,
+          "y": 194,
+          "params": {
+            "message": "PING"
+          }
+        },
+        {
+          "id": "n6",
+          "kind": "IF",
+          "title": "",
+          "x": 266,
+          "y": 194,
+          "params": {
+            "left": "${state}",
+            "op": "NE",
+            "right": "CONNECTED"
+          }
+        },
+        {
+          "id": "n7",
+          "kind": "STOP",
+          "title": "",
+          "x": 492,
+          "y": 344,
+          "params": {}
+        },
+        {
+          "id": "n8",
+          "kind": "STATE",
+          "title": "",
+          "x": 492,
+          "y": 194,
+          "params": {
+            "name": "ACTIVE"
+          }
+        },
+        {
+          "id": "n9",
+          "kind": "SEND",
+          "title": "",
+          "x": 718,
+          "y": 194,
+          "params": {
+            "message": "PONG",
+            "format": "PROFILE"
+          }
+        },
+        {
+          "id": "n10",
+          "kind": "STOP",
+          "title": "",
+          "x": 944,
+          "y": 194,
+          "params": {}
+        },
+        {
+          "id": "n11",
+          "kind": "MESSAGE",
+          "title": "",
+          "x": 40,
+          "y": 494,
+          "params": {
+            "state": "ACTIVE",
+            "message": "INC"
+          }
+        },
+        {
+          "id": "n12",
+          "kind": "ADD",
+          "title": "",
+          "x": 266,
+          "y": 494,
+          "params": {
+            "value": "1",
+            "name": "count"
+          }
+        },
+        {
+          "id": "n13",
+          "kind": "SEND",
+          "title": "",
+          "x": 492,
+          "y": 494,
+          "params": {
+            "message": "COUNT",
+            "field.value": "${var.count}",
+            "format": "PROFILE"
+          }
+        },
+        {
+          "id": "n14",
+          "kind": "STOP",
+          "title": "",
+          "x": 718,
+          "y": 494,
+          "params": {}
+        },
+        {
+          "id": "n15",
+          "kind": "MESSAGE",
+          "title": "",
+          "x": 40,
+          "y": 644,
+          "params": {
+            "state": "ACTIVE",
+            "message": "GET"
+          }
+        },
+        {
+          "id": "n16",
+          "kind": "SEND",
+          "title": "",
+          "x": 266,
+          "y": 644,
+          "params": {
+            "message": "COUNT",
+            "field.value": "${var.count}",
+            "format": "PROFILE"
+          }
+        },
+        {
+          "id": "n17",
+          "kind": "STOP",
+          "title": "",
+          "x": 492,
+          "y": 644,
+          "params": {}
+        },
+        {
+          "id": "n18",
+          "kind": "MESSAGE",
+          "title": "",
+          "x": 40,
+          "y": 794,
+          "params": {
+            "message": "BYE"
+          }
+        },
+        {
+          "id": "n19",
+          "kind": "SEND",
+          "title": "",
+          "x": 266,
+          "y": 794,
+          "params": {
+            "message": "END",
+            "format": "PROFILE"
+          }
+        },
+        {
+          "id": "n20",
+          "kind": "STATE",
+          "title": "",
+          "x": 492,
+          "y": 794,
+          "params": {
+            "name": "CLOSED"
+          }
+        },
+        {
+          "id": "n21",
+          "kind": "CLOSE",
+          "title": "",
+          "x": 718,
+          "y": 794,
+          "params": {}
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "port": "NEXT",
+          "to": "n2"
+        },
+        {
+          "from": "n2",
+          "port": "NEXT",
+          "to": "n3"
+        },
+        {
+          "from": "n3",
+          "port": "NEXT",
+          "to": "n4"
+        },
+        {
+          "from": "n5",
+          "port": "NEXT",
+          "to": "n6"
+        },
+        {
+          "from": "n6",
+          "port": "NO",
+          "to": "n7"
+        },
+        {
+          "from": "n6",
+          "port": "YES",
+          "to": "n8"
+        },
+        {
+          "from": "n8",
+          "port": "NEXT",
+          "to": "n9"
+        },
+        {
+          "from": "n9",
+          "port": "NEXT",
+          "to": "n10"
+        },
+        {
+          "from": "n11",
+          "port": "NEXT",
+          "to": "n12"
+        },
+        {
+          "from": "n12",
+          "port": "NEXT",
+          "to": "n13"
+        },
+        {
+          "from": "n13",
+          "port": "NEXT",
+          "to": "n14"
+        },
+        {
+          "from": "n15",
+          "port": "NEXT",
+          "to": "n16"
+        },
+        {
+          "from": "n16",
+          "port": "NEXT",
+          "to": "n17"
+        },
+        {
+          "from": "n18",
+          "port": "NEXT",
+          "to": "n19"
+        },
+        {
+          "from": "n19",
+          "port": "NEXT",
+          "to": "n20"
+        },
+        {
+          "from": "n20",
+          "port": "NEXT",
+          "to": "n21"
+        }
+      ]
+    },
+    {
+      "id": "Timeout",
+      "name": "Timeout",
+      "listener": "main",
+      "priority": 0,
+      "nodes": [
+        {
+          "id": "n1",
+          "kind": "MESSAGE",
+          "title": "",
+          "x": 40,
+          "y": 44,
+          "params": {
+            "message": "FAULT"
+          }
+        },
+        {
+          "id": "n2",
+          "kind": "FAIL",
+          "title": "",
+          "x": 266,
+          "y": 44,
+          "params": {
+            "code": "DEMO_ERROR"
+          }
+        },
+        {
+          "id": "n3",
+          "kind": "TIMEOUT",
+          "title": "",
+          "x": 40,
+          "y": 194,
+          "params": {}
+        },
+        {
+          "id": "n4",
+          "kind": "STATE",
+          "title": "",
+          "x": 266,
+          "y": 194,
+          "params": {
+            "name": "CLOSED"
+          }
+        },
+        {
+          "id": "n5",
+          "kind": "CLOSE",
+          "title": "",
+          "x": 492,
+          "y": 194,
+          "params": {}
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "port": "NEXT",
+          "to": "n2"
+        },
+        {
+          "from": "n3",
+          "port": "NEXT",
+          "to": "n4"
+        },
+        {
+          "from": "n4",
+          "port": "NEXT",
+          "to": "n5"
+        }
+      ]
+    }
+  ],
+  "variables": [
+    {
+      "name": "count",
+      "scope": "SESSION",
+      "type": "INTEGER",
+      "initial": "0"
+    }
+  ],
+  "states": [
+    "CONNECTED",
+    "READY",
+    "ACTIVE",
+    "CLOSED"
+  ],
+  "initial": "CONNECTED",
+  "terminal": [
+    "CLOSED"
+  ],
+  "tests": [
+    {
+      "name": "READY",
+      "state": "CONNECTED",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "CONNECT",
+          "body": "",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        },
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEB",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 50
+        }
+      ],
+      "checks": [
+        {
+          "kind": "HEX",
+          "key": "",
+          "value": "000181"
+        },
+        {
+          "kind": "STATE",
+          "key": "",
+          "value": "READY"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "PING",
+      "state": "READY",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEC",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "HEX",
+          "key": "",
+          "value": "000182"
+        },
+        {
+          "kind": "MESSAGE",
+          "key": "",
+          "value": "PING"
+        },
+        {
+          "kind": "REPLIES",
+          "key": "",
+          "value": "1"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "INC + GET",
+      "state": "CONNECTED",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "CONNECT",
+          "body": "",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        },
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEB",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 50
+        },
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEC",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 100
+        },
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAED",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 150
+        },
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEE",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 200
+        }
+      ],
+      "checks": [
+        {
+          "kind": "STATE",
+          "key": "",
+          "value": "ACTIVE"
+        },
+        {
+          "kind": "REPLIES",
+          "key": "",
+          "value": "4"
+        },
+        {
+          "kind": "VAR",
+          "key": "count",
+          "value": "1"
+        },
+        {
+          "kind": "HEX",
+          "key": "",
+          "value": "00058300000001"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "GET",
+      "state": "ACTIVE",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEE",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "HEX",
+          "key": "",
+          "value": "00058300000000"
+        },
+        {
+          "kind": "VAR",
+          "key": "count",
+          "value": "0"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "BYE",
+      "state": "ACTIVE",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEF",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "STATE",
+          "key": "",
+          "value": "CLOSED"
+        },
+        {
+          "kind": "HEX",
+          "key": "",
+          "value": "000184"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "TIMEOUT",
+      "state": "READY",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "TIMEOUT",
+          "body": "",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "STATE",
+          "key": "",
+          "value": "CLOSED"
+        },
+        {
+          "kind": "REPLIES",
+          "key": "",
+          "value": "0"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "0xff",
+      "state": "CONNECTED",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAH/",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "STATUS",
+          "key": "",
+          "value": "UNKNOWN"
+        },
+        {
+          "kind": "REPLIES",
+          "key": "",
+          "value": "0"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "FAULT",
+      "state": "ACTIVE",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAEG",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "ERROR",
+          "key": "",
+          "value": "DEMO_ERROR"
+        },
+        {
+          "kind": "STATUS",
+          "key": "",
+          "value": "ERROR"
+        }
+      ],
+      "maxMillis": 1000
+    },
+    {
+      "name": "00 01 …",
+      "state": "READY",
+      "initial": {},
+      "events": [
+        {
+          "listener": "main",
+          "event": "MESSAGE",
+          "body": "AAE=",
+          "method": "",
+          "path": "",
+          "query": {},
+          "headers": {},
+          "binary": true,
+          "now": 0
+        }
+      ],
+      "checks": [
+        {
+          "kind": "STATUS",
+          "key": "",
+          "value": "ERROR"
+        },
+        {
+          "kind": "REPLIES",
+          "key": "",
+          "value": "0"
+        }
+      ],
+      "maxMillis": 1000
+    }
+  ],
+  "limits": {
+    "steps": 128,
+    "replies": 8,
+    "bytes": 65536,
+    "delay": 5000,
+    "sessions": 64
+  }
+}

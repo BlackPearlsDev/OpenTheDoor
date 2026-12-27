@@ -1,4 +1,8 @@
-# OpenTheDoor 3.0.0-dev.8 · Guide Windows
+# OpenTheDoor 3.0.0-dev.9 · Guide Windows
+
+## Créer un serveur sans programmation
+
+Ouvrez **Serveurs → Démarrer → Démo Orbite**, cliquez sur **Enregistrer** puis **Tests → Lancer les tests**. Les neuf cas fonctionnent sans connexion. Dans **Simulateur**, avancez pas à pas. Dans **Éditeur visuel**, modifiez les blocs pour essayer vos propres réponses. Pour ouvrir un port sur ce PC, validez vos changements puis passez dans **En direct → Démarrer**. Arrêtez après l’essai. Consultez le [guide des serveurs](SERVER_BUILDER_USER_GUIDE_FR.md), la [migration](SERVER_MIGRATION.md) et les [exports privés](SERVER_EXPORTER.md).
 
 ## Comprendre un échange
 
@@ -14,7 +18,7 @@ Dans l’inspecteur, sélectionnez des octets puis **Comprendre ce flux**. Dans 
 4. Si vous avez besoin des octets et le droit de les conserver, activez leur conservation avant le démarrage. Autorisez le périmètre puis démarrez. En direct, lancez le client vous-même et effectuez une action réseau. Ouvrir une écoute ne détourne aucune connexion. HTTPS et WSS restent chiffrés en observation passive.
 5. Les premiers événements apparaissent dans **Inspecteur de paquets**. Arrêtez la collecte et attendez la sauvegarde. Sélectionnez une ligne puis **Révéler les octets**. Sur un flux TCP, choisissez **Suivre le flux** et contrôlez les lacunes avant de rechercher, comparer ou annoter.
 
-Pour débuter sans pilote, utilisez **Inspecteur de paquets → Démo hors ligne**. Le [parcours détaillé](PACKET_INSPECTOR_USER_GUIDE.md) explique les trois flux, la carte, les formats, les groupes et les plages privées. Le ZIP Codex V7 conserve les résultats enregistrés, avec des alias. Votre projet et ses sauvegardes peuvent contenir des secrets.
+Pour débuter sans pilote, utilisez **Inspecteur de paquets → Démo hors ligne**. Le [parcours détaillé](PACKET_INSPECTOR_USER_GUIDE.md) explique les trois flux, la carte, les formats, les groupes et les plages privées. Le ZIP Codex V8 conserve les résultats enregistrés, avec des alias. Votre projet et ses sauvegardes peuvent contenir des secrets.
 
 ## Découvrir les communications en cinq étapes
 
@@ -115,7 +119,7 @@ Dans **Projets → Stockage et transferts**, **Changer de dossier** ouvre un aut
 
 - **Exporter le projet** crée une sauvegarde privée non chiffrée, captures comprises. **Importer un projet** restaure une copie indépendante. Utilisez uniquement des sauvegardes fiables. Les archives clientes restent séparées.
 - **Exporter les réglages** et **Importer les réglages** transfèrent le mode, le port et la limite dans un projet neuf. Choisissez toujours un nouveau nom de fichier.
-- **Exporter pour Codex** crée un ZIP local de 63 fichiers au format V7 avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Le résumé réseau comprend les transports, les volumes, les contrôles, les hypothèses et l’intégrité. Arrêtez les écoutes et captures puis vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
+- **Exporter pour Codex** crée un ZIP local de 75 fichiers au format V8 avec un manifeste, le dernier inventaire, les indices et les différences comptées entre les deux dernières analyses détaillées. Il remplace les adresses par des alias et écarte les notes libres, les noms, les chemins, les fichiers clients et les captures brutes. Le résumé réseau comprend les transports, les volumes, les contrôles, les hypothèses et l’intégrité. Arrêtez les écoutes et captures puis vérifiez les statistiques avant tout partage. Aucun fichier n’est envoyé automatiquement.
 
 ## Reprendre l’ancien environnement
 

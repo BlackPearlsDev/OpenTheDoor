@@ -88,6 +88,9 @@ final class CaptureShare {
     void protocols(Map<String,Object> manifest)throws SQLException,IOException{
         new LabShare(db,zip,labels,new InspectionShare(db,zip,labels,sessions,hypotheses)).write(manifest);
     }
+    void servers(Map<String,Object> manifest)throws SQLException,IOException{
+        new ServerShare(db,zip,labels).write(manifest);
+    }
     void write(Map<String,Object> manifest)throws SQLException,IOException{
         var overview=new LinkedHashMap<String,Object>();
         try(var stmt=db.createStatement();var rs=stmt.executeQuery("""

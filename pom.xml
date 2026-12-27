@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.blackpearlsdev</groupId>
   <artifactId>openthedoor</artifactId>
-  <version>3.0.0-dev.8</version>
+  <version>3.0.0-dev.9</version>
   <name>OpenTheDoor</name>
   <url>https://github.com/BlackPearlsDev/OpenTheDoor</url>
   <licenses>
@@ -90,6 +90,18 @@
           <include>openthedoor/ui/app-icon.png</include>
           <include>openthedoor/desktop/*.css</include>
           <include>openthedoor/desktop/messages*.properties</include>
+        </includes>
+      </resource>
+      <resource>
+        <directory>.</directory>
+        <targetPath>openthedoor/export</targetPath>
+        <includes>
+          <include>LICENSE</include>
+          <include>distribution/licenses/*.txt</include>
+          <include>mvnw</include>
+          <include>mvnw.cmd</include>
+          <include>.mvn/wrapper/maven-wrapper.properties</include>
+          <include>distribution/scenario/**</include>
         </includes>
       </resource>
     </resources>
