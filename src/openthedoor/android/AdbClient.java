@@ -42,6 +42,15 @@ class AdbClient {
         return service(serial, "shell:" + command, IO_TIMEOUT);
     }
 
+    /** Filter on Android for the selected user-0 application. Never request an unrestricted socket listing. */
+    String selectedSockets(String serial,int uid)throws IOException{
+        if(uid<10000 || uid>99999)throw new IOException("ADB_UID");
+        String pattern="^[[:space:]]*[^[:space:]]+([[:space:]]+[^[:space:]]+){6}[[:space:]]+"+uid+"[[:space:]]";
+        String command="shell:date +%s; for table in tcp tcp6 udp udp6; do echo table:$table; "
+                +"toybox grep -E '"+pattern+"' /proc/net/$table; echo status:$?; done; date +%s";
+        return service(serial,command,1800);
+    }
+
     String properties(String serial) throws IOException {
         return service(serial, "shell:am get-current-user; getprop ro.build.version.release; "
                 + "getprop ro.build.version.sdk; getprop ro.product.model", IO_TIMEOUT);

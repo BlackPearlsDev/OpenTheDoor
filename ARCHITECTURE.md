@@ -1,5 +1,11 @@
 # Architecture
 
+## Android evidence and TCP projection · 00.9.5
+
+AndroidLive verifies an authorized local device before attaching an optional, short-lived AndroidSockets sampler for the selected UID on API 28 and below. ApplicationEvidence checks each trailer ahead of queue admission. CaptureDiagnostics stores aggregate measurements in schema 12, alongside independent per-frame evidence. SimplePipeline reads session counters off the UI thread and separates them from immutable page statistics. Reopening historical results requires no connected device.
+
+AutoWindow loads bounded adjacent TCP context in the same read snapshot. AutoOrigins maps TCP offsets back to the first observed source bytes. AutoMessages anchors each row at the last required source event, while the link points to its first byte. Corroborated framing in both directions remains a hypothesis. See the [reconstruction limits](docs/AUTOMATIC_PACKET_ANALYSIS.md).
+
 ## Identity and interpretation · 00.9.4
 
 AndroidLive publishes a targeted device snapshot to AndroidPcap. CaptureJob rejects known foreign UIDs before queuing. CaptureBatch adds [identity evidence](docs/APPLICATION_IDENTITY.md) atomically with the packet in schema 11. PCAPNG mappings are section-local. Live Windows attribution is opt-in. AutoWindow reads stored observations by sequence cursor, AutoMessages resolves peers and projects each contiguous range, and SimplePages separates the visible page from live updates. SimpleExport v2 uses aliases and a separate confirmation for selected rendered values. ClientLog reads a bounded local test log only on request.

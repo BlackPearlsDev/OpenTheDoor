@@ -48,7 +48,7 @@ public final class IdentityCorpus {
             var project=store.list().getFirst();
             try(var service=new CaptureService(store,project);
                 var backups=Files.list(previous.resolve("backups"))){
-                if(!store.integrity(project) || backups.filter(p->p.getFileName().toString().contains("-before-v11-")).count()!=1)
+                if(!store.integrity(project) || backups.filter(p->p.getFileName().toString().contains("-before-v12-")).count()!=1)
                     throw new AssertionError("Migration or backup");
                 var run=service.data().history().getFirst().progress();
                 if(run.stored()!=14)throw new AssertionError("Capture lost");
@@ -60,7 +60,7 @@ public final class IdentityCorpus {
                     if(!id.getClass().getMethod("origin").invoke(id).equals("UNKNOWN"))
                         throw new AssertionError("Invented historical identity");
                 }
-                System.out.println("PASS dev.9.3 migration 10 to 11, 1 backup, 14 retained packets, 7 interpreted rows, 0 fabricated names");
+                System.out.println("PASS dev.9.3 migration 10 to 12, 1 backup, 14 retained packets, 7 interpreted rows, 0 fabricated names");
             }
         }
     }

@@ -17,7 +17,10 @@ public final class AndroidPlan {
     public enum Step { UNKNOWN_GAME, START_NOX, CHECK, OFFLINE, UNKNOWN_APP, ABSENT, SHARED,
                        UNSUPPORTED, SETUP, UPDATE, READY }
 
-    public record Game(String packageName, String version, int code, String abi, String sha256, boolean installable) {
+    public record Game(String packageName, String version, int code, String abi, String sha256, boolean installable, String label) {
+        public Game(String packageName,String version,int code,String abi,String sha256,boolean installable){
+            this(packageName,version,code,abi,sha256,installable,"");
+        }
         public boolean different(App app) {
             return app.installed() && (code >= 0 && app.code() >= 0 && code != app.code()
                     || !version.isBlank() && !app.version().isBlank() && !version.equals(app.version()));
@@ -40,7 +43,7 @@ public final class AndroidPlan {
         catch (NumberFormatException unavailable) { /* No unique version code. */ }
         return new Game(id, Coverage.version(data), code, String.join(", ",abis), data.sha256(),
                 !id.isEmpty() && data.format().equals("APK") && data.sha256().matches("(?i)[0-9a-f]{64}")
-                        && Coverage.value(data,"android.split").isEmpty());
+                        && Coverage.value(data,"android.split").isEmpty(), Coverage.androidLabel(data,id,code));
     }
 
     /** Windows NAT obscures application identity. Only offer the exact numeric endpoint as an alternative. */

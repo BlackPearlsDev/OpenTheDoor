@@ -1,4 +1,4 @@
-# Lecture automatique des messages · 00.9.4
+# Lecture automatique des messages · 00.9.5
 
 [Utilisation](SIMPLE_WORKSPACE.md) · [Formats et cas limites](PROTOCOL_ENGINE.md) · [Intégrité](STREAM_INTEGRITY.md) · [Inspecteur](PACKET_INSPECTOR.md)
 
@@ -6,9 +6,19 @@
 
 Le collecteur conserve les données autorisées avant toute interprétation. La vue simple relit les événements déjà validés par SQLite sur un travailleur indépendant. Elle regroupe les demandes en attente et écarte les résultats d’une source remplacée. Les compteurs de perte du collecteur restent indépendants. Une erreur de lecture laisse les preuves intactes. La vue ne crée aucun paquet, n’exécute aucun fichier et n’envoie aucune donnée à un serveur.
 
-`AutoWindow` ouvre un instantané en lecture pour le couple projet et source. Il lit au plus 512 événements par page, 2 Mio au total et 1 Mio par élément. Les sources externes passent par le lecteur vérifié de l’inspecteur. Les données manquantes ou les tailles dépassées sont signalées. Dans une fenêtre glissante, un début de message peut être sorti du champ. La commande **Avant** relit la page précédente par numéro d’événement strictement inférieur. Une page peut commencer ou finir dans un message. La limite de 512 résultats peut aussi masquer des messages d’un même événement. L’inspecteur donne accès à l’ensemble des trames.
+`AutoWindow` ouvre un instantané en lecture pour le couple projet et source. La page conserve au plus 512 événements, 2 Mio au total et 1 Mio par élément. Le contexte TCP consulte en plus chaque côté de la page dans la limite de 4 096 événements et 4 Mio par côté. Le fichier externe reste soumis à la vérification de l’inspecteur. Un bloc contigu présenté au décodeur est borné à 1 Mio. Les budgets atteints sont signalés. **Avant** remonte par numéro d’événement strictement inférieur. Une ligne appartient à la page qui a reçu le dernier élément nécessaire. Sa référence reste le premier octet source. Une suite de plus de 512 résultats peut dépasser la vue. L’inspecteur conserve l’accès aux trames.
+
+`AutoOrigins` suit les octets effectivement retenus dans chaque sens, sans compter deux fois une retransmission. Les rejets d’une autre application ne constituent aucune preuve d’un trou TCP. Une perte réelle ou des séquences contradictoires restent visibles. **Diagnostic** distingue trames reçues et enregistrées, nombre de flux, limites de contexte, interprétation des lignes de la page et résultat des filtres. Un aperçu raccourci est une limite d’affichage.
 
 `AutoMessages` utilise les identifiants de flux, les points d’observation et les directions existants. `Frames` délimite les données disponibles. `TcpAssembler` traite les séquences, retransmissions, chevauchements et trous dans les deux sens. Aucun assemblage ne traverse une zone absente. Des octets contradictoires bloquent l’interprétation du sens concerné. Sur une écoute locale, une lecture TCP reste un morceau de flux. Une perte signalée interdit de concaténer aveuglément les lectures. Un datagramme conserve sa limite.
+
+## Connexion interrompue avant les données
+
+Pour une capture avec octets, un SYN éventuellement répété avec la même séquence, suivi uniquement d’un RST avec ACK attendu en sens inverse, donne une ligne TCP de diagnostic. Le flux doit être disponible depuis son premier événement, sans données, anomalie ni troncature. Le diagnostic reste lié aux trames de début et de fin. Il indique zéro octet applicatif, sans déduire quel système a répondu. L’écoute locale au niveau des messages ne fournit pas ces drapeaux TCP.
+
+## Limites de blocs proposées
+
+En complément des documents validés indépendamment, les sondes existantes de longueur (16 ou 32 bits dans les deux ordres, ou entier variable) peuvent découper un flux TCP binaire. Les deux sens doivent présenter séparément le même découpage unique, 4 à 128 corps par sens de deux octets au moins, sans octet résiduel, coupure, conflit ni limite de contexte signalée. Chaque sens doit tenir dans 1 Mio. Les tailles incluent le préfixe. L’interprétation du corps conserve la mention de limites à confirmer. Un binaire reste inconnu même si sa taille est cohérente. Aucun nom de champ ou de type applicatif n’est ajouté. [Mesures sur les sessions réelles](REAL_WORLD_CAPTURE_INVESTIGATION.md).
 
 ## Décodage
 

@@ -227,7 +227,13 @@ final class SimpleMessages {
         var view=monitor.diagnostic();
         // Keep the live controls and session on the same workspace while the explanation is open.
         if(view instanceof VBox box && box.getChildren().getLast() instanceof FlowPane)box.getChildren().removeLast();
+        if(view instanceof VBox box && !monitor.capture.isEmpty()){
+            var pipeline=new SimplePipeline(workspace,guide);
+            box.getChildren().add(Math.min(1,box.getChildren().size()),pipeline.view(pages.displayed(),List.copyOf(table.getItems())));
+        }
         var dialog=NetworkControls.dialog(guide.ui,guide.t("diagnostic"),"simple-diagnosis",view,630);
+        if(!monitor.capture.isEmpty() && dialog.getDialogPane().getContent() instanceof ScrollPane scroll)
+            scroll.setPrefViewportHeight(Math.max(280,Math.min(550,guide.ui.stage.getHeight()-210)));
         dialog.getDialogPane().getButtonTypes().add(new ButtonType(t("close"),ButtonBar.ButtonData.CANCEL_CLOSE));
         dialog.show();
     }

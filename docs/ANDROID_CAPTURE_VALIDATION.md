@@ -1,6 +1,25 @@
-# Recette Android · 3.0.0-dev.9.4
+# Recette Android · 3.0.0-dev.9.5
 
-**État du 27 décembre 2026 pour dev.9.4** — Sur NoxPlayer 7.0.6.2 avec Android 7.1.2, PCAPdroid 2.0.5 code 98 est installé. Deux contrôles ADB ciblés ont retrouvé le même UID du fournisseur et la résolution de son activité CaptureCtrl a réussi sans lancement. Les deux applications du laboratoire étaient absentes. Le contrôle de transport a réussi, l’exclusion entre deux applications réelles reste **NOT TESTED**. Voir le [rapport actuel](DELIVERY_00_9_4.md) et les [conditions d’identification](PCAPDROID_METADATA.md).
+**Verdict du 27 décembre 2026 · NO GO pour l’attribution réelle.** Le diagnostic porte sur [deux sessions du propriétaire](REAL_WORLD_CAPTURE_INVESTIGATION.md) relues hors ligne. Les installations et autorisations restent sous son contrôle.
+
+| Contrôle | Résultat et portée |
+| --- | --- |
+| Appareil et fournisseur | **PASS** pour la lecture ciblée. NoxPlayer 7.0.6.2, Android 7.1.2 API 25, PCAPdroid 2.0.5 code 98 installé, activité de contrôle résolue, UID stable. Une seule instance active. |
+| Packages des deux jeux | **PASS** pour les deux installations et leurs UID distincts avec versions disponibles. Aucun partage déclaré. La consultation ciblée des connexions de l’UID est autorisée par le système. Aucune correspondance de paquet en direct testée. |
+| Extensions réelles | **PASS** pour le lecteur indépendant et le lecteur Java sur 260 trames conservées. **FAIL** pour l’identité individuelle, UID −1 sur 260 trames sur 260. |
+| Appartenance au jeu de chaque paquet et filtre exclusif | **FAIL** pour la preuve d’appartenance sur les deux sessions. **NOT TESTED** pour l’application effective de la liste du VPN au moment de ces sessions. |
+| Deux applications de référence et fournisseur installé | **NOT TESTED**. Les deux APK de test sont disponibles sous Windows et absents de l’instance au dernier contrôle. Aucun accord VPN donné à la place du propriétaire. |
+| Serveur de référence Avatar et connexion de laboratoire | **NOT TESTED**. Les sources autorisées confirment HTTP sur 8080 et la route `POST /login`. Le flux correspondant échoue avant le premier message. Les journaux disponibles datent d’octobre. Le propriétaire n’a pas de session de laboratoire disponible pour cet essai. |
+
+## Prochain contrôle décisif
+
+Installer dans Nox les deux fichiers `out/android-lab/nox/LabGame.apk` et `LabOther.apk` fournis par le projet. Ne pas remplacer une installation. Utiliser une instance de laboratoire avec le propriétaire présent. Vérifier la cible effective dans PCAPdroid, l’indicateur VPN Android et son arrêt. Dans le dépôt, suivre `scripts/android-lab/REAL95.md`. La commande sans option d’autorisation exécute seulement l’autotest hors ligne.
+
+La commande de terrain est `.\scripts\android-lab\Test-Real95.ps1 -Jdk out/tools/jdk-21.0.13.1+2 -Target Both -AuthorizedNoxLab`. Le propriétaire autorise le VPN et touche **Envoyer un message de test** sur l’application indiquée à chaque étape. Le serveur sur boucle locale doit voir Game, Other, Game puis Other, Game, Other. Pour chaque série, seule la cible doit être présente dans l’export réel avant le filtre du projet. Les preuves attendues incluent l’identité dans les deux sens, le libellé, les octets et les messages du serveur, la segmentation réelle, les résultats après réouverture et le second démarrage. L’absence de séparation effective de la salutation empêche de valider la fragmentation. Une simple correspondance de connexion ne valide pas l’UID fourni par PCAPdroid.
+
+## Historique de la version 3.0.0-dev.9.4
+
+**État du 27 décembre 2026 pour dev.9.4** — Sur NoxPlayer 7.0.6.2 avec Android 7.1.2, PCAPdroid 2.0.5 code 98 est installé. Deux contrôles ADB ciblés ont retrouvé le même UID du fournisseur et la résolution de son activité CaptureCtrl a réussi sans lancement. Les deux applications du laboratoire étaient absentes. Le contrôle de transport a réussi, l’exclusion entre deux applications réelles reste **NOT TESTED**. Voir le [rapport 00.9.4](DELIVERY_00_9_4.md) et les [conditions d’identification](PCAPDROID_METADATA.md).
 
 ## Compléter la validation avec deux applications
 

@@ -19,6 +19,16 @@ If needed, choose **Set up Android observation** and approve installation on the
 
 Use an authorized test instance without a competing VPN, blocking or forwarding rules. Choose **Start observing my game**. Tap **Allow** in PCAPdroid and **OK** if Android requests a local VPN. Wait for the prompt before opening the game. Confirm shutdown if requested and check that the VPN has stopped. No manual capture file transfer is needed.
 
+## Check what arrived
+
+Open **Diagnostics** to compare received, accepted, rejected and saved frames for the whole recording with reconstructed flows, empty frames and rows visible on this page. Several frames may form one message. A shortened preview leaves the stored bytes intact.
+
+Select an unknown application and open **Details**. UID −1 means PCAPdroid lacked an owner. On Android 9 and earlier, OpenTheDoor also checks recent connections for the selected UID over ADB during authorized observation. A question mark indicates uncertainty. Requesting the game filter alone cannot identify each frame. Use a test device.
+
+**Connection reset before any message** means a TCP opening attempt received a reset. Check that the server is running and that the installed client uses the intended address and port. The row represents an attempt with zero application bytes.
+
+Suggested boundaries can expose a readable document inside a stream. Other blocks may remain binary. For TLS, compare visible endpoints and times with your own test server log.
+
 ## If the list stays empty
 
 Open **Diagnostics** during observation. A local listener only receives traffic already directed to this computer. Windows observation may include multiple applications using the same destination. Use **Raw packets** to inspect all stored events. Choose **Try the demo** on the initial screen to use generated local data.

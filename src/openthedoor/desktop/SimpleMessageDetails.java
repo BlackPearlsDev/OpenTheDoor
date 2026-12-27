@@ -46,7 +46,7 @@ final class SimpleMessageDetails {
     String format(Row r){
         String label=format(r.format());
         return switch(r.note()){
-            case "CANDIDATE","FRAMED","PROTO_WIRE" -> label+" ?";
+            case "CANDIDATE","FRAMED","FRAMED_PREVIEW","PROTO_WIRE" -> label+" ?";
             default -> label;
         };
     }
@@ -71,13 +71,15 @@ final class SimpleMessageDetails {
         boolean encrypted=r.category().equals("ENCRYPTED");
         if(!encrypted && !r.content().isBlank() && (r.category().equals("READABLE") || raw && binary(r)))return r.content();
         var body=new StringBuilder();
-        if(encrypted || Set.of("NO_BYTES","CONFLICT","UNSUPPORTED").contains(r.note()))body.append(note(r));
+        if(r.note().equals("TCP_RESET"))body.append(t("resetHelp"));
+        else if(encrypted || Set.of("NO_BYTES","CONFLICT","UNSUPPORTED").contains(r.note()))body.append(note(r));
         else{
             body.append(t("unknownExplanation"));
             if(r.note().equals("GAP") || r.note().equals("TRUNCATED"))body.append("  ").append(note(r));
         }
         body.append("\n\n").append(application(r)).append("   ·   ").append(t("dir."+r.direction()));
         if(!r.destination().isBlank())body.append("   ·   ").append(r.destination());
+        if(!r.identity().explanation().isBlank())body.append("\n").append(meaning("why",r.identity().explanation()));
         body.append("\n").append(r.transport()).append("   ·   ").append(t("size").formatted(r.size()));
         return body.toString();
     }
@@ -86,7 +88,8 @@ final class SimpleMessageDetails {
         var id=r.identity();
         var pane=new VBox(8,section(application(r)),fact(t("deviceName"),available(id.device())),
                 fact(t("confidence"),t("confidence."+id.confidence())),fact(t("origin"),t("origin."+id.origin())));
-        if(id.group().equals("UNKNOWN"))pane.getChildren().add(caption(t("unverified")));
+        if(!id.explanation().isEmpty())pane.getChildren().add(caption(meaning("why",id.explanation())));
+        else if(id.group().equals("UNKNOWN"))pane.getChildren().add(caption(t("unverified")));
         if(id.at()>0)pane.getChildren().add(fact(t("attributed"),DATE.format(Instant.ofEpochMilli(id.at()))));
         if(!id.instance().isBlank())pane.getChildren().add(fact(t("instance"),id.instance()));
         if(!id.packageName().isBlank())pane.getChildren().add(fact(t("package"),id.packageName()));

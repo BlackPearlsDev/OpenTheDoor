@@ -17,7 +17,13 @@ import static java.nio.charset.StandardCharsets.ISO_8859_1;
  */
 public final class AutoDecode {
     public record Part(int offset, int size, String format, String category,
-                       String preview, String content, String note) {}
+                       String preview, String content, String note, boolean previewLimited) {
+        public Part(int offset,int size,String format,String category,String preview,String content,String note){
+            this(offset,size,format,category,preview,content,note,false);
+        }
+        /** A compatibility TRUNCATED on the rendered string is not a gap in the input. */
+        public String messageNote(){return previewLimited?"PREVIEW_LIMIT":note;}
+    }
     private static final int PART_LIMIT = 512;
     private static final Set<String> OPAQUE = Set.of("TLS", "WSS", "HTTPS", "QUIC", "DTLS");
     private static final Set<String> WRAPPERS = Set.of("GZIP", "ZLIB", "DEFLATE");
@@ -136,7 +142,51 @@ public final class AutoDecode {
             return;
         }
         if (terminatedDocuments() || jsonSequence() || hint.equals("TCP") && lengthSequence()) return;
+        if (hint.equals("TCP_PAIRED") && pairedLengths()) return;
         add(0, source.length, body(source, hint, complete));
+    }
+
+    private static final List<String> LENGTHS=List.of("U16_BE","U16_LE","U32_BE","U32_LE","VARINT");
+
+    /** Require complete coverage and a unique repeated prefix. The caller must independently
+     * find the same scheme on the other side of a gap-free TCP conversation. */
+    public static String repeatedFraming(byte[] data){
+        if(data.length<12 || data.length>BinaryTools.MAX_BYTES)return "";
+        String candidate="";
+        for(String kind:LENGTHS){
+            check();
+            var f=BinaryTools.frame(data,kind,0,"");
+            if(!f.status().equals("HYPOTHESIS") || f.parts().size()<4 || f.parts().size()>128
+                    || f.parts().stream().anyMatch(hit->hit.length()<2))continue;
+            if(!candidate.isEmpty())return "";
+            candidate=kind;
+        }
+        return candidate;
+    }
+
+    private boolean pairedLengths(){
+        String kind=repeatedFraming(source);
+        if(kind.isEmpty())return false;
+        int cursor=0;
+        for(var hit:BinaryTools.frame(source,kind,0,"").parts()){
+            check();
+            int end=hit.offset()+hit.length();
+            byte[] payload=slice(hit.offset(),end);
+            // Do not turn a protected record into readable text or a hex dump.
+            if(tlsHandshake(payload) || new AutoDecode(payload,sensitive).tlsRecord()){
+                add(cursor,end-cursor,new View("TLS","ENCRYPTED","•••","","CANDIDATE"));
+            }else{
+                var view=body(payload,"",true);
+                String note=switch(view.note){
+                    case "UNSUPPORTED","PROTO_WIRE","CANDIDATE" -> view.note;
+                    case "PREVIEW_LIMIT" -> "FRAMED_PREVIEW";
+                    default -> "FRAMED";
+                };
+                add(cursor,end-cursor,new View(view.format,view.category,view.preview,view.content,note));
+            }
+            cursor=end;
+        }
+        return true;
     }
 
     // Length alone is weak. Require at least two independently validated containers, a
@@ -145,7 +195,7 @@ public final class AutoDecode {
         if (source.length < 6 || source[0]==0 && source[1]==0 && source[2]==0 && source[3]==0) return false;
         List<BinaryTools.Hit> accepted = List.of();
         List<View> views = List.of();
-        for (String kind : List.of("U16_BE","U16_LE","U32_BE","U32_LE","VARINT")) {
+        for (String kind : LENGTHS) {
             check();
             var frame = BinaryTools.frame(source,kind,0,"");
             if (!frame.status().equals("HYPOTHESIS") || frame.parts().size()>128 ||
@@ -396,7 +446,8 @@ public final class AutoDecode {
         if (start == source.length) return;
         byte[] tail = slice(start, source.length);
         var note = full() ? "TRUNCATED" : "FRAGMENT";
-        add(start, tail.length, AutoView.binary(tail, sensitive, note));
+        var rendered=AutoView.binary(tail,sensitive,note);
+        add(start,tail.length,new View(rendered.format,rendered.category,rendered.preview,rendered.content,note));
     }
 
     /** At most two successful expansions. No blind probes for raw DEFLATE. */
@@ -442,7 +493,7 @@ public final class AutoDecode {
         if (wrappers.isEmpty()) return view;
         return new View(String.join(" → ", wrappers) + " → " + view.format, view.category,
                 view.preview, view.content, switch (view.note) {
-                    case "TRUNCATED", "CANDIDATE", "PROTO_WIRE", "UNSUPPORTED" -> view.note;
+                    case "TRUNCATED", "PREVIEW_LIMIT", "CANDIDATE", "PROTO_WIRE", "UNSUPPORTED" -> view.note;
                     default -> "COMPRESSED";
                 });
     }
@@ -462,6 +513,7 @@ public final class AutoDecode {
             content = content.substring(0, at) + "\n…";
         }
         parts.add(new Part(start, count, view.format, view.category, view.preview, content,
-                cut ? "TRUNCATED" : view.note));
+                cut || view.note.equals("PREVIEW_LIMIT") ? "TRUNCATED" : view.note,
+                view.note.equals("PREVIEW_LIMIT") || cut && !Set.of("TRUNCATED","FRAGMENT").contains(view.note)));
     }
 }

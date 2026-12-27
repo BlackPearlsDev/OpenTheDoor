@@ -25,6 +25,16 @@ Si PCAPdroid manque, utilisez **Configurer l’observation Android** puis confir
 
 Utilisez un appareil de test autorisé sans VPN concurrent, blocage ou redirection active. Cliquez sur **Démarrer l’observation de mon jeu**. Touchez **Autoriser** dans PCAPdroid puis **OK** si Android demande un VPN local. Attendez le signal avant de lancer le jeu. À l’arrêt, confirmez si nécessaire et vérifiez que le VPN est fermé. Aucun fichier réseau à transférer.
 
+## Comprendre ce qui a été reçu
+
+Ouvrez **Diagnostic**. Comparez les trames reçues, acceptées, rejetées et enregistrées pour la session. Plus bas, vous trouverez les flux reconstruits, les trames sans contenu et les lignes visibles sur la page. Plusieurs trames peuvent former un seul message. Un aperçu limité laisse les octets enregistrés dans le projet.
+
+Si la colonne indique **Application inconnue**, ouvrez **Détails**. Un UID égal à −1 signifie que PCAPdroid ne connaît pas le propriétaire. Sur Android 9 et antérieur, pendant l’observation autorisée, OpenTheDoor cherche aussi une connexion récente du jeu via ADB. Un nom suivi de **?** indique que l’attribution reste à confirmer. Un filtre demandé à Android ne garantit pas l’origine de chaque échange. Vérifiez le périmètre sur un appareil de test.
+
+**Connexion interrompue avant tout message** indique une tentative TCP suivie d’une réinitialisation. Vérifiez le démarrage du serveur, puis l’adresse et le port de la version installée du jeu. La ligne décrit une tentative avec zéro octet applicatif. Il n’y a rien à décoder sur cet échange.
+
+Un bloc dont les limites sont proposées peut contenir un document lisible. Les autres blocs restent binaires si leur format est inconnu. Pour TLS, vérifiez les destinations et les horaires avec le journal de votre propre serveur de test. [Comprendre les deux observations Nox](REAL_WORLD_CAPTURE_INVESTIGATION.md).
+
 ## Si la liste est vide
 
 Consultez **Diagnostic** pendant l’observation. Une écoute locale reçoit ce que le client envoie déjà à ce PC. Une observation Windows sur une carte peut voir plusieurs applications partageant la même destination. **Paquets bruts** permet de vérifier tous les éléments enregistrés. Pour un essai sans jeu, choisissez **Essayer la démo** à l’accueil. Les données de cet exemple sont fictives.

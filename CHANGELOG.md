@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0-dev.9.5 · 2026-12-27 · Phase 00.9.5
+
+- Investigated [two real Android recordings](docs/REAL_WORLD_CAPTURE_INVESTIGATION.md). Added private receipt, attribution, rejection and persistence counters in schema 12 with explanations in Diagnostics.
+- Added matching APK labels and limited, medium-confidence socket evidence for a verified Android UID on older devices. The game filter never assigns ownership by itself.
+- Separated TCP reconstruction from page boundaries and unrelated rejections. Distinguished display limits from missing bytes. Existing length probes can suggest boundaries when both directions independently agree.
+- Show a zero-byte TCP diagnostic for an opening SYN followed by a matching reset, including repeated attempts, without treating it as an application message.
+- Added an independent trailer audit and [owner-assisted device procedure](scripts/android-lab/REAL95.md). Real two-app attribution remains unverified. [Delivery](docs/DELIVERY_00_9_5.md).
+
 ## 3.0.0-dev.9.4 · 2026-12-27 · Phase 00.9.4
 
 - Added local [identity evidence](docs/APPLICATION_IDENTITY.md) to schema 11, PCAPdroid extensions, optional Windows process labels, remote peers and device-relative directions.

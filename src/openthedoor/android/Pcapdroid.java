@@ -18,6 +18,27 @@ public final class Pcapdroid {
     /** side is relative to the provider's virtual interface. Only use for a known VPN source. */
     public record Trailer(int uid, String label, int ipOffset, int ipLength, String side) {}
 
+    /** Explain a failed parse without accepting an unverified marker or relaxing CRC verification. */
+    public static String failure(int link,int original,byte[] bytes){
+        if(link!=1 || bytes==null)return "MISSING";
+        if(bytes.length<original)return "SHORT";
+        if(bytes.length<34)return "MISSING";
+        var data=ByteBuffer.wrap(bytes);
+        if(data.getLong(0)!=0 || data.getInt(8)!=0)return "MISSING";
+        int type=data.getShort(12)&65535;
+        int ip=type==0x0800?data.getShort(16)&65535:type==0x86dd?40+(data.getShort(18)&65535):-1;
+        if(ip<0)return "MISSING";
+        int at=(ETHERNET+ip+3)&~3;
+        if(at>=bytes.length)return "MISSING";
+        if(bytes.length-at<TRAILER)return "SHORT";
+        return data.getInt(at)==MAGIC || data.getInt(bytes.length-TRAILER)==MAGIC?"INVALID":"MISSING";
+    }
+
+    public static String labelState(byte[] bytes,Trailer t){
+        if(t.label().isEmpty())return bytes[bytes.length-24]==0?"LABEL_EMPTY":"LABEL_INVALID";
+        return bytes[bytes.length-6]!=0?"LABEL_LIMIT":"LABEL_OK";
+    }
+
     public static Optional<Trailer> trailer(int link, int original, byte[] bytes) {
         if (link != 1 || bytes == null || original != bytes.length || original < ETHERNET + 20 + TRAILER
                 || original > ETHERNET + 65535 + 40 + 3 + TRAILER || (original & 3) != 0)

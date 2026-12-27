@@ -86,7 +86,11 @@ public final class SimpleJourney {
             client.connect(new InetSocketAddress("127.0.0.1",port),2000);
             client.getOutputStream().write(first);
             if(second!=null){
-                Thread.sleep(420);
+                // Two socket writes may reach the listener in one read. Wait until the first
+                // part is actually shown as an incomplete message before sending its tail.
+                waitFor("first TCP read",()->table()!=null && table().getItems().stream()
+                        .anyMatch(row->row.size()==first.length && row.note().equals("FRAGMENT")));
+                System.out.println("PASS first TCP read observed before continuation");
                 client.getOutputStream().write(second);
             }
             client.shutdownOutput();
@@ -282,6 +286,18 @@ public final class SimpleJourney {
         });
         waitFor("unknown warning",()->find("simple-unknown").isVisible());
         shot("messages");
+        click("simple-diagnostic");
+        waitFor("pipeline counts",()->javafx.stage.Window.getWindows().stream().anyMatch(w->
+                w.getScene()!=null && w.getScene().lookup("#simple-pipeline-ready")!=null));
+        var diagnostic=fx(()->javafx.stage.Window.getWindows().stream().filter(w->w.getScene()!=null &&
+                w.getScene().lookup("#simple-pipeline-ready")!=null).findFirst().orElseThrow());
+        var pipeline=fx(()->{
+            var scene=diagnostic.getScene();
+            scene.getRoot().applyCss();scene.getRoot().layout();
+            return SwingFXUtils.fromFXImage(scene.snapshot(null),null);
+        });
+        ImageIO.write(pipeline,"png",root.resolve("pipeline.png").toFile());
+        fx(()->{((ButtonBase)diagnostic.getScene().lookup(".button-bar .button")).fire();return null;});
         click("simple-info");
         waitFor("identity details",()->javafx.stage.Window.getWindows().stream().anyMatch(w->
                 w.getScene()!=null && w.getScene().lookup("#simple-log-compare")!=null));
@@ -319,8 +335,18 @@ public final class SimpleJourney {
         waitFor("history of source",()->has("HTTP") && find("simple-newer").isVisible());
         choose("HTTP");shot("older");click("simple-newer");
         waitFor("newer page",()->table().getItems().size()==512);
-        click("simple-latest");stop();
+        click("simple-latest");
         check(fx(()->ui.guide.monitor.status().saved()==531),"Unexpected count");
+        provider.resetAttempt();
+        waitFor("reset available",()->has("TCP"));
+        fx(()->{((ComboBox<String>)find("simple-format")).setValue("TCP");return null;});
+        choose("TCP");
+        check(fx(()->detail().contains("RST") && detail().contains("SYN") && detail().contains(":3111")
+                && table().getSelectionModel().getSelectedItem().size()==0),"Opening reset");
+        shot("reset");
+        stop();
+        check(fx(()->ui.guide.monitor.status().saved()==534),"Missing opening frames");
+        System.out.println("PASS SIMULATION visible TCP opening reset, zero application bytes");
         System.out.println("PASS SIMULATION game/UID, two directions, HTTP host, other UID excluded, unknown count, quick search and filters");
         System.out.println("PASS pause, 531 stored, 512 active, older/newer accessible");
     }

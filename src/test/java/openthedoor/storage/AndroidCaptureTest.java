@@ -70,6 +70,17 @@ class AndroidCaptureTest {
         return output.toByteArray();
     }
 
+    @Test void partialRecordEvenInTheFirstWordIsDistinctFromCleanBoundary()throws Exception{
+        var complete=pcap(1,false);
+        for(int size:new int[]{1,23,24,25,27,complete.length-1,complete.length}){
+            var result=service.android(DEVICE,GAME,RAW,()->new ByteArrayInputStream(complete,0,size)).await();
+            var counts=service.data().diagnostics(result.id(),null);
+            assertEquals(size==24 || size==complete.length?0:1,counts.count("CUT"),"size="+size);
+            assertEquals(size==complete.length?1:0,counts.count("stored"));
+            assertEquals(0,counts.count("READER_INVALID"));
+        }
+    }
+
     @Test void fragmentedTcpStreamIsInspectableBeforeStopAndRestartsWithoutBodyConsent() throws Exception {
         var fixture = Files.writeString(temp.resolve("settings.json"), "{\"url\":\"http://api.game.example:80/v1\"}");
         new Research(store, project).analyze(fixture, Analysis.Options.DEFAULT, n -> {});

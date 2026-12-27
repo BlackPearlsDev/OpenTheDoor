@@ -162,6 +162,7 @@ final class CaptureBatch implements Wire.Sink,AutoCloseable {
                             WHERE id=? AND state='ACTIVE'""",job.format,job.position,next,total,job.truncated+shortFrames,first,last,
                             next,next,job.warnings,tracker.flows,seenAddresses.size(),seenNames.size(),job.progress().elapsed(),
                             job.observed,job.dropped,key)!=1)throw new SQLException("INACTIVE");
+                    CaptureDiagnostics.save(c,job);
                     if(quota!=0 && number(c,"""
                             SELECT (page_count-freelist_count)*page_size
                             FROM pragma_page_count,pragma_freelist_count,pragma_page_size""")>quota)

@@ -42,6 +42,47 @@ final class ApplicationEvidence {
                 app.packageName().isBlank()?"PCAPDROID":"PCAPDROID_UID",app.confidence(),at,t.side(),app.group(),app.version());
     }
 
+    static ApplicationIdentity fromLive(Packet packet,AndroidResolver resolver,CaptureDiagnostics.Counter counters){
+        var bytes=packet.bytes();
+        int link=packet.link().type();
+        var parsed=Pcapdroid.trailer(link,packet.original(),bytes);
+        Long time=Wire.millis(packet.link(),packet.ticks());
+        long at=time==null?-1:time;
+        if(parsed.isEmpty()){
+            String failure=Pcapdroid.failure(link,packet.original(),bytes);
+            counters.mark(failure);
+            return new ApplicationIdentity("","","",-1,"",-1,"","ANDROID_"+failure,"UNKNOWN",at,"UNKNOWN","UNKNOWN","");
+        }
+        var extra=parsed.get();
+        counters.mark("VALID");
+        counters.mark(Pcapdroid.labelState(bytes,extra));
+        int uid=extra.uid();
+        if(uid<0)counters.mark("UID_MINUS_ONE");
+        if(resolver==null){
+            counters.mark("ADB");
+            return new ApplicationIdentity("","","",uid,"",-1,"","ANDROID_ADB","UNKNOWN",at,extra.side(),"UNKNOWN","");
+        }
+        if(resolver.excludes(uid)){
+            counters.mark("FOREIGN");
+            counters.mark(uid<10000?"OTHER_SYSTEM_RANGE":"OTHER_APP_RANGE");
+            return null;
+        }
+        boolean socket=uid<0 && resolver.socketOwner(bytes,extra.side(),at);
+        var app=resolver.resolve(socket?resolver.selectedUid():uid,socket?"":extra.label());
+        String reason=resolver.missingReason(uid);
+        String origin;
+        if(app.packageName().isBlank()){
+            if(uid>=0)counters.mark(reason);
+            origin=uid<0?"PCAPDROID":"ANDROID_"+reason;
+        }else{
+            origin=socket?"ANDROID_SOCKET":"PCAPDROID_UID";
+            counters.mark(socket?"SOCKET":"MATCH");
+            if(app.label().equals(app.packageName()))counters.mark("PACKAGE_ONLY");
+        }
+        return new ApplicationIdentity(app.device(),app.label(),app.packageName(),app.uid(),"",-1,app.instance(),origin,
+                socket?"MEDIUM":app.confidence(),at,extra.side(),app.group(),app.version());
+    }
+
     static ApplicationIdentity windows(WindowsAttribution.Match m,String relation){
         return new ApplicationIdentity("Windows",m.display(),"",-1,m.name(),m.pid(),m.instance(),
                 m.source().equals("GetExtendedTcpTable")?"WINDOWS_TCP":"WINDOWS_UDP",m.confidence(),

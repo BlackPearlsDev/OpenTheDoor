@@ -1,8 +1,8 @@
 # Observer un jeu Android en direct
 
-OpenTheDoor 3.0.0-dev.9.3 · [Compatibilité](EMULATOR_COMPATIBILITY.md) · [Données privées](CAPTURE_PRIVACY.md) · [Quick start](QUICK_START_EN.md)
+OpenTheDoor 3.0.0-dev.9.5 · [Compatibilité](EMULATOR_COMPATIBILITY.md) · [Données privées](CAPTURE_PRIVACY.md) · [Quick start](QUICK_START_EN.md)
 
-Le propriétaire a reçu des communications Android avec son jeu en dev.9.2. Pour les versions dev.9.3 et dev.9.4, la liaison Nox et le client TCP du laboratoire ont été testés. La vérification du filtre avec deux applications installées reste à faire.
+Le propriétaire a reçu des communications Android avec son jeu en dev.9.2. Pour les versions dev.9.3 et dev.9.4, la liaison Nox et le client TCP du laboratoire ont été testés. La [relecture de deux observations réelles](REAL_WORLD_CAPTURE_INVESTIGATION.md) confirme que PCAPdroid peut fournir un UID inconnu sur toutes les trames enregistrées. La vérification du filtre avec deux applications de référence reste à faire.
 
 ## Premier essai
 
@@ -19,7 +19,8 @@ Dans la même fenêtre, **Nouvel essai** redémarre la préparation en un clic e
 
 ## Ce qui est conservé
 
-- La version dev.9.4 demande les [extensions PCAPdroid](PCAPDROID_METADATA.md) au format PCAP classique. Le nom, le package, l’UID et la version disponibles restent privés dans le projet, même sans les corps des messages. [Comprendre la colonne Application](APPLICATION_IDENTITY.md).
+- Sur les anciennes versions d’Android (API 28 au plus), une vérification complémentaire par ADB lit uniquement les connexions de l’UID autorisé pendant l’observation. La confiance reste moyenne en cas de correspondance. **Diagnostic** distingue les résultats du fournisseur et de cette vérification.
+- La version dev.9.5 demande les [extensions PCAPdroid](PCAPDROID_METADATA.md) au format PCAP classique. Le nom, le package, l’UID et la version disponibles restent privés dans le projet, même sans les corps des messages. [Comprendre la colonne Application](APPLICATION_IDENTITY.md).
 - **Informations de connexion** conserve notamment les adresses, ports, volumes, protocoles et noms de domaine visibles. Le flux transite en mémoire pour être décodé. OpenTheDoor ne sauvegarde pas le corps des trames dans ce mode. Les journaux propres à Android ou PCAPdroid relèvent de ces logiciels.
 - **Analyse approfondie des messages** autorise la conservation locale des octets accessibles pour l’inspecteur. Les données privées restent possibles, même si les octets sont masqués dans l’interface. Le chiffrement reste actif. Un nouvel essai peut reprendre ce choix sur le même périmètre affiché. Une nouvelle ouverture revient aux informations de connexion.
 - Les adresses trouvées dans l’APK aident à rapprocher des échanges du projet. Les ports inconnus restent observables dans le périmètre de l’application. Une correspondance ne garantit ni l’identité du serveur ni celle du programme. Une application utilisant un identifiant Android partagé est refusée quand ce partage est signalé.

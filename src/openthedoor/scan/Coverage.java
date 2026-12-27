@@ -58,4 +58,54 @@ public record Coverage(int inventoried,int analyzed,int partial,int ignored,int 
     }
     public static String name(Analysis data) {return value(data,"android.label.resolved","android.label","android.package","aapt2.label");}
     public static String version(Analysis data) {return value(data,"android.versionName.resolved","android.versionName","aapt2.versionName","cli.assemblyVersion");}
+
+    /** A display hint only. The caller must separately establish the installed package, version and UID. */
+    public static String androidLabel(Analysis data,String packageName,int versionCode) {
+        if(packageName.isBlank() || versionCode<0) return "";
+        var manifests=new HashSet<String>();
+        if(data.format().equals("APK")) manifests.add("AndroidManifest.xml");
+        else if(Set.of("XAPK","APKS","APKM").contains(data.format())) {
+            for(var file:data.artifacts()) {
+                if(file.format().equals("APK") && !file.path().contains("!/"))
+                    manifests.add(file.path()+"!/AndroidManifest.xml");
+            }
+        } else return "";
+        // A feature split or an embedded library can carry its own application label.
+        for(var f:data.facts()) {
+            if(f.kind().equals("METADATA") && f.key().equals("android.split")) manifests.remove(f.path());
+        }
+        if(manifests.size()!=1) return "";
+        var manifest=manifests.iterator().next();
+        var table=manifest.substring(0,manifest.length()-"AndroidManifest.xml".length())+"resources.arsc";
+        var attrs=new HashMap<String,String>();
+        for(var f:data.facts()) {
+            if(Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
+            if(f.kind().equals("WARNING") && f.path().equals(manifest) &&
+                    (INVALID.contains(f.key()) || f.key().startsWith("OUT_OF_") || f.key().equals("FACT_LIMIT"))) return "";
+            if(!f.kind().equals("METADATA") || !f.status().equals("CONFIRMED")) continue;
+            boolean eligible=switch(f.key()) {
+                case "android.package","android.versionCode","android.versionCodeMajor","android.label" ->
+                        f.path().equals(manifest);
+                case "android.label.resolved" -> f.path().equals(table) && f.context().startsWith(manifest+" @");
+                case "aapt2.package","aapt2.versionCode","aapt2.label" ->
+                        data.format().equals("APK") && f.path().equals("@") && f.analyzer().equals("aapt2");
+                default -> false;
+            };
+            if(eligible && attrs.putIfAbsent(f.key(),f.value())!=null) return "";
+        }
+        String code=Integer.toString(versionCode);
+        if(!packageName.equals(attrs.get("android.package")) || !code.equals(attrs.get("android.versionCode"))
+                || !attrs.getOrDefault("android.versionCodeMajor","0").equals("0")) return "";
+        String label=attrs.getOrDefault("android.label","");
+        if(label.startsWith("@")) label=attrs.getOrDefault("android.label.resolved","");
+        if(attrs.containsKey("aapt2.label")) {
+            String sdk=attrs.get("aapt2.label");
+            if(!packageName.equals(attrs.get("aapt2.package")) || !code.equals(attrs.get("aapt2.versionCode"))
+                    || !label.isBlank() && !label.equals(sdk)) return "";
+            label=sdk;
+        }
+        if(label.length()>128 || label.matches("(?s).*[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}\\uFFFD].*")) return "";
+        label=label.strip();
+        return label.startsWith("@") || label.startsWith("?") || label.equals(packageName) ? "" : label;
+    }
 }

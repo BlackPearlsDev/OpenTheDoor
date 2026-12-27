@@ -25,8 +25,8 @@ public final class SimpleExport {
             "GZIP", "ZLIB", "DEFLATE","LZ4","ZSTD","BROTLI","HTTP/2","HTTP/3","MSGPACK","CBOR","BSON","AMF0","AMF3","PROTOBUF"
     };
     private static final String[] NOTES = {
-            "NO_BYTES", "CONFLICT", "GAP", "PROFILE", "TRUNCATED", "DECODED", "FRAGMENT",
-            "BINARY", "ENCRYPTED", "COMPRESSED","FRAMED","CANDIDATE","PROTO_WIRE","UNSUPPORTED"
+            "NO_BYTES", "TCP_RESET", "CONFLICT", "GAP", "PROFILE", "TRUNCATED", "PREVIEW_LIMIT", "DECODED", "FRAGMENT",
+            "BINARY", "ENCRYPTED", "COMPRESSED","FRAMED","FRAMED_PREVIEW","CANDIDATE","PROTO_WIRE","UNSUPPORTED"
     };
 
     public static void write(Path path, Analysis analysis, List<Row> rows, List<Row> selected) throws IOException {

@@ -1,6 +1,6 @@
 # OpenTheDoor roadmap
 
-See the [00.9.4 report](docs/DELIVERY_00_9_4.md) for delivered scope. Later stages are proposals subject to validation.
+See the [00.9.5 report](docs/DELIVERY_00_9_5.md) for delivered scope. Later stages are proposals subject to validation.
 
 | Stage | Work and completion evidence |
 | --- | --- |
@@ -17,6 +17,7 @@ See the [00.9.4 report](docs/DELIVERY_00_9_4.md) for delivered scope. Later stag
 | 00.9.2 · 3.0.0-dev.9.2 | [Android preparation and live reception](docs/ANDROID_LIVE_CAPTURE.md). Real Nox transport checks completed. [Per-app VPN capture, a second app as control and two runs](docs/ANDROID_CAPTURE_VALIDATION.md) require human approval. |
 | 00.9.3 · 3.0.0-dev.9.3 | [Single workspace](docs/SIMPLE_WORKSPACE.md) and [automatic message analysis](docs/AUTOMATIC_PACKET_ANALYSIS.md). The owner confirmed real reception on 00.9.2 and rejected its workflow. Owner accepted the single workspace and requested clearer attribution. |
 | 00.9.4 · 3.0.0-dev.9.4 | [Application identity](docs/APPLICATION_IDENTITY.md), schema 11, remote peer evidence, paged history, [automatic decoders](docs/SUPPORTED_DECODERS.md) and simple export v2. Two real Android lab apps with the installed provider remain to be verified. |
+| 00.9.5 · 3.0.0-dev.9.5 | Owner rated 00.9.4 at 2/5. [Two field sessions](docs/REAL_WORLD_CAPTURE_INVESTIGATION.md) had 260 valid extensions with UID −1. Schema 12 diagnostics, targeted Android socket corroboration, bounded TCP context, opening resets and partial framing. **NO GO** pending [two actual Android apps](docs/ANDROID_CAPTURE_VALIDATION.md) and a controlled Avatar server comparison. |
 | 00.10 · paused pending owner review | Plugin Ecosystem & Extensibility Framework. Start with versioned interfaces, explicit permissions, isolation, revocation and tests for a bundled example. |
 | 3.0 | Finish client analysis, provenance, explicit limit controls, generic endpoint explorer, engine evidence, project dashboard, full French parity and migration from the classic editor |
 | 3.1 | Consolidate authorized passive discovery and capture import after 00.6. Extend network diagnostics and cross-client interoperability. |

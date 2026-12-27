@@ -85,7 +85,7 @@ try {
     [void][IO.Directory]::CreateDirectory((Join-Path $image 'docs/examples'))
     Copy-Item -LiteralPath 'docs/examples/discovery-client.json','docs/examples/orbite-server.json','docs/examples/scenario.schema.json' -Destination "$image/docs/examples"
     Copy-Item -LiteralPath 'docs/PROTOCOL_ENGINE.md','docs/STREAM_INTEGRITY.md','docs/PACKET_INSPECTOR.md','docs/DECODER_CAPABILITIES.md' -Destination "$image/docs"
-    Copy-Item -LiteralPath 'docs/APPLICATION_IDENTITY.md','docs/PCAPDROID_METADATA.md','docs/WINDOWS_ATTRIBUTION.md' -Destination "$image/docs"
+    Copy-Item -LiteralPath 'docs/APPLICATION_IDENTITY.md','docs/ANDROID_CAPTURE_VALIDATION.md','docs/REAL_WORLD_CAPTURE_INVESTIGATION.md','docs/PCAPDROID_METADATA.md','docs/WINDOWS_ATTRIBUTION.md' -Destination "$image/docs"
     Copy-Item -LiteralPath 'docs/SIMPLE_WORKSPACE.md','docs/AUTOMATIC_PACKET_ANALYSIS.md','docs/ANDROID_LIVE_CAPTURE.md','docs/EMULATOR_COMPATIBILITY.md' -Destination "$image/docs"
     Copy-Item -LiteralPath 'docs/QUICK_START_FR.md','docs/QUICK_START_EN.md','docs/USER_JOURNEY.md','docs/INVESTIGATION_PLANNER.md','docs/GUIDED_INVESTIGATION.md','docs/SUPPORTED_FORMATS.md','docs/TLS_CONFIGURATION.md','docs/CAPTURE_PRIVACY.md' -Destination "$image/docs"
     Copy-Item -LiteralPath 'docs/USER_GUIDE_EN.md','docs/USER_GUIDE_FR.md','docs/PACKET_INSPECTOR_USER_GUIDE.md','docs/PROTOCOL_LAB_USER_GUIDE_FR.md','docs/PROTOCOL_DEFINITION_FORMAT.md','docs/PROTOCOL_LAB.md','docs/PROTOCOL_DESIGNER.md','docs/SUPPORTED_DECODERS.md','docs/FRAMING_ENGINE.md','docs/DECODER_ENGINE.md','docs/ENCODER_ENGINE.md','docs/PROTOCOL_VALIDATION.md','docs/CODEX_V7.md','docs/CLI_REFERENCE.md','docs/LAB_MIGRATION.md' -Destination "$image/docs"

@@ -67,6 +67,45 @@ class ApplicationEvidenceTest {
         }
     }
 
+    @Test void countsSurviveReopeningEvenWithoutRawStorage()throws Exception{
+        InspectionService.Source source;
+        String id;
+        try(var store=new ProjectStore(temp)){
+            var project=store.create("Counts","");
+            id=project.id();
+            source=observe(store,project,12,false);
+        }
+        try(var store=new ProjectStore(temp);var service=new CaptureService(store,store.open(id))){
+            var r=service.data().diagnostics(source.id(),null);
+            assertFalse(r.historic());
+            assertFalse(r.active());
+            for(var key:List.of("delivered","VALID"))assertEquals(12,r.count(key),key);
+            for(var key:List.of("accepted","stored","identities"))assertEquals(11,r.count(key),key);
+            for(var key:List.of("FOREIGN","OTHER_APP_RANGE","rejected","UID_MINUS_ONE","LABEL_EMPTY"))assertEquals(1,r.count(key),key);
+            for(var key:List.of("MATCH","owners","QUEUED_OWNER"))assertEquals(10,r.count(key),key);
+            assertFalse(r.counts().containsKey("dropped"));
+        }
+    }
+
+    @Test void liveFailureReasonsPreserveIntegrityAndDoNotTrustTheFilter(){
+        var counts=new CaptureDiagnostics.Counter();
+        var link=new Wire.Link(0,0,1,65535,6,0,"","");
+        var original=ExampleFrames.ethernet()[5];
+        var bytes=extended(original,10606,"Lab");
+        var resolver=AndroidResolver.forDevice(DEVICE,PKG);
+        var frames=List.of(original,Arrays.copyOf(bytes,bytes.length-4),bytes);
+        bytes[bytes.length-1]^=1;
+        for(int i=0;i<frames.size();i++){
+            var frame=frames.get(i);
+            var app=ApplicationEvidence.fromLive(new Wire.Packet(link,0L,frame.length,-1,frame),resolver,counts);
+            assertEquals("UNKNOWN",app.confidence());
+            assertEquals(List.of("MISSING","SHORT","INVALID").get(i),app.explanation());
+        }
+        var stats=counts.snapshot(resolver,new AndroidPcap(()->InputStream.nullInputStream()));
+        for(String k:List.of("MISSING","SHORT","INVALID"))assertEquals(1L,stats.get(k),k);
+        assertFalse(stats.containsKey("MATCH"));
+    }
+
     @Test void ownerSurvivesReopeningAndDoesNotReverseOnReply()throws Exception{
         InspectionService.Source source;
         String id;

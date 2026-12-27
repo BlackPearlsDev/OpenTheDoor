@@ -1,4 +1,8 @@
-# Persistent storage in 3.0.0-dev.9.4
+# Persistent storage in 3.0.0-dev.9.5
+
+## Schema 12
+
+`capture_diagnostics` holds nonnegative totals by capture and metric. Deleting a capture removes its counters. Flush and finish record snapshots. A read during activity can include frames awaiting commit. The final snapshot distinguishes queue admission, stored frames, extension failures, excluded UID ranges and independent socket correlations. Historical sessions have no new metrics. The diagnostic reader identifies them explicitly and counts only available evidence. No historical owner or missing payload is synthesized. The original source frames and identities remain unchanged. Preserve the verified pre-upgrade backup to reopen in older releases.
 
 ## Schema 11
 

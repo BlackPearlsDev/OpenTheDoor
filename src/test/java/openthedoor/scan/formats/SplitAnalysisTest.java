@@ -1,6 +1,7 @@
 package openthedoor.scan.formats;
 
 import openthedoor.scan.Analysis;
+import openthedoor.scan.Coverage;
 import openthedoor.scan.UniversalAnalyzer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,6 +40,10 @@ final class SplitAnalysisTest {
         Path file=Files.write(home.resolve("example.data"),bundle);
         var result=new UniversalAnalyzer().analyze(file,Analysis.Options.DEFAULT,n->{});
         assertEquals("XAPK",result.format());
+        assertEquals("Synthétique",Coverage.androidLabel(result,"test.synthetic",42));
+        assertEquals("",Coverage.androidLabel(result,"test.synthetic",43));
+        assertEquals("",Coverage.androidLabel(result,"test.other",42));
+        assertEquals("",Coverage.androidLabel(result,"test.synthetic",-1));
         assertEquals(8,result.entries());
         assertEquals(2,result.artifacts().stream().filter(a->a.format().equals("APK")).count());
         assertEquals(2,result.facts().stream().filter(f->f.key().equals("android.splitGroup")).count());

@@ -1,6 +1,8 @@
 package openthedoor.scan.formats;
 
+import openthedoor.scan.Analysis;
 import openthedoor.scan.Analysis.*;
+import openthedoor.scan.Coverage;
 import openthedoor.scan.Modules.Detection;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,6 +41,11 @@ final class AndroidResourcesTest {
         return facts.stream().filter(f->f.key().equals(key)).findFirst().orElseThrow(()->new AssertionError(key));
     }
     private void resolve() { reader.resolve(files,List.copyOf(facts),facts::add); }
+
+    private String display(String format) {
+        return Coverage.androidLabel(new Analysis("",format,files.size(),0,0,false,files,facts,List.of()),
+                "test.synthetic",42);
+    }
 
     private record Table(byte[] bytes,int title,int alias,int stringIndex,int stringChunk) {}
 
@@ -110,6 +117,7 @@ final class AndroidResourcesTest {
         resolve();
         Fact label=get("android.label.resolved");
         assertEquals(TITLE,label.value());
+        assertEquals(TITLE,display("APK"));
         assertEquals("resources.arsc",label.path());
         assertEquals(data.title,label.offset());
         var charset=layout==1?UTF_16LE:UTF_8;
@@ -135,10 +143,38 @@ final class AndroidResourcesTest {
         resolve();
         assertTrue(facts.stream().anyMatch(f->f.value().equals(TITLE) && f.context().contains("lang-es@")));
         assertFalse(facts.stream().anyMatch(f->f.key().equals("android.label.resolved")));
+        assertEquals("",display("XAPK"));
         assertTrue(facts.stream().anyMatch(f->f.key().equals("RESOURCE_UNRESOLVED") && f.context().equals("android.label")));
         add("base.apk!/resources.arsc",table(2).bytes);
         resolve();
         assertEquals("base.apk!/resources.arsc",get("android.label.resolved").path());
+        assertEquals(TITLE,display("XAPK"));
+    }
+
+    @Test void displayRequiresAConfirmedLabelFromTheSelectedApk() {
+        apk("@",MANIFEST);
+        apk("nested.apk",MANIFEST.replace("@0x7f010001","Other"));
+        resolve();
+        assertEquals("",display("APK"));
+        for(var entry:Map.of("package","test.synthetic","versionCode","42","label","A long name for a game").entrySet())
+            facts.add(new Fact("METADATA","aapt2."+entry.getKey(),entry.getValue(),"@",-1,0,
+                    "STRUCTURED","AAPT2_BADGING","CONFIRMED","aapt2","test"));
+        assertEquals("A long name for a game",display("APK"));
+        add("resources.arsc",table(0).bytes);
+        resolve();
+        assertEquals("",display("APK"));
+    }
+
+    @Test void untrustedNamesOrTwoBaseManifestsAreNeverTransferred() {
+        apk("base.apk",MANIFEST.replace("@0x7f010001","Allowed"));
+        apk("split.apk",MANIFEST.replace("@0x7f010001","Other"));
+        assertEquals("",display("XAPK"));
+        for(var unsafe:List.of("x".repeat(129),"bad\u202ename","@string/name","?attr/name","\uFFFD")) {
+            files.clear();
+            facts.clear();
+            apk("@",MANIFEST.replace("@0x7f010001",unsafe));
+            assertEquals("",display("APK"));
+        }
     }
 
     @ParameterizedTest @ValueSource(strings={"42","43","duplicate","other-package","other-bundle"})

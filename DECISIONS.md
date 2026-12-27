@@ -1,7 +1,11 @@
-# Décisions techniques · 00.1 à 00.9.4
+# Décisions techniques · 00.1 à 00.9.5
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.9.5 · Preuve | Les 260 extensions relues portent l’UID −1. Une connexion ciblée récente sur le même appareil fournit au plus une confiance moyenne. Aucun retraitement ne transforme le périmètre demandé en propriétaire. |
+| 00.9.5 · Conservation | Le schéma 12 conserve les compteurs sans les octets exclus. Garder `full_payload=false` dans les deux modes, car l’[expérience native](docs/PCAPDROID_METADATA.md) distingue journal interne et PCAP. |
+| 00.9.5 · Reconstruction | Le diagnostic distingue trou de séquence, rejet hors périmètre, limite de contexte et aperçu raccourci. Le découpage binaire cohérent dans les deux sens reste une hypothèse. |
+| 00.9.5 · Échec de connexion | Une réponse RST avec l’accusé attendu après un ou plusieurs SYN identiques, sans contenu, justifie une ligne TCP de diagnostic. Les noms, adresses et ports des applications de référence ne font partie d’aucune règle du moteur. |
 | 00.9.4 · Attribution | [PCAP classique étendu](docs/PCAPDROID_METADATA.md) en direct, PCAPNG facultatif en import. Le schéma 11 conserve les indices d’origine. Un filtre de collecte ne prouve pas l’identité du propriétaire. |
 | 00.9.4 · Analyse | Les limites de page restent explicites. Une hypothèse binaire exige une consommation complète. Les valeurs Protobuf sans schéma conservent leurs numéros. Pas de nouvelle bibliothèque de désérialisation. |
 | 00.9.4 · Partage | Les alias et mesures de la page sont distincts du texte privé facultatif. Double accord pour inclure des valeurs sélectionnées. |

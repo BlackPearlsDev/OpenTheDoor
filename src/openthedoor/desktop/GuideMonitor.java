@@ -27,6 +27,7 @@ final class GuideMonitor {
     final Workspace ui;
     private Plan choice;
     ObservationStatus status(){return status;}
+    CaptureJob captureJob(){return job;}
     String error(){return error;}
     boolean working(){return working;}
     String androidLabel(){return observation==null?"":observation.subject();}

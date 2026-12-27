@@ -1,5 +1,9 @@
 # Security and privacy
 
+## Android attribution · 00.9.5
+
+Reserve a dedicated authorized test profile. The requested VPN allowlist alone cannot guarantee exclusivity. An unowned packet can be retained. OpenTheDoor excludes frames with verified foreign UIDs before queuing them. Only category counts are saved about those exclusions. On Android API 28 and below the selected UID is checked on-device against connected socket tables during observation. The short-lived sample has no standalone disk history. The inferred identity remains private in the project. See [retention](docs/CAPTURE_PRIVACY.md) and [actual failures](docs/REAL_WORLD_CAPTURE_INVESTIGATION.md).
+
 ## Local identity and selected messages · 00.9.4
 
 Treat recorded device labels, UID, PID, application versions and instance identifiers as private. Raw PCAP frames can include PCAPdroid extensions. A file claim or provider label cannot authenticate a program. Keep the device trusted and the capture scope narrow. Simple export v2 excludes rendered values by default. A second confirmation can include selected readable text in PRIVATE_MESSAGES.json. Review it for credentials and personal information before sharing. User-supplied test logs stay local and are never copied into the project.

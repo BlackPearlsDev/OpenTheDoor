@@ -179,6 +179,28 @@ public class AndroidDevices {
         return new App(Presence.INSTALLED, version.equals("null") ? "" : version, code, uid, shared);
     }
 
+    /** A literal ApplicationInfo label only. Activity labels and unresolved resources are not app names. */
+    static String installedLabel(AdbClient adb,Device device,String name){
+        if(!validPackage(name) || !device.game().installed() || device.game().sharedUid())return "";
+        try{
+            String result=adb.shell(device.serial(),"cmd package resolve-activity --user 0 -a android.intent.action.MAIN "
+                    +"-c android.intent.category.LAUNCHER -p "+name);
+            return literalLabel(result,name,device.game().uid());
+        }catch(IOException|RuntimeException unavailable){return "";}
+    }
+
+    static String literalLabel(String result,String name,int uid){
+        int pos=result.indexOf("ApplicationInfo:");
+        if(pos<0 || result.indexOf("ApplicationInfo:",pos+1)>=0 || uid<0)return "";
+        String details=result.substring(pos);
+        if(!Pattern.compile("(?m)^\\s*packageName="+Pattern.quote(name)+"\\s*$").matcher(details).find()
+                || !Pattern.compile("(?m)^\\s*uid="+uid+"\\s").matcher(details).find())return "";
+        var m=Pattern.compile("(?m)^\\s*labelRes=0x0 nonLocalizedLabel=([^\\r\\n]{1,128}?) icon=0x").matcher(details);
+        if(!m.find())return "";
+        String text=m.group(1).strip();
+        return m.find() || text.equals("null") || text.codePoints().anyMatch(Pcapdroid::unsafe)?"":text;
+    }
+
     private static String field(String line) { return line.substring(line.indexOf('=') + 1).split("\\s", 2)[0]; }
     private static int number(String value) {
         try { return value.matches("[0-9]{1,10}") ? Integer.parseInt(value) : -1; }

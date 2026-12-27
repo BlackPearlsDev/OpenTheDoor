@@ -1,4 +1,4 @@
-# Mes messages · 00.9.4
+# Mes messages · 00.9.5
 
 **Déposer → Analyser et observer → Lire les messages.** La [prise en main](QUICK_START_FR.md) décrit le premier essai. Restez dans Vue d’ensemble. Le menu latéral, les deux thèmes et les outils avancés restent disponibles.
 
@@ -12,7 +12,7 @@
 
 ## Comprendre une ligne
 
-Le filtre porte sur la page de 512 lignes au maximum. **Figer la vue** laisse l’enregistrement actif. **Avant** et **Après** permettent de remonter dans l’historique puis de revenir. **Revenir au direct** affiche les nouvelles arrivées. Une page peut couper un échange. L’inspecteur permet de retrouver les éléments d’origine. Une ligne peut représenter un document, un fragment, un bloc ou les seules informations de connexion. Une trame peut fournir plusieurs lignes et plusieurs trames peuvent constituer une seule ligne. L’heure est celle de l’événement qui contribue au premier octet. La taille décrit les octets source du bloc, y compris son enveloppe lorsque le contenu est décompressé. Le compteur d’enregistrement mesure les événements d’origine.
+Le filtre porte sur la page de 512 lignes au maximum. **Figer la vue** laisse l’enregistrement actif. **Avant** et **Après** permettent de remonter dans l’historique puis de revenir. **Revenir au direct** affiche les nouvelles arrivées. Le moteur cherche le contexte TCP de chaque côté de la page. **Diagnostic** indique ses limites, les rejets avant stockage et le nombre de lignes masquées par le filtre. Un aperçu limité ne signale pas une perte réseau. L’inspecteur permet de retrouver les éléments d’origine. Une ligne peut représenter un document, un fragment, un bloc ou les seules informations de connexion. Une trame peut fournir plusieurs lignes et plusieurs trames peuvent constituer une seule ligne. L’heure est celle de l’événement qui contribue au premier octet. La taille décrit les octets source du bloc, y compris son enveloppe lorsque le contenu est décompressé. Le compteur d’enregistrement mesure les événements d’origine.
 
 [Application](APPLICATION_IDENTITY.md) indique le propriétaire local. Utilisez **Détails** pour vérifier sa provenance. Les filtres d’application, de sens et de format se combinent avec la recherche dans la page. Le compteur des applications non vérifiées est cliquable. Pour un bloc inconnu, **Voir les données brutes** reste facultatif. **Envoyés** et **Reçus** se rapportent à l’appareil identifié ou à l’écoute locale. **A → B** et **B → A** décrivent les côtés d’un flux observé. A ou B peut désigner indifféremment un client ou un serveur. Le filtre **Inconnus** peut inclure des blocs **Binaires**. Les acquittements TCP sans contenu sont masqués quand les en-têtes sont disponibles. En mode connexion, la vue regroupe les renseignements TCP par flux et par sens lorsque les octets manquent.
 

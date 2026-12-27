@@ -13,7 +13,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** Compile on dev.9. Run create on dev.8 and verify on dev.9. */
 public final class ServerUpgrade {
-    private static final Set<String> ADDED=Set.of("servers","server_versions","server_runs","server_results","simulation_items","capture_identity");
+    private static final Set<String> ADDED=Set.of("servers","server_versions","server_runs","server_results","simulation_items","capture_identity","capture_diagnostics");
 
     private static void require(boolean valid,String message){
         if(!valid)throw new AssertionError(message);
@@ -41,8 +41,8 @@ public final class ServerUpgrade {
             while(r.next())tables.add(r.getString(1));
         }
         for(String name:ADDED){
-            require(tables.remove(name)==(schema==11),"schema "+name);
-            if(schema==11)require(value(db,"SELECT count(*) FROM "+name).equals("0"),"invented "+name);
+            require(tables.remove(name)==(schema==12),"schema "+name);
+            if(schema==12)require(value(db,"SELECT count(*) FROM "+name).equals("0"),"invented "+name);
         }
         require(tables.size()==50,"historical tables "+tables.size());
         var result=new StringBuilder();
@@ -167,12 +167,12 @@ public final class ServerUpgrade {
         try(var store=new ProjectStore(root)){
             var project=store.open(id);
             try(var db=store.connect(project)){
-                require(fingerprint(db,11).equals(baseline),"migration changed a historical row");
+                require(fingerprint(db,12).equals(baseline),"migration changed a historical row");
             }
             Path backup;
             try(var list=Files.list(root.resolve("backups"))){
                 var files=list.toList();
-                require(files.size()==1 && files.getFirst().getFileName().toString().startsWith(id+"-before-v11-"),"backup");
+                require(files.size()==1 && files.getFirst().getFileName().toString().startsWith(id+"-before-v12-"),"backup");
                 backup=files.getFirst();
             }
             try(var db=open(backup,false)){require(fingerprint(db,9).equals(baseline),"old backup changed");}
@@ -182,7 +182,7 @@ public final class ServerUpgrade {
             evidence(store,store.restore(dir.resolve("manual.sqlite"),"Manual"));
         }
         try(var store=new ProjectStore(root);var db=store.connect(store.open(id))){
-            require(fingerprint(db,11).equals(baseline),"reopen");
+            require(fingerprint(db,12).equals(baseline),"reopen");
             evidence(store,store.open(id));
             require(store.list().size()==3,"restored copies");
             try(var list=Files.list(root.resolve("backups"))){require(list.count()==1,"unexpected migration");}
@@ -210,7 +210,7 @@ public final class ServerUpgrade {
             }
         }
         recover(dir.resolve("crash"));
-        System.out.println("PASS "+Workbench.VERSION+" schema=11 old_tables=50 new_empty=6 before_snapshot=1 restore=2 reopen=1 proofs=3 preferences=identical inconsistent=refused ddl=rolled_back WAL=recovered next_write=2");
+        System.out.println("PASS "+Workbench.VERSION+" schema=12 old_tables=50 new_empty=7 before_snapshot=1 restore=2 reopen=1 proofs=3 preferences=identical inconsistent=refused ddl=rolled_back WAL=recovered next_write=2");
     }
 
     public static void main(String[] args)throws Exception{

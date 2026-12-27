@@ -38,6 +38,7 @@ public final class CaptureJob {
     private final AtomicReference<Link> liveLink=new AtomicReference<>();
     private final AtomicReference<Stats> liveStats=new AtomicReference<>();
     private final AndroidPcap android;
+    final CaptureDiagnostics.Counter diagnostics=new CaptureDiagnostics.Counter();
     private volatile String nativeWarning="";
     private volatile boolean producerDone;
     private volatile Exception producerFailure;
@@ -79,6 +80,11 @@ public final class CaptureJob {
         }
         String text=Objects.toString(e.getMessage(),"");
         return text.matches("[A-Z][A-Z_0-9]{1,63}")?text:"READ";
+    }
+    Map<String,Long> measurements(){
+        if(android==null)return Map.of();
+        var resolver=android.resolver();
+        return diagnostics.snapshot(resolver,android);
     }
     private void run(){
         String end="COMPLETE";
@@ -199,8 +205,8 @@ public final class CaptureJob {
                 emittedBytes+=n;
                 if(android!=null){
                     var resolver=android.resolver();
-                    var identity=ApplicationEvidence.fromPacket(packet,resolver);
-                    if(resolver!=null && identity.uid()>=0 && resolver.excludes((int)identity.uid())){
+                    var identity=ApplicationEvidence.fromLive(packet,resolver,diagnostics);
+                    if(identity==null){
                         rejected++;
                         nativeWarning="ANDROID_OUT_OF_SCOPE";
                         if(emittedBytes>=options.maxBytes()){limit="VOLUME";stopped=true;}
@@ -210,7 +216,10 @@ public final class CaptureJob {
                 }
                 if(queuedBytes.addAndGet(n)>8L<<20 || !queue.offer(packet)){
                     queuedBytes.addAndGet(-n);rejected++;pressure++;
-                }else accepted++;
+                }else {
+                    accepted++;
+                    if(android!=null && !packet.identity().confidence().equals("UNKNOWN"))diagnostics.mark("QUEUED_OWNER");
+                }
                 if(emittedBytes>=options.maxBytes()){limit="VOLUME";stopped=true;}
             }
         };

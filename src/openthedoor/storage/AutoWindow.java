@@ -8,7 +8,10 @@ import openthedoor.storage.InspectionService.Source;
 import static openthedoor.storage.Database.*;
 
 /** One short read snapshot of committed events, never a second subscription to the receiver. */
-record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoProfiles profiles) {
+record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoProfiles profiles,
+                  long oldest,long newest,int pageSize,Set<Long> limitedFlows) {
+    // These are view limits. TCP context has independent limits in both directions of the cursor.
+    boolean visible(long seq) { return seq>=oldest && seq<=newest; }
     static final int LIMIT = 512;
     static final int BLOCK = 1 << 20;
     private static final String FRAMES = """
@@ -30,7 +33,7 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
         LEFT JOIN capture_packets h ON h.capture=p.capture AND h.seq=f.host_seq
         LEFT JOIN capture_identity a ON a.capture=p.capture AND a.seq=p.seq
         LEFT JOIN capture_processes w ON w.capture=p.capture AND w.seq=p.seq
-        WHERE p.capture=? AND p.seq<? ORDER BY p.seq DESC LIMIT ?""";
+        WHERE p.capture=?""";
     private static final String EVENTS = """
         SELECT e.seq,e.at,e.connection_id flow,e.size,e.direction,e.kind,s.mode,substr(d.metadata,1,16) meta,
                coalesce(l.transport,'') transport,coalesce(l.host,'') host,l.port,
@@ -40,7 +43,9 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
         LEFT JOIN listener_sessions l ON l.session_id=e.session_id
         LEFT JOIN peer_details peer ON peer.session_id=e.session_id AND peer.id=e.connection_id
         LEFT JOIN event_details d ON d.session_id=e.session_id AND d.seq=e.seq
-        WHERE e.session_id=? AND e.seq<? ORDER BY e.seq DESC LIMIT ?""";
+        WHERE e.session_id=?""";
+    private static final String PAGE_FRAMES=FRAMES+" AND p.seq<? ORDER BY p.seq DESC LIMIT ?";
+    private static final String PAGE_EVENTS=EVENTS+" AND e.seq<? ORDER BY e.seq DESC LIMIT ?";
 
     record Item(long seq, long flow, Long time, String direction, RemoteServer server, ApplicationIdentity identity, String transport,
                 String hint, int size, int link, int original, String point, byte[] bytes, String issue, String summary) {
@@ -96,50 +101,149 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
     }
 
     static AutoWindow read(ProjectStore store, Project project, Source source,long before) throws Exception {
-        if(before<0)throw new IllegalArgumentException("Invalid page");
         try (var db = store.connect(project)) {
             db.setAutoCommit(false);
-            boolean capture = source.capture();
-            String sql = capture ? """
-                    SELECT keep_bytes OR (source='FILE' AND length(digest)=64 AND issue<>'CHANGED' AND state<>'ACTIVE'),
-                      incomplete+rejected+coalesce(dropped,0)>0 FROM captures WHERE id=?""" : """
-                    SELECT raw, incomplete+rejected>0 OR status NOT IN ('COMPLETE','ACTIVE')
-                    FROM sessions WHERE id=?""";
-            boolean raw, incomplete;
-            try (var q=prepare(db,sql,source.id()); var result=q.executeQuery()) {
-                if (!result.next()) throw new IOException("MISSING");
-                raw = result.getBoolean(1);
-                incomplete = result.getBoolean(2);
-            }
-            boolean clipped = false;
-            var items = new ArrayList<Item>();
-            long previous = 0;
-            int budget = BLOCK * 2;
-            try (var input = capture && raw ? new InspectionService.Bytes(db,source,()->false) : null;
-                 var q = prepare(db,capture ? FRAMES : EVENTS,source.id(),before==0?Long.MAX_VALUE:before,LIMIT + 1);
-                 var result = q.executeQuery()) {
-                while (result.next()) {
-                    InspectionService.check(()->false);
-                    int size = result.getInt("size");
-                    if (size < 0) throw new IOException("SIZE");
-                    if (items.size() >= LIMIT || (raw && size <= BLOCK && size > budget)) {
-                        clipped = true;
-                        break;
-                    }
-                    Long at = result.getObject("at") == null ? null : result.getLong("at");
-                    var item = capture ? frame(result,input,size,at) : event(result,raw,size,at);
-                    if (previous != 0 && previous != item.seq + 1) incomplete = true;
-                    if (raw && item.bytes == null && size > 0) incomplete = true;
-                    previous = item.seq;
-                    if (item.bytes != null) budget -= item.bytes.length;
-                    items.add(item);
-                }
-                if (input != null) input.verify();
-            }
-            AutoProfiles profiles = AutoProfiles.read(db,source,project.id(),items);
+            var window=read(db,project,source,before);
             db.rollback();
-            Collections.reverse(items);
-            return new AutoWindow(List.copyOf(items), incomplete, clipped, profiles);
+            return window;
+        }
+    }
+
+    static AutoWindow read(Connection db,Project project,Source source,long before) throws Exception {
+        if(before<0)throw new IllegalArgumentException("Invalid page");
+        boolean capture = source.capture();
+        String sql = capture ? """
+                SELECT keep_bytes OR (source='FILE' AND length(digest)=64 AND issue<>'CHANGED' AND state<>'ACTIVE')
+                FROM captures WHERE id=?""" : """
+                SELECT raw, incomplete+rejected>0 OR status NOT IN ('COMPLETE','ACTIVE')
+                FROM sessions WHERE id=?""";
+        // A capture rejection, including another UID outside scope, proves no TCP gap.
+        // TCP sequence numbers establish holes. Unnumbered socket reads need a stricter rule.
+        boolean raw, incomplete;
+        try (var q=prepare(db,sql,source.id()); var result=q.executeQuery()) {
+            if (!result.next()) throw new IOException("MISSING");
+            raw = result.getBoolean(1);
+            incomplete = !capture && result.getBoolean(2);
+        }
+        boolean clipped = false;
+        var items = new ArrayList<Item>();
+        long previous = 0;
+        int budget = BLOCK * 2;
+        int pageSize;
+        long oldest,newest;
+        var limited=new HashSet<Long>();
+        try (var input = capture && raw ? new InspectionService.Bytes(db,source,()->false) : null;
+             var q = prepare(db,capture ? PAGE_FRAMES : PAGE_EVENTS,source.id(),before==0?Long.MAX_VALUE:before,LIMIT + 1);
+             var result = q.executeQuery()) {
+            while (result.next()) {
+                InspectionService.check(()->false);
+                int size = result.getInt("size");
+                if (size < 0) throw new IOException("SIZE");
+                if (items.size() >= LIMIT || (raw && size <= BLOCK && size > budget)) {
+                    clipped = true;
+                    break;
+                }
+                Long at = result.getObject("at") == null ? null : result.getLong("at");
+                var item = capture ? frame(result,input,size,at) : event(result,raw,size,at);
+                if (previous != 0 && previous != item.seq + 1) incomplete = true;
+                if (raw && size > 0 && (item.bytes == null || item.direction.equals("UNKNOWN"))) incomplete = true;
+                previous = item.seq;
+                if (item.bytes != null) budget -= item.bytes.length;
+                items.add(item);
+            }
+            pageSize=items.size();
+            newest=pageSize==0?0:items.getFirst().seq();
+            oldest=pageSize==0?0:items.getLast().seq();
+            if (raw && pageSize>0 && (clipped || before!=0)) {
+                var flows=new LinkedHashSet<Long>();
+                for (var item:items) {
+                    if (item.flow()>0 && item.transport().equals("TCP") && item.bytes()!=null &&
+                            !item.direction().equals("UNKNOWN")) flows.add(item.flow());
+                }
+                if (!flows.isEmpty()) {
+                    var context=new Context(db,source,input,items,limited);
+                    if(clipped) context.extend(flows,oldest,true);
+                    if(before!=0) context.extend(flows,newest,false);
+                    items.sort(Comparator.comparingLong(Item::seq).reversed());
+                    incomplete|=context.unsafe;
+                }
+            }
+            if (input != null) input.verify();
+        }
+        AutoProfiles profiles = AutoProfiles.read(db,source,project.id(),items);
+        Collections.reverse(items);
+        return new AutoWindow(List.copyOf(items),incomplete,clipped,profiles,oldest,newest,pageSize,Set.copyOf(limited));
+    }
+
+    /** Keep the snapshot and verified reference open while looking on either side of the page.
+     * Passive captures have a (capture,flow,seq) index. Listener events have only a (session,seq)
+     * key, so scan each adjacent slice once and filter by connection before loading bodies. */
+    private static final class Context {
+        private static final int RECORDS=4096, BYTES=4*BLOCK;
+        private final Connection db;
+        private final Source source;
+        private final InspectionService.Bytes input;
+        private final List<Item> items;
+        private final Set<Long> limited;
+        private boolean unsafe;
+        private int budget,remaining;
+
+        Context(Connection db,Source source,InspectionService.Bytes input,List<Item> items,Set<Long> limited){
+            this.db=db;
+            this.source=source;
+            this.input=input;
+            this.items=items;
+            this.limited=limited;
+        }
+
+        void extend(Set<Long> flows,long bound,boolean earlier)throws SQLException,IOException {
+            budget=BYTES;
+            remaining=RECORDS;
+            String field=source.capture()?"p.seq":"e.seq";
+            String base=source.capture()?FRAMES+" AND p.flow=?":EVENTS;
+            String sql=base+" AND "+field+(earlier?"<?":">?")+" ORDER BY "+field+(earlier?" DESC":" ASC")+" LIMIT ?";
+            try(var q=db.prepareStatement(sql)) {
+                q.setString(1,source.id());
+                if (source.capture()) {
+                    for(long flow:flows) {
+                        if(earlier && flow>=bound) continue; // Flow ID is the first packet number.
+                        q.setLong(2,flow);
+                        q.setLong(3,bound);
+                        q.setInt(4,remaining+1);
+                        if(!read(q,flows,bound,earlier))limited.add(flow);
+                    }
+                } else {
+                    q.setLong(2,bound);
+                    q.setInt(3,remaining+1);
+                    if(!read(q,flows,bound,earlier))limited.addAll(flows);
+                }
+            }
+        }
+
+        private boolean read(PreparedStatement q,Set<Long> flows,long previous,boolean earlier)
+                throws SQLException,IOException {
+            try(var r=q.executeQuery()) {
+                while(r.next()) {
+                    InspectionService.check(()->false);
+                    if(remaining==0)return false;
+                    remaining--;
+                    if(!source.capture()) {
+                        long seq=r.getLong("seq");
+                        if(seq!=previous+(earlier?-1:1))unsafe=true;
+                        previous=seq;
+                        if(!flows.contains(r.getLong("flow")))continue;
+                    }
+                    int size=r.getInt("size");
+                    if(size<0)throw new IOException("SIZE");
+                    if(size>budget || size>BLOCK)return false;
+                    Long at=r.getObject("at")==null?null:r.getLong("at");
+                    var item=source.capture()?frame(r,input,size,at):event(r,true,size,at);
+                    if(item.bytes()==null || item.direction().equals("UNKNOWN"))return false;
+                    items.add(item);
+                    budget-=size;
+                }
+                return true;
+            }
         }
     }
 }

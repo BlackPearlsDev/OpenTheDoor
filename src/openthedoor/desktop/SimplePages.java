@@ -33,6 +33,7 @@ final class SimplePages {
         last=showing=null;
     }
 
+    Page displayed(){return showing;}
     void update(Page page){
         last=page;
         if(!frozen)show(page);

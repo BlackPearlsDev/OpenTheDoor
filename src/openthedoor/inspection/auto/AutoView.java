@@ -60,7 +60,7 @@ final class AutoView {
             content = HexDump.pretty(n == data.length ? data : Arrays.copyOf(data, n), n);
             if (n < data.length) content += "…";
         }
-        return new View("UNKNOWN", "BINARY", "HEX · …", content, data.length > n ? "TRUNCATED" : note);
+        return new View("UNKNOWN", "BINARY", "HEX · …", content, data.length > n ? "PREVIEW_LIMIT" : note);
     }
 
     static View render(byte[] data, String hint, boolean complete, boolean sensitive) {

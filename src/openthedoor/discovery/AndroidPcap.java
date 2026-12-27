@@ -14,6 +14,9 @@ public final class AndroidPcap implements CaptureProvider, AutoCloseable {
         AndroidResolver resolver();
     }
     private volatile AndroidResolver resolver;
+    private volatile boolean invalidRecord,cutRecord;
+    public boolean invalidRecord(){return invalidRecord;}
+    public boolean cutRecord(){return cutRecord;}
     private Callable<InputStream> connect;
     private final AtomicReference<InputStream> input = new AtomicReference<>();
     private final AtomicReference<Thread> producer = new AtomicReference<>();
@@ -63,6 +66,8 @@ public final class AndroidPcap implements CaptureProvider, AutoCloseable {
             if (input.get() == null && failure instanceof IOException io) throw io;
             boolean invalid = !(failure instanceof EOFException)
                     && Objects.toString(failure.getMessage(), "").startsWith("PCAP_");
+            invalidRecord=invalid;
+            cutRecord="PCAP_PARTIAL_RECORD".equals(failure.getMessage());
             throw new IOException(invalid ? "ANDROID_FORMAT" : "ANDROID_DISCONNECTED");
         } finally {
             producer.set(null);

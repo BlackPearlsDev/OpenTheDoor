@@ -26,6 +26,7 @@ public final class AndroidLive implements AndroidPcap.WithResolver {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     interface Link {
+        default AdbClient evidence(){return null;}
         default boolean accepts(Socket peer) { return peer.getInetAddress().isLoopbackAddress(); }
         String shell(String serial, String command) throws IOException;
         Closeable reverse(String serial, int remote, int local) throws IOException;
@@ -33,6 +34,7 @@ public final class AndroidLive implements AndroidPcap.WithResolver {
     private static Link system() {
         var client = new AdbClient();
         return new Link() {
+            public AdbClient evidence(){return client;}
             public boolean accepts(Socket peer) { return NoxWindows.adbPeer(peer); }
             public String shell(String serial,String command) throws IOException { return client.shell(serial,command); }
             public Closeable reverse(String serial,int remote,int local) throws IOException {
@@ -99,17 +101,19 @@ public final class AndroidLive implements AndroidPcap.WithResolver {
         if (!now.pseudonym().equals(selected.pseudonym()) || !now.game().equals(selected.game())
                 || !now.provider().equals(selected.provider()) || now.sdk()!=selected.sdk()) throw fail("CHANGED");
         if (!service().isEmpty()) throw fail("BUSY");
-        resolver = AndroidResolver.forDevice(now, game.packageName());
+        resolver = AndroidResolver.forDevice(now, game);
     }
 
     static String command(String packageName, int port) {
         if (!AndroidDevices.validPackage(packageName) || PROVIDER.equals(packageName) || port<1024 || port>65535)
             throw new IllegalArgumentException("SCOPE");
+        // PCAPdroid 2.0.5 caps VPN records at VPN_BUFFER_SIZE. The PCAP header remains authoritative.
+        // full_payload controls PCAPdroid's own connection log. OpenTheDoor retention is independent.
         return CONTROL+"start -e pcap_dump_mode tcp_exporter -e app_filter "+packageName
                 +" -e collector_host 127.0.0.1 -e collector_port "+port
                 +" -e ip_mode both -e root_capture false -e tls_decryption false -e socks5_enabled false"
                 +" -e auto_block_private_dns false -e block_quic never -e pcapng_format false"
-                +" -e dump_extensions true -e full_payload false -e snaplen 65535 -e max_dump_size 67108864";
+                +" -e dump_extensions true -e full_payload false -e snaplen 32768 -e max_dump_size 67108864";
     }
 
     private static ServerSocket local() throws IOException {
@@ -192,6 +196,7 @@ public final class AndroidLive implements AndroidPcap.WithResolver {
             available();
             owner = service();
             if (owner.isEmpty()) throw fail("SERVICE");
+            if(link.evidence()!=null)resolver.startEvidence(link.evidence(),selected);
             var input = new FilterInputStream(socket.getInputStream()) {
                 @Override public void close() { finish(); }
             };
@@ -216,6 +221,7 @@ public final class AndroidLive implements AndroidPcap.WithResolver {
         boolean interrupted = Thread.interrupted();
         phase = Phase.CLOSED;
         try {
+            if(resolver!=null)resolver.closeEvidence();
             if (socket!=null) try { socket.close(); } catch (IOException ignored) {}
             if (requested) {
                 cleanup = Cleanup.CHECK_ANDROID;

@@ -61,7 +61,7 @@ final class AndroidObservation {
         box.getChildren().add(details);
         if(status!=null && status.packets()>0)box.getChildren().add(text(t(encrypted?"androidEncrypted":"androidScope")));
         else if(live!=null && live.phase()==AndroidLive.Phase.CONNECTED)box.getChildren().add(text(t("androidSilent")));
-        if(live!=null){
+        if(live!=null && status!=null && status.active()){
             var result=caption(t("androidChecking"));
             box.getChildren().add(result);
             var devices=monitor.devices;

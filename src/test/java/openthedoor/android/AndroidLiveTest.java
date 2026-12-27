@@ -122,10 +122,13 @@ class AndroidLiveTest {
                 assertEquals(AndroidLive.Phase.CONNECTED,session.phase());
                 assertEquals("GAME", session.resolver().resolve(APP.uid(), "").group());
                 for(String part:List.of("app_filter "+PKG+" ","collector_port "+link.remote+" ","collector_host 127.0.0.1 ",
-                        "tcp_exporter ","block_quic never","root_capture false","auto_block_private_dns false",
+                        "tcp_exporter ","block_quic never","root_capture false","auto_block_private_dns false","ip_mode both",
+                        "snaplen 32768 ","max_dump_size 67108864",
                         "socks5_enabled false","tls_decryption false","dump_extensions true","pcapng_format false","full_payload false"))
                     assertTrue(link.start.contains(part),part);
                 assertFalse(link.start.contains("api_key"));
+                assertEquals(link.start.indexOf(" -e app_filter "),link.start.lastIndexOf(" -e app_filter "));
+                assertFalse(link.start.contains("max_pkts_per_flow"));
                 link.sender.getOutputStream().write(13);
                 assertEquals(13,in.read());
             }

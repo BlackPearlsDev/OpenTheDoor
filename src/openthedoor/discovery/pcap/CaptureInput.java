@@ -13,7 +13,7 @@ final class CaptureInput {
     private final LongConsumer progress;
     private final byte[] buffer = new byte[65536];
     private int start, end;
-    long pos, limit;
+    long pos, limit, fetched;
     boolean little;
 
     CaptureInput(InputStream stream, long length, BooleanSupplier cancelled, LongConsumer progress) {
@@ -37,6 +37,7 @@ final class CaptureInput {
         start = 0;
         end = stream.read(buffer);
         if (end <= 0) throw new EOFException("PCAP_TRUNCATED");
+        fetched+=end;
     }
 
     private int octet() throws IOException {

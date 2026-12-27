@@ -64,7 +64,12 @@ public final class PcapReader {
             throws IOException {
         if (snaplen <= 0 || snaplen > Wire.MAX_PACKET) throw new IllegalArgumentException("LIMIT");
         var input = new CaptureInput(stream, Long.MAX_VALUE, cancelled, ignored -> {});
-        new PcapReader(input, sink, snaplen).classic(input.i32());
+        try{
+            new PcapReader(input, sink, snaplen).classic(input.i32());
+        }catch(EOFException end){
+            if(input.fetched>0 && input.fetched<24)throw new EOFException("PCAP_PARTIAL_RECORD");
+            throw end;
+        }
     }
 
     private void warn(String code) throws IOException {
@@ -95,13 +100,19 @@ public final class PcapReader {
         long scale = magic == MICRO ? 1_000_000L : 1_000_000_000L;
         while (in.pos < length) {
             in.checkCancelled();
-            long seconds = in.u32(), fraction = in.u32();
-            if (fraction >= scale) throw new IOException("PCAP_TIMESTAMP");
-            int captured = positiveOrZero(in.i32()), original = positiveOrZero(in.i32());
-            if (liveSnaplen > 0 && (captured == 0 || captured > liveSnaplen))
-                throw new IOException("PCAP_PACKET_LIMIT");
-            var packet = payload(link, seconds * scale + fraction, captured, original);
-            sink.packet(packet);
+            long start=in.pos;
+            try{
+                long seconds = in.u32(), fraction = in.u32();
+                if (fraction >= scale) throw new IOException("PCAP_TIMESTAMP");
+                int captured = positiveOrZero(in.i32()), original = positiveOrZero(in.i32());
+                if (liveSnaplen > 0 && (captured == 0 || captured > liveSnaplen))
+                    throw new IOException("PCAP_PACKET_LIMIT");
+                var packet = payload(link, seconds * scale + fraction, captured, original);
+                sink.packet(packet);
+            }catch(EOFException end){
+                if(liveSnaplen>0 && in.fetched>start)throw new EOFException("PCAP_PARTIAL_RECORD");
+                throw end;
+            }
         }
     }
 

@@ -59,8 +59,12 @@ public final class DiscoveryStore {
     void identify(CaptureJob job){
         store.write(project,db->execute(db,"UPDATE captures SET digest=? WHERE id=?",job.digest,job.id));
     }
+    public CaptureDiagnostics.Report diagnostics(String capture,CaptureJob current){
+        return store.query(project,db->CaptureDiagnostics.read(db,capture,current!=null && current.id.equals(capture)?current:null));
+    }
     void finish(CaptureJob job,String state){
         store.write(project,db->{
+            CaptureDiagnostics.save(db,job);
             long[] totals=new long[]{job.destinations,job.domains};
             if(job.stored>0){
                 totals[0]=number(db,"SELECT count(DISTINCT dst) FROM capture_flows WHERE capture=?",job.id);
