@@ -6,9 +6,10 @@
 | --- | --- | --- |
 | Écoute et proxy local | Un service démarré par le propriétaire reçoit des échanges | NetworkService gère les écoutes, pairs et clients. Les adaptateurs Netty, SessionLogger, NetworkData et Sessions conservent les événements locaux et leurs détails. Une lecture TCP peut réunir plusieurs écritures. |
 | Observation passive | Une interface Npcap, une règle ciblée et un consentement explicite | CaptureService démarre un CaptureJob. Le fournisseur envoie au consommateur Wire une copie de la trame observée et les compteurs fournis. |
+| Direct Android | Flux PCAP sur liaison ADB locale contrôlée | AndroidLive et AndroidPcap alimentent CaptureJob. Le décodage incrémental réutilise Wire, la file bornée du direct et les transactions de CaptureBatch. [Périmètre](ANDROID_LIVE_CAPTURE.md). |
 | Import | PCAP ou PCAPNG local, ou exemple en mémoire | PcapReader alimente le même consommateur sur le fil de lecture. Le disque règle la cadence sans rejets pour pression de file. L’exemple ne charge aucun pilote. |
 
-Le gestionnaire d’écoutes, les pairs, le bus d’événements et l’explorateur de sessions restent dans le [moteur 00.5](NETWORK_ENGINE.md). Les réutiliser pour compter des trames aurait confondu des unités différentes. Les trois parcours partagent ProjectStore, SQLite WAL, l’admission équitable aux écritures ProjectWrite, les dossiers d’investigation et les exports locaux. Le décodeur de trames réutilise la reconnaissance HTTP et WebSocket. La chaîne passive ne crée aucun serveur. Le [bureau](DISCOVERY_UI.md) et la [CLI](CLI_REFERENCE.md) pilotent le même service.
+Le gestionnaire d’écoutes, les pairs, le bus d’événements et l’explorateur de sessions restent dans le [moteur 00.5](NETWORK_ENGINE.md). Les réutiliser pour compter des trames aurait confondu des unités différentes. Les quatre parcours partagent ProjectStore, SQLite WAL, l’admission équitable aux écritures ProjectWrite, les dossiers d’investigation et les exports locaux. Le décodeur de trames réutilise la reconnaissance HTTP et WebSocket. La chaîne passive ne crée aucun serveur. Le [bureau](DISCOVERY_UI.md) et la [CLI](CLI_REFERENCE.md) pilotent le même service.
 
 ## Collecte, horloges et capacité
 

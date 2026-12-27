@@ -16,6 +16,7 @@ final class WinApi {
 
     interface Kernel extends Library {
         int GetSystemDirectoryW(char[] directory,int count);
+        int GetDriveTypeW(WString root);
         int CloseHandle(Pointer handle);
     }
 
@@ -62,6 +63,11 @@ final class WinApi {
 
     private static final class Control {
         static final Services API=Native.load(System32.PATH.resolve("advapi32.dll").toString(),Services.class,SYSTEM);
+    }
+    static Services registry(){return Control.API;}
+    static boolean fixed(Path root){return System32.KERNEL.GetDriveTypeW(new WString(root.toString()))==3;}
+    static <T extends Library> T systemLibrary(String dll,Class<T> api){
+        return Native.load(System32.PATH.resolve(dll).toString(),api,SYSTEM);
     }
 
     static <T extends Library> T npcap(Class<T> api)throws IOException {

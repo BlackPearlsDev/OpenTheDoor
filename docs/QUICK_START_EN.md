@@ -14,10 +14,18 @@ Extract the entire ZIP and open **OpenTheDoor.exe**. Java is included. Select **
 | --- | --- |
 | Receive on this PC | Confirm the game already sends messages to the proposed listener. |
 | Observe existing communications | Check the selected connection. Other programs may share an address or port. |
-| Android or file required | Record an authorised session on your test device. Copy its PCAP or PCAPNG to this PC and drop it onto the plan. Keep the original in place. |
+| Android | Select your emulator, check the installed game and follow the proposed action. Existing recordings are under Other methods. |
 | No messages | Select **Run diagnostics**. Review the current status and check the game settings. |
 
-Live message contents are private by default. If an authorised test requires the bytes, select **Also save message contents** before starting. Encrypted contents may remain unreadable.
+**Connection information** saves addresses, ports, volumes and visible domain names. For protocol work choose **In-depth message analysis** before starting. This allows private bytes to be stored in the project. Encrypted data stays encrypted.
+
+## With NoxPlayer
+
+Start Nox and choose **Check my emulators** if needed. If the game is absent, **Install my game** shows the file and target for confirmation. **Set up Android observation** opens the official PCAPdroid page after your approval. In Android choose **Install**, then check the emulator again from OpenTheDoor.
+
+Use a test instance without a competing VPN, firewall rules or port mapping. Select **Start observing my game**. Tap **Allow** in PCAPdroid and **OK** if Android requests a local VPN. Wait for the invitation before launching the game. Confirm the stop request in Android if prompted.
+
+Under **Other methods and file details**, **Test the connection to this PC** checks the link without capturing game traffic. The Android limit is 10 minutes including setup or 64 MiB. A live per-app test with PCAPdroid on Nox still requires user consent. [Technical notes in French](EMULATOR_COMPATIBILITY.md)
 
 ## Try it without a game
 

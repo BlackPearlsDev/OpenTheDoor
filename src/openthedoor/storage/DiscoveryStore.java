@@ -4,6 +4,7 @@ import java.io.*;
 import java.util.*;
 import java.nio.file.Path;
 import java.sql.*;
+import java.util.concurrent.Callable;
 import openthedoor.discovery.*;
 import openthedoor.discovery.Discovery.*;
 import openthedoor.discovery.nativecap.Npcap;
@@ -22,6 +23,12 @@ public final class DiscoveryStore {
         if(!Set.of("DEMO","FILE","LIVE").contains(mode) || mode.equals("LIVE") && (device.isBlank()||filter.isBlank()))
             throw new IllegalArgumentException("SOURCE");
         return new CaptureJob(this,mode,file,device,filter,options,resume).start();
+    }
+    public CaptureJob android(String deviceKey,String packageName,Options options,Callable<InputStream> connect){
+        if(!deviceKey.matches("[a-f0-9]{64}") || packageName.length()>255
+                || !packageName.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+                || options.processes())throw new IllegalArgumentException("SOURCE");
+        return new CaptureJob(this,"ANDROID",null,deviceKey,packageName,options,"",new AndroidPcap(connect)).start();
     }
     void begin(CaptureJob job){
         store.write(project,db->{

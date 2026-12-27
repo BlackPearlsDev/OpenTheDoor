@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0-dev.9.2 · 2026-12-27 · Phase 00.9.2
+
+- Android preparation checks the actual device, game version and capture component. It offers confirmed single-APK installation and the official provider page. PCAP and PCAPNG imports are secondary.
+- Added a local PCAPdroid TCP receiver through a temporary ADB reverse mapping, a connection test, live progress, diagnostics, packet inspection and per-project retention choices. Windows endpoint observation remains separate from application filtering.
+- Added generated lab APKs, a standalone local lab window and repeatable [validation checks](docs/ANDROID_CAPTURE_VALIDATION.md). Nox transport passed. The owner still needs to approve and validate a real game capture. Phase 00.10 remains paused.
+
 ## 3.0.0-dev.9.1 · 2026-12-27 · Phase 00.9.1
 
 - Simple mode opens with a game file drop area. A seven-step guide resumes per project and uses the existing scanner, listeners, discovery and inspector.

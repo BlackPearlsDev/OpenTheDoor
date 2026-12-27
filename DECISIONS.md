@@ -1,7 +1,10 @@
-# Décisions techniques · 00.1 à 00.9.1
+# Décisions techniques · 00.1 à 00.9.2
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.9.2 · Android | Une sonde de liaison distingue l’accès ADB de la réception. La demande à PCAPdroid cible un package via son API publique. L’autorisation et l’exécution du jeu restent humaines. [Alternatives](docs/EMULATOR_COMPATIBILITY.md) |
+| 00.9.2 · Persistance | Flux PCAP sur TCP local, limites du direct et preuve par identifiant de capture. L’empreinte du transport et le package demandé restent dans le projet. Un paquet seul ne prouve pas l’application. |
+| 00.9.2 · Recette | Les trames synthétiques, le trafic réseau du laboratoire et l’observation d’une application ont des verdicts distincts. [Validation](docs/ANDROID_CAPTURE_VALIDATION.md) |
 | 00.9.1 · Parcours | Mode simple par défaut, mêmes services et accès aux outils complets. La recette mesure les actions et exige un contrôle visuel. |
 | 00.9.1 · Réseau | Seul le démarrage explicite autorise le périmètre affiché. La présence d’un port ne prouve aucun trafic. Les observations et la démonstration sont distinguées dès l’enregistrement. |
 | 00.9.1 · Reprise | Un signet privé par projet réutilise le schéma 10. Ni les octets ni le consentement au réseau ne font partie des préférences. |

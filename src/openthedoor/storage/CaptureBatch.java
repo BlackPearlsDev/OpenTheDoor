@@ -26,8 +26,8 @@ final class CaptureBatch implements Wire.Sink,AutoCloseable {
     private final boolean live;
     CaptureBatch(CaptureJob job,long skip)throws SQLException{
         this.job=job;this.skip=skip;key=Long.parseLong(job.id);first=job.first;last=job.last;
-        live=job.source.equals("LIVE");
-        owners=live && job.options.processes()?new WindowsAttribution():null;
+        live=job.liveSource();
+        owners=job.source.equals("LIVE") && job.options.processes()?new WindowsAttribution():null;
         db=job.data.store.connect(job.data.project);
         try{
             quota=number(db,"SELECT quota_bytes FROM projects");

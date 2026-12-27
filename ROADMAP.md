@@ -1,6 +1,6 @@
 # OpenTheDoor roadmap
 
-See the [00.9.1 report](docs/DELIVERY_00_9_1.md) for delivered scope. Later stages are proposals subject to validation.
+See the [00.9.2 report](docs/DELIVERY_00_9_2.md) for delivered scope. Later stages are proposals subject to validation.
 
 | Stage | Work and completion evidence |
 | --- | --- |
@@ -13,7 +13,8 @@ See the [00.9.1 report](docs/DELIVERY_00_9_1.md) for delivered scope. Later stag
 | 00.7 · 3.0.0-dev.7 | Guided client observation, packet inspector, TCP reconstruction, binary tools, saved evidence and Codex V6. Continue physical interface and Android validation. |
 | 00.8 · 3.0.0-dev.8 | [Protocol Lab](docs/PROTOCOL_LAB.md), JSON profiles, visual design, corpus validation, synthetic generation, pinned revisions, offline demo, Codex V7 and schema 9. |
 | 00.9 · 3.0.0-dev.9 | [Visual Server Builder](docs/VISUAL_SERVER_BUILDER.md), local scenarios, tests, standalone Java export, Codex V8 and schema 10. |
-| 00.9.1 · 3.0.0-dev.9.1 | [Guided investigation](docs/USER_JOURNEY.md), default simple mode, recommendations and measured journeys. Owner review pending. |
+| 00.9.1 · 3.0.0-dev.9.1 | [Guided investigation](docs/USER_JOURNEY.md), default simple mode, recommendations and measured journeys. Owner rejected the Android file-only flow. |
+| 00.9.2 · 3.0.0-dev.9.2 | [Android preparation and live reception](docs/ANDROID_LIVE_CAPTURE.md). Real Nox transport checks completed. [Per-app VPN capture, a second app as control and two runs](docs/ANDROID_CAPTURE_VALIDATION.md) require human approval. |
 | 00.10 · paused pending owner review | Plugin Ecosystem & Extensibility Framework. Start with versioned interfaces, explicit permissions, isolation, revocation and tests for a bundled example. |
 | 3.0 | Finish client analysis, provenance, explicit limit controls, generic endpoint explorer, engine evidence, project dashboard, full French parity and migration from the classic editor |
 | 3.1 | Consolidate authorized passive discovery and capture import after 00.6. Extend network diagnostics and cross-client interoperability. |

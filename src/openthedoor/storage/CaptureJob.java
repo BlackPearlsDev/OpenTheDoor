@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.*;
+import openthedoor.discovery.AndroidPcap;
 import openthedoor.discovery.Discovery.*;
 import openthedoor.discovery.Wire;
 import openthedoor.discovery.Wire.*;
@@ -35,6 +36,7 @@ public final class CaptureJob {
     private final AtomicLong queuedBytes=new AtomicLong();
     private final AtomicReference<Link> liveLink=new AtomicReference<>();
     private final AtomicReference<Stats> liveStats=new AtomicReference<>();
+    private final AndroidPcap android;
     private volatile String nativeWarning="";
     private volatile boolean producerDone;
     private volatile Exception producerFailure;
@@ -46,10 +48,15 @@ public final class CaptureJob {
     private long originalModified;
 
     CaptureJob(DiscoveryStore data,String source,Path path,String device,String filter,Options options,String resume){
+        this(data,source,path,device,filter,options,resume,null);
+    }
+    CaptureJob(DiscoveryStore data,String source,Path path,String device,String filter,Options options,String resume,AndroidPcap android){
+        this.android=android;
         this.data=data;this.source=source;this.file=path;this.device=device;this.filter=filter;this.options=options;
         resuming=!resume.isEmpty();
         id=resuming?resume:Long.toString(ThreadLocalRandom.current().nextLong(1,Long.MAX_VALUE));
     }
+    boolean liveSource(){return android!=null || source.equals("LIVE");}
     CaptureJob start(){Thread.ofPlatform().name("otd-capture-"+source).start(this::run);return this;}
     public void stop(){stopped=true;}
     public Progress await(){return result.join();}
@@ -95,7 +102,7 @@ public final class CaptureJob {
                 position=0;
             }
             try(var writer=new CaptureBatch(this,skip)){
-                if(source.equals("LIVE"))live(writer);
+                if(liveSource())live(writer);
                 else offline(writer);
                 state="SAVING";
                 writer.flush();
@@ -107,7 +114,7 @@ public final class CaptureJob {
                 if(!digest.equals(CaptureFiles.digest(file,()->stopped,n->position=n)))throw new IOException("CHANGED");
             }
             if(!limit.isEmpty()){end="LIMIT";issue=limit;}
-            else if(stopped && !source.equals("LIVE"))end="CANCELLED";
+            else if(stopped && !liveSource())end="CANCELLED";
             else if(rejected>0 || truncated>0 || warnings>0 || dropped!=null && dropped>0)end="PARTIAL";
         }catch(CancellationException cancelled){end="CANCELLED";}
         catch(Exception | LinkageError failure){
@@ -166,11 +173,18 @@ public final class CaptureJob {
     }
 
     private void live(CaptureBatch writer)throws Exception{
-        state="RUNNING";
+        if(android==null)state="RUNNING";
         long start=System.nanoTime(),budget=TimeUnit.SECONDS.toNanos(options.seconds());
+        BooleanSupplier finished=()->{
+            if(!stopped && System.nanoTime()-start>=budget){limit="DURATION";stopped=true;}
+            return stopped;
+        };
         var sink=new Wire.Sink(){
             public void format(String name){format=name;}
-            public void link(Link link){liveLink.set(link);}
+            public void link(Link link){
+                liveLink.set(link);
+                if(android!=null && !stopped)state="RUNNING";
+            }
             public void warning(String code){nativeWarning=code;}
             public void stats(Stats value){
                 observed=value.received();dropped=value.dropped();liveStats.set(value);
@@ -188,20 +202,22 @@ public final class CaptureJob {
                 if(emittedBytes>=options.maxBytes()){limit="VOLUME";stopped=true;}
             }
         };
-        var worker=Thread.ofPlatform().name("otd-npcap").start(()->{
+        Runnable receive=()->{
             try{
-                data.provider.capture(device,filter,options.snaplen(),sink,()->{
-                    if(!stopped && System.nanoTime()-start>=budget){limit="DURATION";stopped=true;}
-                    return stopped;
-                });
+                var provider=android==null?data.provider:android;
+                provider.capture(device,filter,options.snaplen(),sink,finished);
             }catch(Exception e){producerFailure=e;}
             catch(LinkageError ex){producerFailure=new IOException("LOAD_ERROR");}
             finally{producerDone=true;}
-        });
+        };
+        var worker=android==null?Thread.ofPlatform().name("otd-npcap").start(receive)
+                :Thread.ofVirtual().name("otd-android-pcap").start(receive);
         try{
             boolean linked=false;
             while(!producerDone || !queue.isEmpty()){
                 var packet=queue.poll(125,TimeUnit.MILLISECONDS);
+                // A quiet stream may block indefinitely, including before its first PCAP header.
+                if(android!=null && !producerDone && finished.getAsBoolean())android.close();
                 if(!linked && liveLink.get()!=null){writer.link(liveLink.get());linked=true;}
                 if(packet!=null){
                     queuedBytes.addAndGet(-packet.bytes().length);
@@ -217,6 +233,7 @@ public final class CaptureJob {
             if(producerFailure!=null)throw producerFailure;
         }finally{
             stopped=true;
+            if(android!=null)android.close();
             boolean interrupted=false;
             while(worker.isAlive())try{worker.join();}catch(InterruptedException ex){interrupted=true;}
             if(interrupted)Thread.currentThread().interrupt();

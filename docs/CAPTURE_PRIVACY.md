@@ -1,6 +1,10 @@
 # Données privées et partage · 00.6
 
-La découverte nécessite une source choisie explicitement. Les imports restent hors ligne. Le direct utilise une interface et une règle numérique ciblée. Le choix du port peut inclure plusieurs applications. Réduisez le périmètre, la durée et le volume à ce qui est autorisé. L’enregistrement brut et l’attribution de processus sont désactivés par défaut pour le direct. L’inventaire et le diagnostic ne démarrent aucune capture.
+La découverte nécessite une source choisie explicitement. Les imports restent hors ligne. Le direct Windows utilise une interface et une règle numérique ciblée. Le choix du port peut inclure plusieurs applications. Réduisez le périmètre, la durée et le volume à ce qui est autorisé. L’enregistrement brut et l’attribution de processus sont désactivés par défaut pour le direct. L’inventaire et le diagnostic ne démarrent aucune capture.
+
+## Observation Android
+
+La préparation vérifie les packages concernés sur un appareil local. L’[observation](ANDROID_LIVE_CAPTURE.md) transmet les trames à OpenTheDoor pour décodage. En mode Informations de connexion, les corps de ces trames ne sont pas écrits en base. Les noms DNS, SNI et hôtes lisibles, adresses, ports, volumes, le package et l’empreinte de l’appareil restent privés. Le mode approfondi ajoute les octets. L’application Android externe gère son propre historique. Ne partagez pas les captures, journaux de diagnostic et sauvegardes sans revue.
 
 ## Ce qui reste local
 

@@ -26,7 +26,7 @@ final class CaptureShare {
     private String safe(String key,ResultSet r,int i)throws SQLException{
         String v=r.getString(i);
         return switch(key){
-            case "origin" -> allowed(v,"DEMO","FILE","LIVE");
+            case "origin" -> allowed(v,"DEMO","FILE","LIVE","ANDROID");
             case "format" -> allowed(v,"PCAP","PCAPNG","NPCAP","SYNTHETIC");
             case "state" -> allowed(v,"ACTIVE","INTERRUPTED","CANCELLED","COMPLETE","PARTIAL","ERROR","LIMIT");
             case "transport" -> allowed(v,"TCP","UDP");
@@ -95,7 +95,7 @@ final class CaptureShare {
         var overview=new LinkedHashMap<String,Object>();
         try(var stmt=db.createStatement();var rs=stmt.executeQuery("""
                 SELECT min(first),max(last),count(*),count(observed),count(dropped),count(nullif(filter,'')),
-                    sum(source='DEMO'),sum(source='LIVE'),sum(source='FILE') FROM captures""")){
+                    sum(source='DEMO'),sum(source IN ('LIVE','ANDROID')),sum(source='FILE') FROM captures""")){
             rs.next();
             String[] keys={"first_ms","last_ms","captures","observed_available","drops_available","filtered","demo","live","import"};
             for(int i=1;i<=keys.length;i++)overview.put(keys[i-1],rs.getObject(i)==null?"UNKNOWN":rs.getLong(i));
@@ -134,7 +134,8 @@ final class CaptureShare {
         ShareArchive.entry(zip,"DISCOVERY_REPORT.md","""
                 # Discovery
 
-                Start with CAPTURE_SUMMARY and CAPTURE_STATISTICS. Separate DEMO from FILE and LIVE.
+                Start with CAPTURE_SUMMARY and CAPTURE_STATISTICS. Separate DEMO from FILE, LIVE and ANDROID.
+                ANDROID scope records a requested application filter. Packet data alone cannot verify app identity.
                 Within each capture, join flow references to NETWORK_FLOWS. A sequence reference identifies a packet.
                 DNS_TTL refers to a DNS reply, DNS_QUERY to a question, VISIBLE_HOST to a clear host label.
                 Match endpoint aliases to ENDPOINTS and hypothesis aliases to HYPOTHESES for human decisions.

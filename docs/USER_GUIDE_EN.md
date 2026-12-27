@@ -1,6 +1,6 @@
 # OpenTheDoor 3.0.0-dev.9.1 · Windows guide
 
-**First use** — [One-page quick start](QUICK_START_EN.md). Drop your game, select **Analyse my game**, then **Observe this client**. Check the scope before **Start observation**. Android may require a separate PCAP.
+**First use** — [One-page quick start](QUICK_START_EN.md). Drop your game, select **Analyse my game**, then **Observe this client**. Check the scope before **Start observation**. For APKs, select the device in Prepare. See [Android setup](QUICK_START_EN.md).
 
 Use **Expert mode** at the top right for the detailed procedures below. Simple mode waits for confirmation after file selection.
 
@@ -22,7 +22,7 @@ Private profile files can contain names, constants and descriptions. Import a JS
 
 1. Choose **Overview → Analyze an EXE or APK**. Select an authorized local test client. The analyzer reads the file without running it.
 2. Open **Observe this client**. Check the proposed target, transport and port. The panel distinguishes a port found in the file from a default inferred from a URL. An endpoint may belong to a secondary service. Check the test configuration if the transport is unknown.
-3. For an existing connection choose **Targeted capture** on the appropriate Npcap interface. Use the known numeric IP if available. A port alone can match other applications. Choose **Local test server** only for a client configured to connect to 127.0.0.1 on this PC. For Android, import an authorized PCAP or PCAPNG from the device.
+3. For an existing connection choose **Targeted capture** on the appropriate Npcap interface. Use the known numeric IP if available. A port alone can match other applications. Choose **Local test server** only for a client configured to connect to 127.0.0.1 on this PC. For Android, start the guided observation from this screen or import an existing authorised PCAP or PCAPNG.
 4. Enable private byte retention only when you need it and have permission. Review the scope, start observation and launch your own test client separately. Opening a server does not redirect traffic. Passive HTTPS and WSS remain encrypted.
 5. Wait for the first rows in **Packet inspector**, stop recording and allow saving to finish. Select a row, reveal its bytes and follow a saved TCP stream. Check both directions. The first observed byte wins a conflict. Green or blue shows available bytes, orange marks gaps and pink shows conflicts. Grey marks data outside the first 4,096 indexed ranges. Click the strip to seek.
 

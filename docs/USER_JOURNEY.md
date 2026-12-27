@@ -16,7 +16,7 @@ Le bouton du haut ouvre le projet courant. Le second permet de changer de mode. 
 
 - **Client Windows avec une adresse locale configurée.** Seul le trafic destiné au port choisi arrive. Si le port est occupé, l’erreur est affichée. Un test local indépendant choisit un port libre pour votre propre client.
 - **Serveur distant.** Le guide propose un filtre et une connexion si l’environnement le permet. Pour un nom de domaine, le filtre peut couvrir d’autres services sur ce port. Si le périmètre est trop large, utilisez un enregistrement autorisé plus précis.
-- **Client Android.** L’APK reste sur disque. Un test sur un appareil ou un émulateur exige une observation faite au bon endroit. La vérification facultative des émulateurs compte les appareils disponibles. Elle ne démarre aucune application.
+- **Client Android.** Dans Préparer, choisissez l’appareil, vérifiez l’application puis suivez le bouton proposé. Le [direct Android](ANDROID_LIVE_CAPTURE.md) passe par une liaison locale testée avant le démarrage. L’installation et les autorisations sont distinctes. Les alternatives restent repliées.
 - **Fichier sans indice exploitable.** Vérifiez les configurations disponibles dans les preuves ou apportez un PCAP. Ne concluez pas à l’absence de réseau.
 
 ## Retrouver son travail

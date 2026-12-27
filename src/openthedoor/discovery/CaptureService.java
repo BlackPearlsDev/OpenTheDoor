@@ -1,7 +1,9 @@
 package openthedoor.discovery;
 
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.concurrent.Callable;
 import openthedoor.storage.*;
 import openthedoor.discovery.Discovery.Options;
 import openthedoor.discovery.nativecap.Npcap;
@@ -35,6 +37,11 @@ public final class CaptureService implements AutoCloseable {
     public synchronized CaptureJob live(String device,String filter,Options options){
         check(true);
         return live=data.start("LIVE",null,Objects.requireNonNull(device),Npcap.validate(filter),Objects.requireNonNull(options),"");
+    }
+    /** The caller supplies an authorised local stream, opened off the UI thread. */
+    public synchronized CaptureJob android(String deviceKey,String packageName,Options options,Callable<InputStream> connect){
+        check(true);
+        return live=data.android(deviceKey,packageName,options,connect);
     }
     public synchronized void stopAll(){
         if(live!=null)live.stop();

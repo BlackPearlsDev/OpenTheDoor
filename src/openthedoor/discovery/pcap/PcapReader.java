@@ -24,15 +24,17 @@ public final class PcapReader {
     private final CaptureInput in;
     private final long length;
     private final Wire.Sink sink;
+    private final int liveSnaplen;
     private final List<Link> local = new ArrayList<>();
     private final Set<String> warnings = new HashSet<>();
     private long sectionEnd = -1;
     private int section = -1, interfaces, expectedSize;
 
-    private PcapReader(CaptureInput input, Wire.Sink sink) {
+    private PcapReader(CaptureInput input, Wire.Sink sink, int liveSnaplen) {
         this.in = input;
         this.length = input.limit;
         this.sink = sink;
+        this.liveSnaplen = liveSnaplen;
     }
 
     /** Cancellation is cooperative. A physically short record raises EOFException. */
@@ -42,7 +44,7 @@ public final class PcapReader {
         if (!attrs.isRegularFile()) throw new IOException("PCAP_SOURCE");
         try (var stream = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
             var input = new CaptureInput(stream, attrs.size(), cancelled, progress);
-            var reader = new PcapReader(input, sink);
+            var reader = new PcapReader(input, sink, 0);
             input.checkCancelled();
             int magic = input.i32();
             if (magic == SHB) reader.ng();
@@ -51,6 +53,17 @@ public final class PcapReader {
             input.checkCancelled();
             progress.accept(input.pos);
         }
+    }
+
+    /**
+     * Read one open-ended classic PCAP stream. The caller owns and closes the stream.
+     * EOF is a disconnect, never evidence that a live provider finished cleanly.
+     */
+    public static void live(InputStream stream, int snaplen, Wire.Sink sink, BooleanSupplier cancelled)
+            throws IOException {
+        if (snaplen <= 0 || snaplen > Wire.MAX_PACKET) throw new IllegalArgumentException("LIMIT");
+        var input = new CaptureInput(stream, Long.MAX_VALUE, cancelled, ignored -> {});
+        new PcapReader(input, sink, snaplen).classic(input.i32());
     }
 
     private void warn(String code) throws IOException {
@@ -66,15 +79,17 @@ public final class PcapReader {
         in.little = magic == Integer.reverseBytes(MICRO) || magic == Integer.reverseBytes(NANO);
         if (in.little) magic = Integer.reverseBytes(magic);
         if (magic != MICRO && magic != NANO) throw new IOException("PCAP_SIGNATURE");
-        sink.format("PCAP");
         if (in.u16() != 2 || in.u16() != 4) throw new IOException("PCAP_VERSION");
         in.skip(8); // Reserved1, Reserved2
         int snap = positiveOrZero(in.i32());
         if (snap == 0) throw new IOException("PCAP_SNAPSHOT");
         int type = in.i32();
+        if (liveSnaplen > 0 && ((type != 101 && type != 1) || snap > Wire.MAX_PACKET))
+            throw new IOException("PCAP_LINK");
         if ((type & 0x0bff0000) != 0) throw new IOException("PCAP_LINK_RESERVED");
         if ((type & 0xf4000000) != 0) warn("PCAP_FCS");
         var link = new Link(0, 0, type & 65535, snap, magic == MICRO ? 6 : 9, 0, "", "");
+        sink.format("PCAP");
         sink.link(link);
         long scale = magic == MICRO ? 1_000_000L : 1_000_000_000L;
         while (in.pos < length) {
@@ -82,6 +97,8 @@ public final class PcapReader {
             long seconds = in.u32(), fraction = in.u32();
             if (fraction >= scale) throw new IOException("PCAP_TIMESTAMP");
             int captured = positiveOrZero(in.i32()), original = positiveOrZero(in.i32());
+            if (liveSnaplen > 0 && (captured == 0 || captured > liveSnaplen))
+                throw new IOException("PCAP_PACKET_LIMIT");
             var packet = payload(link, seconds * scale + fraction, captured, original);
             sink.packet(packet);
         }
@@ -91,7 +108,7 @@ public final class PcapReader {
         if (captured > Wire.MAX_PACKET) throw new IOException("PCAP_PACKET_LIMIT");
         if (captured > original || (link.snaplen() != 0 && captured > link.snaplen()))
             throw new IOException("PCAP_PACKET_LENGTH");
-        return new Packet(link, stamp, original, in.pos, in.bytes(captured));
+        return new Packet(link, stamp, original, liveSnaplen > 0 ? -1 : in.pos, in.bytes(captured));
     }
 
     private void ng() throws IOException {

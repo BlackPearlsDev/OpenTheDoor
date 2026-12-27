@@ -17,7 +17,7 @@ record DiscoveryDetails(DiscoveryPane pane) {
         var lines = new StringJoiner("\n");
         if (entry != null) {
             lines.add(entry.name() + "   ·   " + entry.format() + "   ·   " + item("interfaces", entry.interfaces())
-                    + "   ·   " + pane.t(entry.keepBytes() ? "copied" : p.source().equals("LIVE") ? "metadata" : "linked"));
+                    + "   ·   " + pane.t(entry.keepBytes() ? "copied" : p.source().equals("FILE") ? "linked" : "metadata"));
             if (p.source().equals("FILE")) {
                 lines.add(item("coverage", size(p.position()) + " / " + size(p.total())) + "   ·   "
                         + item("total", p.total() + " B"));

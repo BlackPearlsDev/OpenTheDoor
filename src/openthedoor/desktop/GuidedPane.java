@@ -51,6 +51,7 @@ final class GuidedPane {
     }
 
     String translated(String key) { return strings.containsKey(key)?t(key):t("unknown"); }
+    Path inputPath() { return file; }
     boolean hasRun() { return run!=null; }
     boolean hasSource() { return monitor.hasSource(); }
     boolean active() { return monitor.active(); }
@@ -373,7 +374,16 @@ final class GuidedPane {
         ui.analyzer.guided(file);
     }
 
-    void finished(Research.Run result,String problem) {
+    void androidFromExpert(Research.Run result) {
+        if(!ready())return;
+        if(run!=null && result.id()==run.id()){plan();return;}
+        file=null;preview=null;demo=false;error="";
+        ui.guided();
+        finished(result,null,true);
+    }
+
+    void finished(Research.Run result,String problem) { finished(result,problem,false); }
+    private void finished(Research.Run result,String problem,boolean openPlan) {
         scanning=false;
         if(result==null) {
             error=problem==null?"cancelled":"analysisError";
@@ -388,7 +398,7 @@ final class GuidedPane {
             monitor.reset();
             previous=step=3;
             save("ANALYZE","OK");
-            refresh();
+            if(openPlan)plan();else refresh();
         },()->{loading=false;error="readError";refresh();});
     }
 

@@ -14,10 +14,18 @@ Décompressez le ZIP entier et ouvrez **OpenTheDoor.exe**. Java est inclus. Si l
 | --- | --- |
 | Recevoir sur ce PC | Vérifiez que le jeu est déjà réglé pour envoyer ses messages à cette écoute. |
 | Observer les échanges existants | Vérifiez la connexion proposée. D’autres applications peuvent utiliser la même adresse ou le même port. |
-| Jeu Android ou fichier demandé | Sur votre appareil de test, enregistrez une session autorisée. Copiez le PCAP ou PCAPNG sur ce PC puis déposez-le dans le plan. Conservez l’original. |
+| Jeu Android | Sélectionnez votre émulateur. Vérifiez le jeu installé et suivez le bouton proposé. Les enregistrements existants restent dans le volet replié. |
 | Aucun message | Cliquez sur **Faire un diagnostic**. Contrôlez l’état affiché et les réglages du jeu. |
 
-Le contenu des messages en direct reste privé par défaut. Pour un test autorisé qui nécessite les octets, cochez **Enregistrer aussi le contenu des messages** avant le départ. Les communications chiffrées peuvent rester illisibles.
+**Informations de connexion** conserve les adresses, ports, volumes et noms visibles. Pour étudier un protocole, choisissez **Analyse approfondie des messages** avant le départ. Ce choix autorise la conservation de données privées dans le projet. Le chiffrement reste actif.
+
+## Avec NoxPlayer
+
+Lancez Nox et choisissez **Vérifier mes émulateurs** si nécessaire. Si le jeu manque, **Installer mon jeu** présente le fichier et l’appareil pour confirmation. **Configurer l’observation Android** ouvre, avec votre accord, la page officielle de PCAPdroid. Dans Android, choisissez **Installer**, puis revenez vérifier l’émulateur.
+
+Sur une instance de test sans VPN concurrent, règle de blocage ou redirection, cliquez sur **Démarrer l’observation de mon jeu**. Touchez **Autoriser** dans PCAPdroid puis **OK** si Android demande un VPN local. Attendez l’invitation avant de lancer votre jeu. Confirmez aussi l’arrêt si Android le demande.
+
+Dans **Autres méthodes et détails du fichier**, **Vérifier la liaison avec ce PC** fait un test local sans capter le jeu. [Guide Android et dépannage](ANDROID_LIVE_CAPTURE.md) · [Compatibilité mesurée](EMULATOR_COMPATIBILITY.md)
 
 ## Essayer sans jeu
 

@@ -1,4 +1,8 @@
-# Recette des parcours guidés · 3.0.0-dev.9.1
+# Recette des parcours guidés · 3.0.0-dev.9.2
+
+La recette utilisateur du direct Android en dev.9.1 a échoué. En dev.9.2, le parcours B mesure uniquement le repli hors ligne. L’ouverture du volet ajoute une action, soit 5 jusqu’à l’import et 7 jusqu’aux octets. Le [contrôle Android distinct](ANDROID_CAPTURE_VALIDATION.md) mesure les deux clics dans OpenTheDoor avec un fournisseur simulé. Le consentement réel et le filtrage sur Nox restent à valider.
+
+## Référence historique 00.9.1
 
 ## Résultat prioritaire
 

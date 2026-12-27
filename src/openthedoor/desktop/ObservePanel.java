@@ -19,6 +19,7 @@ import static openthedoor.desktop.NetworkControls.*;
 final class ObservePanel {
     private final Workspace ui;
     private final ObservationPlan plan;
+    private final Research.Run run;
     private final ResourceBundle texts;
     private final ComboBox<Candidate> targets=new ComboBox<>();
     private final ComboBox<String> method=new ComboBox<>(),type=new ComboBox<>();
@@ -33,8 +34,8 @@ final class ObservePanel {
     private Dialog<ButtonType> window;
     private final Candidate manual=new Candidate("",0,"","UNKNOWN","UNKNOWN",false,false,false,false);
 
-    private ObservePanel(Workspace ui,ObservationPlan plan){
-        this.ui=ui;this.plan=plan;
+    private ObservePanel(Workspace ui,Research.Run run){
+        this.ui=ui;this.run=run;this.plan=ObservationPlan.from(run.data());
         texts=ResourceBundle.getBundle("openthedoor.desktop.messagesObserve",ui.french()?Locale.FRENCH:Locale.ROOT,
                 ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
         start=button(t("start"),this::launch,"primary");start.setId("observeStart");
@@ -53,7 +54,7 @@ final class ObservePanel {
         return (plan.android()?t("androidHint")+"   ":"")+hint;
     }
     static Node recommendation(Workspace ui,Research.Run run){
-        var panel=new ObservePanel(ui,ObservationPlan.from(run.data()));
+        var panel=new ObservePanel(ui,run);
         var pick=panel.plan.choices().isEmpty()?panel.manual:panel.plan.choices().getFirst();
         var action=button(panel.t("open"),panel::open,"primary","compact");action.setId("observePlan");
         var first=label(panel.t(pick.method(panel.plan.android()))+"   ·   "+panel.describe(pick),"section");
@@ -69,7 +70,7 @@ final class ObservePanel {
         targets.setId("observeTarget");targets.setConverter(display(this::describe));
         targets.getItems().addAll(plan.choices().stream().limit(500).toList());
         targets.getItems().add(manual);targets.setMaxWidth(Double.MAX_VALUE);
-        method.setId("observeMethod");method.setConverter(display(this::t));
+        method.setId("observeMethod");method.setConverter(display(s->t(s.equals("ANDROID")&&!plan.android()?"import":s)));
         method.getItems().setAll("PASSIVE","LOCAL","ANDROID");method.setMaxWidth(Double.MAX_VALUE);
         type.getItems().setAll("TCP","UDP","HTTP","HTTPS","WS","WSS");type.setMaxWidth(Double.MAX_VALUE);
         port.setPromptText("1 – 65535");port.setId("observePort");
@@ -155,14 +156,14 @@ final class ObservePanel {
     private void refresh(){
         var name=type.getValue();
         boolean file=is("ANDROID"),server=is("LOCAL"),secure="HTTPS".equals(name)||"WSS".equals(name);
-        warning.setText(t(file?"fileLimit":server&&secure?"certificate":raw.isSelected()?"scopeTip":"scopeWarning"));
+        warning.setText(t(file?(plan.android()?"appWarning":"fileLimit"):server&&secure?"certificate":raw.isSelected()?"scopeTip":"scopeWarning"));
         visible(live,!file&&!server);
         visible(settings,!file);visible(raw,!file&&!(server&&secure));visible(consent,!file);
         consent.setSelected(false);
         consent.setText(t(server?"approveLocal":"approveLive"));
-        start.setText(t(file?"select":server?(secure?"configure":"listen"):"start"));
+        start.setText(t(file?(plan.android()?"prepareAndroid":"select"):server?(secure?"configure":"listen"):"start"));
         error.setText("");visible(error,false);
-        if(file)scope.setText(t("fromFile"));
+        if(file)scope.setText(t(plan.android()?"prepareHelp":"fromFile"));
         else if(server)scope.setText(t("serverScope")+(secure?"  "+t("certificate"):""));
         else{
             try{scope.setText(t(address.getText().isBlank()?"wide":"small")+"   "+rule());}
@@ -195,7 +196,11 @@ final class ObservePanel {
     }
 
     private void launch(){
-        if(is("ANDROID")){choose();return;}
+        if(is("ANDROID")){
+            if(plan.android()){window.close();ui.guide.androidFromExpert(run);}
+            else choose();
+            return;
+        }
         if(!consent.isSelected()||type.getValue()==null)return;
         boolean keep=raw.isSelected();
         try{

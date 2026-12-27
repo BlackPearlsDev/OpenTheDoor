@@ -7,6 +7,10 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.FileChooser;
+import openthedoor.android.AndroidDevices;
+import openthedoor.android.AndroidLive;
+import openthedoor.android.AndroidPlan;
+import openthedoor.discovery.Discovery.Options;
 import openthedoor.discovery.nativecap.Npcap;
 import openthedoor.inspection.InvestigationPlanner;
 import openthedoor.inspection.InvestigationPlanner.*;
@@ -32,7 +36,19 @@ final class GuideMonitor {
     private ObservationStatus status;
     private Dashboard current;
 
-    GuideMonitor(GuidedPane guide){this.guide=guide;ui=guide.ui;}
+    AndroidDevices devices=new AndroidDevices();
+    String preferredDeviceKey="";
+    private final AndroidPreparation android;
+    private AndroidObservation observation;
+    private List<ObservationPlan.Candidate> hints=List.of();
+    interface Factory { AndroidLive create(AndroidDevices devices,AndroidDevices.Device device,AndroidPlan.Game game); }
+    Factory liveFactory=AndroidLive::new;
+
+    GuideMonitor(GuidedPane guide){
+        this.guide=guide;
+        ui=guide.ui;
+        android=new AndroidPreparation(this);
+    }
     private String t(String key){return guide.t(key);}
     boolean bookmarkable(){return job==null || job.registered();}
     boolean hasSource(){return !session.isEmpty() || !capture.isEmpty();}
@@ -42,6 +58,8 @@ final class GuideMonitor {
     void reset() {
         generation++;
         serial++;
+        android.reset();
+        observation=null;preferredDeviceKey="";hints=List.of();
         choice=null;job=null;current=null;status=null;
         test=planning=working=reading=registered=running=false;
         method=session=capture=listener=error="";
@@ -52,6 +70,17 @@ final class GuideMonitor {
         test=method.equals("TEST");
         registered=hasSource();
         if(registered)poll();
+        if(method.equals("ANDROID") && !capture.isBlank()){
+            int ticket=serial;
+            var data=ui.discovery.service().data();
+            var id=capture;
+            ui.async(()->data.summary(id),s1->{
+                if(ticket==serial && s1.progress().source().equals("ANDROID")){
+                    observation=new AndroidObservation(guide,s1);
+                    guide.refresh();
+                }
+            });
+        }
     }
     void prepareTest(){generation++;test=true;planning=false;error="";choice=null;}
     private ListenerConfig practice() {
@@ -65,19 +94,48 @@ final class GuideMonitor {
         var planner=guide.planner;
         var data=guide.run.data();
         var service=ui.discovery.service();
-        ui.async(()->planner.apply(data,service),result->{
+        record Prepared(Plan plan,String deviceKey){}
+        ui.async(()->{
+            var plan=planner.apply(data,service);
+            String preferred="";
+            if(plan.method()==Method.ANDROID){
+                var game=AndroidPlan.game(data);
+                preferred=service.data().history().stream()
+                        .filter(s->s.progress().source().equals("ANDROID") && s.filter().equals(game.packageName())
+                                && (s.progress().stored()>0 || s.interfaces()>0))
+                        .map(s->s.name()).findFirst().orElse("");
+            }
+            return new Prepared(plan,preferred);
+        },result->{
             if(ticket!=generation)return;
-            planning=false;choice=result;guide.refresh();
+            planning=false;choice=result.plan();
+            preferredDeviceKey=result.deviceKey();
+            if(choice.method()==Method.ANDROID)android.prepare();
+            else guide.refresh();
         },()->{if(ticket==generation){planning=false;error="planError";guide.refresh();}});
     }
 
     private Button start(Runnable task){return primary("guide-start",t("start"),task);}
-    private CheckBox record(){
-        var raw=new CheckBox(t("record"));
-        raw.setId("guide-bytes");
-        raw.setWrapText(true);
-        raw.setTooltip(new Tooltip(t("recordHelp")));
-        return raw;
+    record Recording(Node view,RadioButton deep) {
+        boolean raw(){return deep.isSelected();}
+    }
+    Recording recording(){return recording("guide-");}
+    private Recording recording(String prefix){
+        var basic=new RadioButton(t("metadata"));
+        var deep=new RadioButton(t("record"));
+        var group=new ToggleGroup();
+        basic.setToggleGroup(group);deep.setToggleGroup(group);basic.setSelected(true);
+        basic.setId(prefix+"metadata");deep.setId(prefix+"bytes");
+        basic.setWrapText(true);deep.setWrapText(true);
+        basic.setAccessibleHelp(t("metadataHelp"));deep.setAccessibleHelp(t("recordHelp"));
+        var help=caption(t("metadataHelp"));
+        deep.selectedProperty().addListener((o,old,on)->help.setText(t(on?"recordHelp":"metadataHelp")));
+        var row=actions(basic,deep);
+        var tip=caption(t("forProtocol"));
+        tip.visibleProperty().bind(deep.selectedProperty().not());
+        tip.managedProperty().bind(tip.visibleProperty());
+        row.getChildren().add(tip);
+        return new Recording(new VBox(5,row,help),deep);
     }
     private Label reason(String key){
         var info=intro(t(key));info.setId("guide-reason");return info;
@@ -94,10 +152,10 @@ final class GuideMonitor {
         if(!error.isEmpty())box.getChildren().add(warning(t(error)));
         if(test || guide.demo && choice!=null){
             boolean demo=!test && guide.demo;
-            var raw=record();
+            var raw=recording();
             box.getChildren().addAll(heading(t(demo?"demoPlan":"testPlan")),reason(demo?"demoReason":"testReason"),
-                    fact(t("scope"),"127.0.0.1   ·   TCP   ·   "+t("random")),raw,caption(t("consent")),
-                    actions(start(()->local(demo?ListenerConfig.novaDemo():practice(),raw.isSelected(),demo?"DEMO":"TEST")),
+                    fact(t("scope"),"127.0.0.1   ·   TCP   ·   "+t("random")),raw.view(),caption(t("consent")),
+                    actions(start(()->local(demo?ListenerConfig.novaDemo():practice(),raw.raw(),demo?"DEMO":"TEST")),
                             link("guide-back",t("back"),guide::home)));
             return box;
         }
@@ -119,10 +177,10 @@ final class GuideMonitor {
                         ui.navigate("listener");ui.network.prepareLocal(config);
                     }));
                 }else{
-                    var raw=record();
+                    var raw=recording();
                     box.getChildren().addAll(fact(t("scope"),config.host()+":"+config.port()+"   ·   "+config.transport()),
-                            raw,caption(t("consent")),
-                            actions(start(()->local(config,raw.isSelected(),"LOCAL")),alternate()));
+                            raw.view(),caption(t("consent")),
+                            actions(start(()->local(config,raw.raw(),"LOCAL")),alternate()));
                 }
             }
             case PASSIVE -> {
@@ -134,23 +192,19 @@ final class GuideMonitor {
                 device.setMaxWidth(620);
                 device.setValue(inventory.devices().stream().filter(d->!d.virtual()&&!d.addresses().isEmpty())
                         .findFirst().orElse(inventory.devices().getFirst()));
-                var raw=record();
+                var raw=recording();
                 box.getChildren().addAll(fact(t("scope"),p.filter()+"   ·   "+t("limits")),
                         NetworkControls.labeled(t("device"),device),
-                        text(t(ObservationPlan.address(target).isEmpty()?"portOnly":"shared")),raw,
+                        text(t(ObservationPlan.address(target).isEmpty()?"portOnly":"shared")),raw.view(),
                         caption(t("consent")),actions(start(()->capture(()->p.start(ui.discovery.service(),device.getValue(),
-                                true,raw.isSelected()),"PASSIVE")),alternate()));
+                                true,raw.raw()),"PASSIVE")),alternate()));
             }
             case ANDROID, IMPORT, MANUAL -> {
-                if(p.method()==Method.ANDROID) {
-                    var count=caption(t(inventory.adb()?"tools":"noTools"));
-                    var detect=link("guide-android",t("detect"),()->ui.async(InvestigationPlanner::androidDevices,
-                            result->count.setText(result==null?t("notDetected"):t("detected").formatted(result.authorized(),result.emulators()))));
-                    box.getChildren().addAll(text(t("androidSteps")),actions(count,detect));
-                }else if(p.method()==Method.MANUAL)box.getChildren().add(text(t("manual")));
+                if(p.method()==Method.MANUAL)box.getChildren().add(text(t("manual")));
                 var zone=card(caption(t("fileHelp")),primary("guide-import",t("import"),this::choose));
                 zone.setId("guide-capture-drop");
                 guide.drop(zone,this::file);
+                if(p.method()==Method.ANDROID)return android.view(androidAlternatives(p,zone));
                 box.getChildren().add(zone);
             }
         }
@@ -162,6 +216,38 @@ final class GuideMonitor {
         box.getChildren().add(details(t("why"),why));
         return box;
     }
+    private Node androidAlternatives(Plan plan, Node zone) {
+        var box=new VBox(12);
+        var target=AndroidPlan.windowsTarget(plan);
+        if(target!=null){
+            var pick=new ComboBox<Npcap.Device>();
+            pick.setId("android-windows-device");
+            pick.setAccessibleText(t("device"));
+            pick.setConverter(NetworkControls.display(d->d.description().isBlank()?d.name():d.description()));
+            pick.getItems().setAll(plan.inventory().devices());
+            pick.setPromptText(t("device"));pick.setMaxWidth(620);
+            var mode=recording("android-windows-");
+            var filter=ObservationPlan.scope(target.transport(),target.port(),ObservationPlan.address(target));
+            var windows=secondary("android-windows",t("windowsStart"),()->capture(()->ui.discovery.service().live(
+                    pick.getValue().id(),filter,new Options(mode.raw(),false,65535,60,64L<<20,16L<<20)),"PASSIVE"));
+            windows.disableProperty().bind(pick.valueProperty().isNull());
+            box.getChildren().add(details(t("windows"),new VBox(9,text(t("windowsHint")),
+                    fact(t("scope"),filter+"   ·   "+t("limits")),pick,mode.view(),caption(t("consent")),windows)));
+        }
+        box.getChildren().addAll(zone,actions(link("guide-all",t("all"),()->ui.goEasy("endpoints")),
+                link("guide-manual",t("advanced"),()->ui.expert("discovery"))));
+        return box;
+    }
+
+    void startAndroid(AndroidDevices.Device device,boolean raw){
+        if(!guide.hasRun() || active() || choice==null || choice.method()!=Method.ANDROID)return;
+        var game=AndroidPlan.game(guide.run.data());
+        var live=liveFactory.create(devices,device,game);
+        var policy=new Options(raw,false,65535,600,64L<<20,16L<<20);
+        capture(()->ui.discovery.service().android(device.pseudonym(),game.packageName(),policy,live),
+                "ANDROID",new AndroidObservation(guide,device,game,live,raw));
+    }
+
     private Button alternate(){return link("guide-import",t("import"),this::choose);}
     void choose(){
         if(active()){guide.dashboard();return;}
@@ -175,10 +261,15 @@ final class GuideMonitor {
         capture(()->ui.discovery.service().file(file,false),"IMPORT");
     }
     private void capture(java.util.function.Supplier<CaptureJob> start,String kind){
+        capture(start,kind,null);
+    }
+    private void capture(java.util.function.Supplier<CaptureJob> start,String kind,AndroidObservation androidView){
         if(active() || ui.analyzer.busy()){ui.log(ui.t("finishWork"));return;}
         try{
             var next=start.get();
             reset();
+            observation=androidView;
+            if(guide.hasRun())hints=ObservationPlan.from(guide.run.data()).choices();
             ui.discovery.track(next);
             job=next;capture=job.progress().id();method=kind;running=true;
             guide.showLive();
@@ -258,6 +349,9 @@ final class GuideMonitor {
                 if(source.registered())guide.sourceOpened(method);
             }
             if(ended && registered && bookmarkable())guide.save(method,status.diagnosis()==ObservationStatus.Diagnosis.FAILED?"ERROR":"END");
+            if(observation!=null && first && hints.isEmpty() && guide.hasRun())hints=ObservationPlan.from(guide.run.data()).choices();
+            if(observation!=null && next.saved()>0 && (first || ended || !hadEvents || next.saved()!=observation.checked))
+                observation.correlate(discovery,next,hints);
             if(first || ended || hadEvents!=canInspect())guide.refresh();
             else if(current!=null && current.table.getScene()!=null)current.update();
         },()->{
@@ -298,7 +392,9 @@ final class GuideMonitor {
     }
     String relation(){
         if(!guide.hasRun() || !canInspect() || guide.demo || method.equals("TEST"))return t("unverified");
-        for(var c:ObservationPlan.from(guide.run.data()).choices()){
+        if(observation!=null && !observation.match.isBlank())return observation.match+"   ·   "+t("corresponds");
+        if(hints.isEmpty() && observation==null)hints=ObservationPlan.from(guide.run.data()).choices();
+        for(var c:hints){
             if(!c.explicit() || c.secondary())continue;
             String address=ObservationPlan.address(c);
             if(address.isEmpty())continue;
@@ -324,8 +420,15 @@ final class GuideMonitor {
     Node diagnostic(){
         boolean local=!session.isEmpty() || !listener.isEmpty();
         boolean failed=status!=null && status.diagnosis()==ObservationStatus.Diagnosis.FAILED;
-        var box=new VBox(12,heading(t("diagnostic")),intro(t(failed?"checkFailed":canInspect()?"received":running?"waiting":"nothing")));
+        var box=new VBox(12,heading(t("diagnostic")),intro(t(failed?"checkFailed":canInspect()?"received":running && observation==null?"waiting":"nothing")));
         if(!error.isEmpty())box.getChildren().add(warning(t(error)));
+        if(observation!=null){
+            box.getChildren().addAll(observation.diagnose(this,status,encrypted(status)),fact(t("link"),relation()),
+                    actions(primary("guide-status",t("showSession"),guide::dashboard),
+                        active()?stopButton():secondary("guide-recheck",t("detect"),guide::plan),
+                        link("guide-review",t("review"),guide::review)));
+            return box;
+        }
         String access=status==null?t("unknown"):t("RUNNING".equals(status.state())?"on":active()?"loading":failed?"failed":"off");
         box.getChildren().addAll(fact(t("confirmed"),access+"   ·   "+scope()),
                 fact(t("possible"),t(canInspect()?"hypothesis":local?"noLocal":"noRemote")),
@@ -344,6 +447,7 @@ final class GuideMonitor {
     private final class Dashboard {
         final TableView<Event> table=new TableView<>();
         final Label state=intro(""),metrics=text(""),activity=caption(""),saved=caption("");
+        final Label correlation=caption("");
         final Button inspect=primary("guide-inspect",t("inspect"),guide::inspect);
         final Button next=secondary("guide-more",t("deeper"),guide::more);
         Node view(){
@@ -378,6 +482,10 @@ final class GuideMonitor {
             }),secondary("guide-diagnostic",t("diagnostic"),guide::diagnose),
                     link("guide-review",t("review"),guide::review));
             var box=new VBox(10,label,state,metrics,buttons,table,activity,saved,next);
+            if(observation!=null){
+                box.getChildren().add(1,caption(observation.subject()));
+                box.getChildren().add(correlation);
+            }
             if(!error.isEmpty())box.getChildren().add(1,warning(t(error)));
             update();
             return box;
@@ -398,6 +506,10 @@ final class GuideMonitor {
             boolean file=method.equals("IMPORT");
             var message=t(failed?"failure":working?"stopping":!running?(events?"done":"empty"):
                     file?"importing":!"RUNNING".equals(s.state())?"loading":events?"receiving":method.equals("DEMO")?"waitingDemo":"waiting");
+            if(observation!=null){
+                if(!working)message=observation.message(s,message);
+                correlation.setText(events?t("link")+"   "+relation():t("androidScope"));
+            }
             state.setText((bound>0?scope()+"   ·   ":"")+message);
             long seconds=s.elapsed()/1000;
             metrics.setText("%02d:%02d:%02d".formatted(seconds/3600,seconds/60%60,seconds%60)+"     "+
@@ -409,7 +521,7 @@ final class GuideMonitor {
                 else table.getSelectionModel().selectFirst();
             }
             String problem=failed || !s.issue().isEmpty() || Set.of("PARTIAL","LIMIT","CANCELLED").contains(s.state())
-                    ?t("incomplete")+"   "+(file || method.equals("PASSIVE")?ui.discovery.t(s.issue()):NetworkText.error(ui,s.issue()))+"   ·   ":"";
+                    ?t("incomplete")+"   "+(file || method.equals("PASSIVE") || method.equals("ANDROID")?ui.discovery.t(s.issue()):NetworkText.error(ui,s.issue()))+"   ·   ":"";
             activity.setText(events?t("last")+"   "+(s.last()==null?"—":clock(s.last()))+"   ·   "+observed()
                     :t(running && !file?"checkHint":"noSaved"));
             if(events && encrypted(s))activity.setText(activity.getText()+"   ·   "+t("observedTls"));

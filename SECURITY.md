@@ -1,10 +1,16 @@
 # Security and privacy
 
+## Android · 00.9.2
+
+Use a trusted, isolated device and a trusted local ADB daemon. On Windows x64, the loopback connection must belong to the process holding the local ADB service port. This does not authenticate every app inside the emulator. No API key, automatic permission grant, DNS change, TLS decryption, root request or third-party binary is bundled. Only the user's explicit installation confirmation allows streaming a local APK to an installer session. The original digest and uploaded bytes are checked. Do not approve an untrusted file. The store action asks before opening an external page on Android.
+
+A temporary reverse mapping is removed only if it still matches both ports. The service stop request is limited to the observed service record. A disconnected device, delayed approval or another running capture may require a manual check in Android. The standard provider can have its own history and rules. Review [privacy](docs/CAPTURE_PRIVACY.md) and [setup](docs/ANDROID_LIVE_CAPTURE.md). Local SQLite holds the package and a potentially identifiable serial digest. Neither is included in filtered Codex exports. The 00.9.2 review of 34 public Maven coordinates returned no OSV records. It did not assess the installed emulator, Android apps or all native components.
+
 ## Guided observation · 00.9.1
 
 The current project stores a private bookmark and up to 24 short test outcomes. It can reference a local file, an analysis and one saved source. Restoring a bookmark does not execute a client, read the original file, repeat an external tool approval, start a service or opt in to raw bytes. The private bookmark is excluded from investigation history and Codex V8. Keep project databases and backups private.
 
-The [planner](docs/INVESTIGATION_PLANNER.md) never resolves a server name. A port-based scope may include traffic from other programs. Start only with permission for the displayed scope. The optional Android action contacts an already running local service for counts. The tutorial labels its independent TCP session and transmits synthetic data only on this computer.
+The [planner](docs/INVESTIGATION_PLANNER.md) never resolves a server name. A port-based scope may include traffic from other programs. Start only with permission for the displayed scope. The former Android count is now complemented by device and application checks when preparing a game. The tutorial labels its independent TCP session and transmits synthetic data only on this computer.
 
 OpenTheDoor is for authorized local tests, preservation and interoperability. Use synthetic data wherever possible. Never automate the bypass of identity checks, TLS protections, purchase controls or anti-cheat. No feature changes the system trust store, firewall, hosts file or global network configuration.
 
@@ -34,7 +40,7 @@ Only start services on authorized interfaces. A private address or wildcard can 
 
 ## Local SDK trust boundary
 
-Only the built-in adapter may invoke AAPT2. Use a trusted SDK and trusted APK. Discovery reads package metadata and computes a local digest. This detects a change after approval. It cannot certify the origin of a binary, its associated DLLs or its behavior. The process runs under the current Windows user with no OS sandbox. The application does not download tools, install packages or contact any discovered host. See [process limits](docs/EXTERNAL_ANALYZERS.md).
+Only the built-in adapter may invoke AAPT2. Use a trusted SDK and trusted APK. Discovery reads package metadata and computes a local digest. This detects a change after approval. It cannot certify the origin of a binary, its associated DLLs or its behavior. The process runs under the current Windows user with no OS sandbox. The offline analysis does not download tools, install packages or contact discovered hosts. See [process limits](docs/EXTERNAL_ANALYZERS.md).
 
 Schema 7 creates a sensitive private SQLite snapshot under backups before changing an existing project. It includes local observations, user notes and retained traffic. Protect it like the original. It is never added to Codex V4. Validation APKs, Unity builds, SDKs and real-client databases are kept under the ignored out directory.
 

@@ -1,5 +1,11 @@
 # Architecture
 
+## Android observation · 00.9.2
+
+[AndroidPlan](src/openthedoor/android/AndroidPlan.java) resolves the structured identity. AndroidPreparation requests a bounded AndroidDevices inventory over an existing local ADB daemon. The signed Nox launch and explicit APK transfer are separate user actions. AndroidLive revalidates the device, game, provider and availability of the service before setting up the temporary reverse connection and issuing a single-app request. A successful challenge and a provider connection are distinct events.
+
+[AndroidPcap](src/openthedoor/discovery/AndroidPcap.java) passes a stream into the classic PCAP reader. The same CaptureJob, CaptureBatch, flow tracker, decoder, correlation and inspection services handle native and Android data. The live slot, 4,096 packet or 8 MiB queue and project quota apply. The private capture name stores the SHA-256 of the selected serial, and the filter stores the requested package. No schema change. Only the dedicated Android desktop action opens a local receiver. A closed source remains inspectable according to its retention policy. See [compatibility](docs/EMULATOR_COMPATIBILITY.md).
+
 ## Guided investigation · 00.9.1
 
 Workspace routes explicit sidebar choices to GuidedPane and EasyPages or to the full tools. GuideUi defines the common components. A link to an individual proof or event addresses the existing detailed tool. No parallel scanner, parser, database or CLI was added. GuideMonitor controls only the session or capture it started. The workspace executor serializes reads and bookmark writes, and the dashboard requests a bounded projection at most once per second while active. Released sessions are identified by their own IDs even when a listener is reused.

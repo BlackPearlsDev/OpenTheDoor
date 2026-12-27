@@ -150,6 +150,11 @@ public final class GuidedJourneys {
             if (!id.equals("G")) check(prefs.change(!id.equals("H"), id.equals("H")), "Preferences");
             check(prefs.workspace().equals(home.resolve("workspace")), "Unexpected profile");
             ui = new Workspace(new Stage(), prefs);
+            ui.guide.monitor.devices = new openthedoor.android.AndroidDevices(){
+                @Override public Inventory inventory(String name) {
+                    return new Inventory(false,false,false,false,false,List.of());
+                }
+            };
             decision = null;
             // Never enumerate real devices or contact an installed emulator daemon.
             ui.guide.planner = (data, service) -> decision = InvestigationPlanner.plan(data, service,
@@ -300,6 +305,14 @@ public final class GuidedJourneys {
     private static void android() throws Exception {
         var dir = open("B");
         plan(JourneyInputs.android(dir), "APK", "Android", InvestigationPlanner.Reason.ANDROID);
+        fx(() -> {
+            var fold=(TitledPane)target("android-alternatives");
+            check(!fold.isExpanded(),"Offline alternative must be collapsed");
+            fold.setExpanded(true);
+            actions.add("android-alternatives");
+            layout();
+            return null;
+        });
         check(fx(() -> text().contains("Android") && text().contains("PCAP")), "Android advice");
         drop("guide-capture-drop", JourneyInputs.reference(dir));
         await("import", () -> ui.idle() && !ui.guide.active() && hasRows("guide-events"));
@@ -439,7 +452,7 @@ public final class GuidedJourneys {
             var b=target("guide-start");
             return decision.filter().equals(scope) && text().contains(scope)
                     && adapter.equals(((ComboBox<?>)find("guide-device")).getValue())
-                    && !((CheckBox)find("guide-bytes")).isSelected() && !b.isDisabled();
+                    && !((RadioButton)find("guide-bytes")).isSelected() && !b.isDisabled();
         }),"Wrong passive scope");
         check(actions.size()==3 && !ui.discovery.active() && !ui.network.active(),"Unexpected capture");
         pass();

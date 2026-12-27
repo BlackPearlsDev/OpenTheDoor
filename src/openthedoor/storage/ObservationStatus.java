@@ -21,6 +21,8 @@ public record ObservationStatus(String id, String listenerId, String source, Str
 
     public Diagnosis diagnosis() {
         if (Set.of("ERROR", "FAILED", "INTERRUPTED").contains(state)) return Diagnosis.FAILED;
+        if ("ANDROID".equals(source) && "PARTIAL".equals(state) && issue.startsWith("ANDROID_"))
+            return Diagnosis.FAILED;
         if (pending > 0 || state.equals("SAVING") || state.equals("STOPPING")) return Diagnosis.SAVING;
         if (!recent.isEmpty()) return Diagnosis.RECEIVING;
         return active ? Diagnosis.WAITING : Diagnosis.EMPTY;
@@ -131,11 +133,20 @@ public record ObservationStatus(String id, String listenerId, String source, Str
 
     /** Bounded historical hints from real project sources. No DNS queries or demo flows. */
     public record Contact(String host, String domain, int port, String transport) {}
+    /** Current observation only, even when its project also holds earlier or synthetic sessions. */
+    public static List<Contact> contacts(CaptureService service, String id) {
+        var data=service.data();
+        return data.store.query(data.project,db->rows(db, """
+                SELECT dst,domain,dport,transport FROM capture_flows
+                WHERE capture=? AND dport>0 ORDER BY id DESC LIMIT 256""",
+                r->new Contact(r.getString(1),r.getString(2),r.getInt(3),r.getString(4)),id));
+    }
+
     public static List<Contact> contacts(CaptureService service) {
         var data = service.data();
         return data.store.query(data.project, db -> rows(db, """
                 SELECT f.dst,f.domain,f.dport,f.transport FROM
-                    (SELECT id FROM captures WHERE source IN ('FILE','LIVE') AND stored>0
+                    (SELECT id FROM captures WHERE source IN ('FILE','LIVE','ANDROID') AND stored>0
                      AND state IN ('COMPLETE','PARTIAL','LIMIT') ORDER BY started DESC LIMIT 16) history
                 CROSS JOIN capture_flows f ON f.capture=history.id
                 WHERE f.dport>0 LIMIT 4096""",
