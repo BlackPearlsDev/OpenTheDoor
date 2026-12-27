@@ -235,7 +235,7 @@ final class SimpleWorkspace {
                         case "DECODED","COMPRESSED","PROFILE" -> "decoded";
                         default -> "fragment";
                     };
-                    default -> item.note().equals("NO_BYTES")?"noContent":"fragment";
+                    default -> item.note().equals("TCP_RESET")?"resetHint":item.note().equals("NO_BYTES")?"noContent":"fragment";
                 };
                 // The first TCP read can be text and later form a complete document.
                 if(code.equals("decoded")){

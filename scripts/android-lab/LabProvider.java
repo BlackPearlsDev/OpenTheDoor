@@ -105,5 +105,26 @@ public final class LabProvider extends AndroidDevices implements AndroidLive.Lin
         int skip=continuation?24:0;
         sender.getOutputStream().write(bytes,skip,bytes.length-skip);
     }
+    /** Separate generic connection attempt, synthetic sequence and a matching reset. */
+    public void resetAttempt()throws IOException{
+        var output=new ByteArrayOutputStream();
+        try(var writer=new PcapWriter(output,false)){
+            var link=new Wire.Link(0,0,1,65535,6,0,"","");
+            writer.link(link);
+            long now=System.currentTimeMillis()*1000;
+            var syn=ExampleFrames.ethernet()[2];
+            var reset=ExampleFrames.ethernet()[3];
+            java.nio.ByteBuffer.wrap(syn).putShort(36,(short)3111);
+            java.nio.ByteBuffer.wrap(reset).putShort(34,(short)3111);
+            reset[47]=20;
+            for(var item:List.of(syn,syn,reset)){
+                var bytes=record(item,-1,"");
+                writer.packet(new Wire.Packet(link,now++,bytes.length,-1,bytes));
+            }
+        }
+        byte[] bytes=output.toByteArray();
+        sender.getOutputStream().write(bytes,24,bytes.length-24);
+    }
+
     @Override public void close()throws IOException{ if(sender!=null)sender.close(); }
 }
