@@ -49,9 +49,15 @@ public final class InvestigationPlanner {
         }
 
         public CaptureJob start(CaptureService service, Device device, boolean consent, boolean raw) {
+            return start(service,device,consent,raw,false,null);
+        }
+        public CaptureJob start(CaptureService service, Device device, boolean consent, boolean raw,
+                                boolean processes,java.nio.file.Path selected){
             if (!consent || method != Method.PASSIVE || device == null || !inventory.devices().contains(device)
                     || !"READY".equals(inventory.provider())) throw new IllegalStateException("SCOPE");
-            return service.live(device.id(), filter(), new Options(raw, false, 65535, 60, 64L << 20, 16L << 20));
+            var options=new Options(raw,processes,65535,60,64L<<20,16L<<20);
+            return processes?service.withProcessNames(device.id(),filter(),options,selected)
+                    :service.live(device.id(),filter(),options);
         }
 
         /** The UI sends secure configurations to the certificate editor before a separate explicit bind. */

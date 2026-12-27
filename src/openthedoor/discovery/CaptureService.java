@@ -38,6 +38,10 @@ public final class CaptureService implements AutoCloseable {
         check(true);
         return live=data.start("LIVE",null,Objects.requireNonNull(device),Npcap.validate(filter),Objects.requireNonNull(options),"");
     }
+    public synchronized CaptureJob withProcessNames(String device,String filter,Options options,Path selected){
+        check(true);
+        return live=data.withProcessNames(device,Npcap.validate(filter),options,selected);
+    }
     /** The caller supplies an authorised local stream, opened off the UI thread. */
     public synchronized CaptureJob android(String deviceKey,String packageName,Options options,Callable<InputStream> connect){
         check(true);

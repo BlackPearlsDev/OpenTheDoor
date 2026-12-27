@@ -357,3 +357,21 @@
 .simple-workspace .split-pane > .split-pane-divider { -fx-padding: 2; }
 #simple-console { -fx-font-family: "Segoe UI"; -fx-font-size: 13px; -fx-text-fill: -tone; }
 #simple-console .content { -fx-padding: 1 24 6 24; }
+
+/* Message filtering changes only the display. Data colours carry no trust semantics. */
+.simple-workspace .simple-filters .combo-box { -fx-padding: 2 4; }
+.simple-workspace .simple-filters .combo-box .list-cell { -fx-padding: 4 6; }
+.simple-workspace .simple-filters .text-field { -fx-padding: 6 9; -fx-prompt-text-fill: -soft; -fx-font-size: 13px; }
+.simple-workspace .button.simple-unverified { -fx-text-fill: -warn; }
+.simple-workspace .button.simple-resume { -fx-text-fill: -signal; }
+.simple-workspace .button:focused, .simple-workspace .table-view:focused, #simple-syntax:focused {
+    -fx-border-color: -guide-focus;
+}
+.simple-workspace .table-view .column-header .label, .simple-workspace .table-cell { -fx-padding: 0 7; }
+.simple-workspace .table-view .column-header { -fx-size: 32px; }
+#simple-syntax, #simple-syntax > .viewport { -fx-background-color: -input; }
+#simple-syntax { -fx-border-color: transparent; }
+#simple-highlight Text { -fx-fill: -tone; -fx-font-family: Consolas; -fx-font-size: 14px; }
+#simple-highlight Text.syntax-key { -fx-fill: -guide-focus; }
+#simple-highlight Text.syntax-value { -fx-fill: -signal; }
+#simple-highlight Text.syntax-literal { -fx-fill: -current-text; }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0-dev.9.4 · 2026-12-27 · Phase 00.9.4
+
+- Added local [identity evidence](docs/APPLICATION_IDENTITY.md) to schema 11, PCAPdroid extensions, optional Windows process labels, remote peers and device-relative directions.
+- Kept the single workspace. Added page history, display freeze, search, ownership and format filters, syntax highlighting, optional raw view and voluntary test log comparison.
+- Added bounded binary readers, LZ4, structural HTTP/2 and QUIC checks and conservative length framing. See [coverage](docs/SUPPORTED_DECODERS.md).
+- Added per-application aliases and reconstruction metrics to simple export v2. Only explicit confirmation adds selected rendered values. Codex V8 remains unchanged.
+- See [validation and remaining Android checks](docs/DELIVERY_00_9_4.md). Plugin work stays paused.
+
 ## 3.0.0-dev.9.3 · 2026-12-27 · Phase 00.9.3
 
 - Replaced the default seven-step workflow with one message list, content panel and plain console. Kept the guided tour, sidebar and expert tools.

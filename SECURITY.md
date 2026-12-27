@@ -1,5 +1,9 @@
 # Security and privacy
 
+## Local identity and selected messages · 00.9.4
+
+Treat recorded device labels, UID, PID, application versions and instance identifiers as private. Raw PCAP frames can include PCAPdroid extensions. A file claim or provider label cannot authenticate a program. Keep the device trusted and the capture scope narrow. Simple export v2 excludes rendered values by default. A second confirmation can include selected readable text in PRIVATE_MESSAGES.json. Review it for credentials and personal information before sharing. User-supplied test logs stay local and are never copied into the project.
+
 ## Simple workspace · 00.9.3
 
 Recording consent permits local automatic analysis of the retained source. Previews and the local simple export use restricted values. The detail masker is heuristic and can miss secrets. The user can explicitly allow local sensitive viewing and copy the displayed value. Protect the clipboard, screen, private session history and original captures. The active retry scope stays in memory. An analysis result or history entry alone never authorizes a new network source. See [privacy](docs/CAPTURE_PRIVACY.md).

@@ -1,4 +1,4 @@
-# Mes messages · 00.9.3
+# Mes messages · 00.9.4
 
 **Déposer → Analyser et observer → Lire les messages.** La [prise en main](QUICK_START_FR.md) décrit le premier essai. Restez dans Vue d’ensemble. Le menu latéral, les deux thèmes et les outils avancés restent disponibles.
 
@@ -12,9 +12,9 @@
 
 ## Comprendre une ligne
 
-Le filtre porte sur la fenêtre récente de 512 lignes au maximum. Une ligne peut représenter un document, un fragment, un bloc ou les seules informations de connexion. Une trame peut fournir plusieurs lignes et plusieurs trames peuvent constituer une seule ligne. L’heure est celle de l’événement qui contribue au premier octet. La taille décrit les octets source du bloc, y compris son enveloppe lorsque le contenu est décompressé. Le compteur d’enregistrement mesure les événements d’origine.
+Le filtre porte sur la page de 512 lignes au maximum. **Figer la vue** laisse l’enregistrement actif. **Avant** et **Après** permettent de remonter dans l’historique puis de revenir. **Revenir au direct** affiche les nouvelles arrivées. Une page peut couper un échange. L’inspecteur permet de retrouver les éléments d’origine. Une ligne peut représenter un document, un fragment, un bloc ou les seules informations de connexion. Une trame peut fournir plusieurs lignes et plusieurs trames peuvent constituer une seule ligne. L’heure est celle de l’événement qui contribue au premier octet. La taille décrit les octets source du bloc, y compris son enveloppe lorsque le contenu est décompressé. Le compteur d’enregistrement mesure les événements d’origine.
 
-**Envoyés** et **Reçus** se rapportent à l’écoute locale. **A → B** et **B → A** décrivent les côtés d’un flux observé. A ou B peut désigner indifféremment un client ou un serveur. Le filtre **Inconnus** peut inclure des blocs **Binaires**. Les acquittements TCP sans contenu sont masqués quand les en-têtes sont disponibles. En mode connexion, la vue regroupe les renseignements TCP par flux et par sens lorsque les octets manquent.
+[Application](APPLICATION_IDENTITY.md) indique le propriétaire local. Utilisez **Détails** pour vérifier sa provenance. Les filtres d’application, de sens et de format se combinent avec la recherche dans la page. Le compteur des applications non vérifiées est cliquable. Pour un bloc inconnu, **Voir les données brutes** reste facultatif. **Envoyés** et **Reçus** se rapportent à l’appareil identifié ou à l’écoute locale. **A → B** et **B → A** décrivent les côtés d’un flux observé. A ou B peut désigner indifféremment un client ou un serveur. Le filtre **Inconnus** peut inclure des blocs **Binaires**. Les acquittements TCP sans contenu sont masqués quand les en-têtes sont disponibles. En mode connexion, la vue regroupe les renseignements TCP par flux et par sens lorsque les octets manquent.
 
 [Lecture automatique](AUTOMATIC_PACKET_ANALYSIS.md) · [Confidentialité](CAPTURE_PRIVACY.md) · [Compatibilité des émulateurs](EMULATOR_COMPATIBILITY.md)
 
@@ -26,4 +26,4 @@ L’accord de répétition reste en mémoire. Un clic sur **Nouvel essai** relan
 
 Les aperçus et les résumés à partager sont filtrés. Les valeurs suspectes sont masquées dans le détail, avec une détection forcément imparfaite. **Données sensibles** demande un accord local pour montrer davantage de valeurs de cette observation. **Copier** place le texte affiché dans le presse-papiers du système. Les anciens octets écartés restent indisponibles.
 
-**Exporter pour Codex** produit un ZIP local au format `openthedoor.simple/1` pour cette analyse et cette fenêtre. Il contient des mesures, indices, hypothèses, limites, formats, directions et alias par destination. L’option de sélection ajoute le résumé filtré du message choisi. Aucun contenu, nom de fichier, adresse littérale, identifiant technique ou valeur décodée privée n’y est joint. Les comptes et tailles peuvent rester reconnaissables. Vérifiez le ZIP avant de le partager. L’export complet filtré du projet reste disponible en mode expert.
+**Exporter pour Codex** produit un ZIP local `openthedoor.simple/2` pour l’analyse et la page entière, lignes filtrées comprises. Les statistiques par application et destination utilisent des alias. L’archive indique la confiance, les origines, les étapes de reconstruction, les formats, les limites et les données protégées. Sélectionnez une ou plusieurs lignes avec Ctrl + clic pour ajouter leurs résumés filtrés. Le contenu lisible exige un choix supplémentaire et une confirmation. Vérifiez le [risque de divulgation](CAPTURE_PRIVACY.md) avant tout partage. Le format V8 reste disponible en mode expert.

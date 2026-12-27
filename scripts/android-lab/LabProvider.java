@@ -69,5 +69,41 @@ public final class LabProvider extends AndroidDevices implements AndroidLive.Lin
         }
         sender.getOutputStream().write(out.toByteArray());
     }
+    // Test generation only. Model the provider's fake Ethernet, IP packet, alignment and FCS.
+    public static byte[] record(byte[] source,int uid,String label){
+        int length=14+Short.toUnsignedInt(java.nio.ByteBuffer.wrap(source).getShort(16));
+        var bytes=Arrays.copyOf(source,((length+3)&~3)+32);
+        Arrays.fill(bytes,0,12,(byte)0);
+        int address=java.nio.ByteBuffer.wrap(source).getInt(26)==0xc000020a?26:30;
+        var data=java.nio.ByteBuffer.wrap(bytes);
+        data.putInt(address,0x0ad7ad01);
+        data.position(bytes.length-32);
+        data.putInt(0x01072021).putInt(uid).put(label.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var crc=new java.util.zip.CRC32();
+        crc.update(bytes,0,bytes.length-4);
+        data.putInt(bytes.length-4,Integer.reverseBytes((int)crc.getValue()));
+        return bytes;
+    }
+
+    /** Same live stream, continuation omits the PCAP header. */
+    public void identities(boolean continuation)throws IOException{
+        if(!started)throw new IOException("No request");
+        var out=new ByteArrayOutputStream();
+        try(var writer=new PcapWriter(out,false)){
+            var link=new Wire.Link(0,0,1,65535,6,0,"","");
+            writer.link(link);
+            long now=System.currentTimeMillis()*1000;
+            var input=ExampleFrames.ethernet();
+            for(int i=0;i<(continuation?520:12);i++){
+                boolean unknown=!continuation && i==10,other=!continuation && i==11;
+                var b=record(input[continuation?i%2:i%10],unknown?-1:other?10608:10606,
+                        unknown?"":other?"OTD Other":"OTD Lab Game");
+                writer.packet(new Wire.Packet(link,now++,b.length,-1,b));
+            }
+        }
+        byte[] bytes=out.toByteArray();
+        int skip=continuation?24:0;
+        sender.getOutputStream().write(bytes,skip,bytes.length-skip);
+    }
     @Override public void close()throws IOException{ if(sender!=null)sender.close(); }
 }

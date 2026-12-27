@@ -33,6 +33,8 @@ class AndroidDevicesTest {
         var shared = parseApp(GAME, DUMP.replace("userId=", "sharedUser=SharedUserSetting{example}\n    appId="));
         assertEquals(10092, shared.uid());
         assertTrue(shared.sharedUid());
+        assertTrue(parseApp(GAME, DUMP.replace("userId=10092", "userId=10092 sharedUserId=example")).sharedUid());
+        assertEquals(Presence.UNKNOWN, parseApp(GAME, DUMP.replace("userId=10092", "userId=10092\n    appId=10093")).presence());
         for (String invalid : List.of(DUMP.replace(GAME, GAME + ".extra"), DUMP.replace("User 0:", "User 1:"),
                 DUMP.replace("enabled=0", "enabled=3"), DUMP.replace("installed=true", "installed=false"), ""))
             assertEquals(Presence.UNKNOWN, parseApp(GAME, invalid).presence());

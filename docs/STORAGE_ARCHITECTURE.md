@@ -1,4 +1,8 @@
-# Persistent storage in 3.0.0-dev.9
+# Persistent storage in 3.0.0-dev.9.4
+
+## Schema 11
+
+The migration adds `capture_identity` with a composite foreign key to `capture_packets` and cascading deletion. [Device, application name, attribution source, confidence, side and time](APPLICATION_IDENTITY.md) share the packet transaction. The new table starts empty for historical projects. Older Windows samples retain their original semantics. The default simple export never copies this table. Keep the verified backup before opening a project with an older release.
 
 ## Schema 10
 

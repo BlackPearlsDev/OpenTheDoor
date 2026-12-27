@@ -159,7 +159,12 @@ public class AndroidDevices {
                 if (active) break;
                 active = value.startsWith("Package [" + name + "]");
             } else if (active) {
-                if (value.startsWith("userId=") || value.startsWith("appId=")) uid = number(field(value));
+                if (value.startsWith("userId=") || value.startsWith("appId=")) {
+                    int parsed = number(field(value));
+                    if (parsed < 0 || uid >= 0 && parsed != uid) return UNKNOWN;
+                    uid = parsed;
+                    if (value.contains(" sharedUser=") || value.contains(" sharedUserId=")) shared = true;
+                }
                 else if (value.startsWith("versionCode=")) code = number(field(value));
                 else if (value.startsWith("versionName=")) version = clean(value.substring(12));
                 else if (value.startsWith("sharedUser=") || value.startsWith("sharedUserId=")) shared = true;

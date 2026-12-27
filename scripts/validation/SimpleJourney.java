@@ -121,6 +121,7 @@ public final class SimpleJourney {
             check(fx(()->detail().contains("potion") && detail().contains("\n") && !detail().contains("private-fixture")),"Pretty masked JSON");
             waitFor("table focus",()->table()!=null && ui.stage.getScene().getFocusOwner()==table());
             check(fx(()->((TextArea)find("simple-console")).getText().contains("JSON")),"Missing JSON notice after fragment");
+            check(fx(()->find("simple-syntax").isVisible() && !find("simple-content").isVisible()),"Missing color view");
             shot("json");
             System.out.println("PASS actions until JSON "+actions);
             var zipped=new ByteArrayOutputStream();
@@ -131,7 +132,12 @@ public final class SimpleJourney {
             send(port,"PING".getBytes(UTF_8),null);
             choose("GZIP");check(fx(()->detail().contains("Nova")),"GZIP");
             shot("gzip");
-            choose("UNKNOWN");shot("binary");
+            choose("UNKNOWN");
+            check(fx(()->!detail().contains("00 FF 01") && find("simple-data").isVisible()),"Raw bytes visible without click");
+            shot("binary");
+            click("simple-data");
+            check(fx(()->detail().contains("00 FF 01")),"Missing explicit hex");
+            shot("raw");
             choose("TLS");shot("encrypted");
             click("simple-findings");shot("findings");click("simple-findings");
             fx(()->{
@@ -253,8 +259,73 @@ public final class SimpleJourney {
         check(!provider.started,"Wrong approval scope");shot("simulation-mismatch");
         System.out.println("PASS simulated Android, alternate source, direct selection, one-click restart, change of version blocks");
     }
+    @SuppressWarnings("unchecked")
+    private static void identity(LabProvider provider)throws Exception{
+        provider.absent=false;
+        drop(Path.of("out/android-lab/nox/LabGame.apk").toAbsolutePath());
+        click("simple-start");
+        waitFor("identity consent",()->ui.idle() && find("guide-start")!=null);
+        shot("approval");click("guide-bytes");click("guide-start");
+        waitFor("ready",()->provider.started && find("guide-stop")!=null);
+        provider.identities(false);
+        waitFor("scoped results",()->table()!=null && table().getItems().size()==4 &&
+                "GAME".equals(((ComboBox<?>)find("simple-application")).getValue()));
+        fx(()->{
+            var data=table().getItems();
+            check(data.stream().allMatch(r->r.identity().uid()==10606 && r.identity().display().equals("OTD Lab Game")),"Wrong app");
+            check(data.stream().filter(r->r.direction().equals("SENT")).count()==2 &&
+                    data.stream().filter(r->r.direction().equals("RECEIVED")).count()==2,"Direction");
+            check(data.stream().allMatch(r->!r.destination().contains("10.215.173.1")),"Local server");
+            check(data.get(3).destination().equals("api.game.example:80"),"Missing host on response");
+            table().getSelectionModel().select(2);
+            return null;
+        });
+        waitFor("unknown warning",()->find("simple-unknown").isVisible());
+        shot("messages");
+        click("simple-info");
+        waitFor("identity details",()->javafx.stage.Window.getWindows().stream().anyMatch(w->
+                w.getScene()!=null && w.getScene().lookup("#simple-log-compare")!=null));
+        var details=fx(()->javafx.stage.Window.getWindows().stream().filter(w->w.getScene()!=null &&
+                w.getScene().lookup("#simple-log-compare")!=null).findFirst().orElseThrow());
+        var snapshot=fx(()->{
+            var scene=details.getScene();
+            scene.getRoot().applyCss();scene.getRoot().layout();
+            return SwingFXUtils.fromFXImage(scene.snapshot(null),null);
+        });
+        ImageIO.write(snapshot,"png",root.resolve("details.png").toFile());
+        fx(()->{((ButtonBase)details.getScene().lookup(".button-bar .button")).fire();return null;});
+        click("simple-unknown");
+        check(fx(()->table().getItems().size()==1 && table().getItems().getFirst().identity().display().isBlank()),"Unknown");
+        shot("unknown");click("simple-unknown");
+        fx(()->{
+            check(table().getItems().size()==5,"Out of scope app");
+            ((ComboBox<String>)find("simple-format")).setValue("HTTP");
+            ((TextField)find("simple-search")).setText("api.game");
+            check(table().getItems().size()==2,"Search + format");
+            table().getSelectionModel().select(1);return null;
+        });
+        shot("search");
+        fx(()->{
+            ((TextField)find("simple-search")).clear();
+            ((ComboBox<String>)find("simple-format")).setValue("ALL");
+            return null;
+        });
+        click("simple-pause");provider.identities(true);
+        waitFor("continued while frozen",()->ui.guide.monitor.status().saved()>=531);
+        check(fx(()->table().getItems().size()==5),"Moved during pause");
+        shot("paused");click("simple-latest");
+        waitFor("newer window",()->table().getItems().size()==512 && find("simple-older").isVisible());
+        click("simple-older");
+        waitFor("history of source",()->has("HTTP") && find("simple-newer").isVisible());
+        choose("HTTP");shot("older");click("simple-newer");
+        waitFor("newer page",()->table().getItems().size()==512);
+        click("simple-latest");stop();
+        check(fx(()->ui.guide.monitor.status().saved()==531),"Unexpected count");
+        System.out.println("PASS SIMULATION game/UID, two directions, HTTP host, other UID excluded, unknown count, quick search and filters");
+        System.out.println("PASS pause, 531 stored, 512 active, older/newer accessible");
+    }
     public static void main(String[] args)throws Exception{
-        if(args.length!=2 || !Set.of("windows","english","simulation","device","nox").contains(args[0]))throw new IllegalArgumentException();
+        if(args.length!=2 || !Set.of("windows","english","simulation","device","nox","identity").contains(args[0]))throw new IllegalArgumentException();
         root=Files.createDirectory(Path.of(args[1]).toAbsolutePath());
         boolean en=args[0].equals("english"),device=args[0].equals("device");
         Platform.startup(()->Platform.setImplicitExit(false));
@@ -273,7 +344,8 @@ public final class SimpleJourney {
                 return null;
             });
             waitFor("project",()->ui.project()!=null && ui.idle());
-            if(device || args[0].equals("simulation"))android(provider,device);
+            if(args[0].equals("identity"))identity(provider);
+            else if(device || args[0].equals("simulation"))android(provider,device);
             else desktop(args[0].equals("nox"));
         }finally{
             fx(()->{if(ui!=null){ui.close();ui.stage.hide();}return null;});Platform.exit();

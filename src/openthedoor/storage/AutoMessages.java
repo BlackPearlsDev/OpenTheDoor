@@ -5,6 +5,8 @@ import java.util.*;
 import java.util.concurrent.CancellationException;
 import java.util.function.IntFunction;
 import openthedoor.detect.ProtocolDetector;
+import openthedoor.discovery.ApplicationIdentity;
+import openthedoor.discovery.decode.ServerHint;
 import openthedoor.inspection.auto.AutoDecode;
 import openthedoor.inspection.binary.BinaryTools;
 import openthedoor.inspection.stream.Frames;
@@ -20,7 +22,20 @@ import openthedoor.storage.InspectionService.Source;
 public final class AutoMessages {
     /** seq is a link to the original event containing the first byte, not a message id. */
     public record Row(long seq,long flow,Long time,String direction,String destination,String format,
-                      String category,int size,String preview,String content,String note) {}
+                      String category,int size,String preview,String content,String note,
+                      ApplicationIdentity identity,String sourceEndpoint,String targetEndpoint,String transport,
+                      String serverOrigin,String stage,String reason,long lastSeq) {
+        public Row(long seq,long flow,Long time,String direction,String destination,String format,
+                   String category,int size,String preview,String content,String note){
+            this(seq,flow,time,direction,destination,format,category,size,preview,content,note,
+                    ApplicationIdentity.UNKNOWN,"","","UNKNOWN","UNKNOWN","OBSERVED",note,seq);
+        }
+    }
+
+    /** Cursor advances through source records, including ACKs and rows without a readable body. */
+    public record Page(List<Row> rows,long oldest,boolean earlier,long newest){
+        public Page{rows=List.copyOf(rows);}
+    }
 
     private final ProjectStore store;
     private final Project project;
@@ -33,8 +48,15 @@ public final class AutoMessages {
     }
 
     public List<Row> refresh(boolean sensitive) throws Exception {
-        var window = AutoWindow.read(store,project,source);
-        return new Projection(window,sensitive).run();
+        return page(sensitive,0).rows();
+    }
+
+    public Page page(boolean sensitive,long beforeExclusive) throws Exception {
+        var window=AutoWindow.read(store,project,source,beforeExclusive);
+        var items=window.items();
+        if(items.isEmpty())return new Page(List.of(),0,false,0);
+        return new Page(new Projection(window,sensitive).run(),items.getFirst().seq(),window.clipped(),
+                items.getLast().seq());
     }
 
     private record Piece(Item item, Frames.Frame frame) {}
@@ -47,6 +69,10 @@ public final class AutoMessages {
                 .thenComparingInt(Ordered::ordinal);
         private final PriorityQueue<Ordered> results = new PriorityQueue<>(order);
         private int ordinal;
+        private final Set<Long> mixedOwners=new HashSet<>();
+        private final Map<Long,ServerHint> hosts=new HashMap<>();
+        private final Set<Long> ambiguousHosts=new HashSet<>();
+        private final Set<Long> quicFrames=new HashSet<>();
 
         Projection(AutoWindow window,boolean sensitive) {
             this.window = window;
@@ -54,10 +80,79 @@ public final class AutoMessages {
         }
 
         private void add(Item event, String format, String category, int size, String preview, String content, String note) {
-            var row = new Row(event.seq(),event.flow(),event.time(),event.direction(),event.destination(),
-                    format,category,size,preview,content,note);
+            add(event,event,format,category,size,preview,content,note,note);
+        }
+
+        private void add(Item event,Item end,String format,String category,int size,String preview,
+                         String content,String note,String reason){
+            var app=mixedOwners.contains(event.flow()) || !event.identity().sameOwner(end.identity())
+                    ? ApplicationIdentity.UNKNOWN : event.identity();
+            var server=event.server();
+            var hint=hosts.get(event.flow());
+            String destination=server.display(),origin=server.origin();
+            if(ambiguousHosts.contains(event.flow()) && Set.of("HTTP","DNS","TLS").contains(origin)){
+                destination=switch(app.side()){
+                    case "SOURCE" -> server.target();
+                    case "DESTINATION" -> server.source();
+                    default -> event.reverse()?server.source():server.target();
+                };
+                origin="IP";
+            }
+            if(hint!=null && !ambiguousHosts.contains(event.flow()) && !hint.host().isBlank()
+                    && (origin.equals("IP") || origin.equals("UNKNOWN") || origin.equals("DNS"))
+                    && source.capture() && (app.side().equals("UNKNOWN")
+                        || (hint.forward()!=event.reverse())==app.side().equals("SOURCE"))){
+                String endpoint=hint.forward()!=event.reverse()?server.target():server.source();
+                int colon=endpoint.lastIndexOf(':');
+                if(colon>0){
+                    destination=hint.host()+endpoint.substring(colon);
+                    origin=hint.origin();
+                }
+            }
+            String stage=note.equals("NO_BYTES") || category.equals("ENCRYPTED")?"UNAVAILABLE":
+                    reason.equals("COMPRESSED")?"DECOMPRESSED":
+                    event.seq()!=end.seq()?"REASSEMBLED":category.equals("READABLE")?"DECODED":"OBSERVED";
+            var row = new Row(event.seq(),event.flow(),event.time(),app.direction(event.direction()),destination,
+                    format,category,size,preview,content,note,app,server.source(),server.target(),event.transport(),
+                    origin,stage,reason,end.seq());
             results.add(new Ordered(row,ordinal++));
             if (results.size() > AutoWindow.LIMIT) results.remove();
+        }
+
+        private void observeHost(long flow,byte[] bytes,boolean forward){
+            var hint=ServerHint.parse(bytes,forward);
+            if(hint==null)return;
+            if(hint.host().isEmpty()){ambiguousHosts.add(flow);return;}
+            var prior=hosts.putIfAbsent(flow,hint);
+            if(prior!=null && !prior.equals(hint))ambiguousHosts.add(flow);
+        }
+
+        private void collectContext(){
+            record Side(long flow,boolean reverse){}
+            record Id(long seq,byte[] value){}
+            var ids=new HashMap<Side,Id>();
+            var owners=new HashMap<Long,ApplicationIdentity>();
+            for(var item:window.items()){
+                if(item.flow()<=0)continue;
+                if(!item.identity().origin().equals("UNKNOWN") && item.transport().equals("TCP")){
+                    var previous=owners.putIfAbsent(item.flow(),item.identity());
+                    if(previous!=null && !previous.sameOwner(item.identity()))mixedOwners.add(item.flow());
+                }
+                if(item.bytes()==null || !item.transport().equals("UDP") || !item.hint().equals("UDP"))continue;
+                try{
+                    var frame=source.capture()?Frames.parse(item.link(),item.bytes(),item.original()):null;
+                    if(frame!=null && (frame.fragmented() || frame.payloadOffset()<0 ||
+                            frame.payloadLength()!=frame.declaredLength()))continue;
+                    var bytes=payload(item,frame);
+                    var other=ids.get(new Side(item.flow(),!item.reverse()));
+                    if(other!=null && AutoDecode.quicDestination(bytes,other.value())){
+                        quicFrames.add(item.seq());
+                        quicFrames.add(other.seq());
+                    }
+                    var id=AutoDecode.quicSourceId(bytes);
+                    if(id.length>=4)ids.put(new Side(item.flow(),item.reverse()),new Id(item.seq(),id));
+                }catch(RuntimeException malformed){/* Main pass records the unavailable frame. */}
+            }
         }
 
         private void unavailable(Item event, String reason) {
@@ -73,6 +168,7 @@ public final class AutoMessages {
         }
 
         List<Row> run() {
+            collectContext();
             var streams = new LinkedHashMap<Long,List<Piece>>();
             var metadata = new LinkedHashMap<String,Item>();
             for (var event : window.items().reversed()) {
@@ -95,6 +191,8 @@ public final class AutoMessages {
                 }
                 try {
                     var frame = source.capture() ? Frames.parse(event.link(),event.bytes(),event.original()) : null;
+                    if(frame!=null && tcp && !frame.fragmented() && frame.payloadLength()>0 && frame.payloadOffset()>=0)
+                        observeHost(event.flow(),payload(event,frame),!event.reverse());
                     if (frame!=null && (frame.fragmented() || frame.payloadOffset()<0)) {
                         unavailable(event,frame.fragmented() ? "FRAGMENT" : "UNKNOWN");
                     } else if (tcp && event.flow()>0 && !event.direction().equals("UNKNOWN")) {
@@ -161,6 +259,16 @@ public final class AutoMessages {
                 }
                 tcp.finish();
                 var timeline = tcp.timeline(0,group.size());
+                boolean tls=false;
+                boolean[] http2=new boolean[2];
+                for(boolean reverse:List.of(false,true)){
+                    var s=tcp.summary(reverse);
+                    if(s.unique()<5 || s.gaps()>0 || s.conflicts()>0)continue;
+                    byte[] head=tcp.read(reverse,0,32768);
+                    tls|=AutoDecode.tlsHandshake(head);
+                    http2[reverse?1:0]=AutoDecode.http2Preface(head);
+                    if(source.capture())observeHost(group.getFirst().item.flow(),head,!reverse);
+                }
                 for (boolean reverse : List.of(false,true)) {
                     var summary = tcp.summary(reverse);
                     if (summary.unique()==0) continue;
@@ -187,7 +295,8 @@ public final class AutoMessages {
                         var first = origin.apply(0);
                         String warning = summary.gaps()>0 || window.incomplete() ? "GAP" :
                                 range.length()>bytes.length ? "TRUNCATED" : "";
-                        String hint = upgrade && !first.hint().equals("TLS") && start==0 && warning.isEmpty()
+                        String hint = tls?"TLS":http2[reverse?0:1]?"HTTP2_SERVER":
+                                upgrade && !first.hint().equals("TLS") && start==0 && warning.isEmpty()
                                 ? "HTTP_WEBSOCKET_CLIENT" : first.hint();
                         decode(first,bytes,false,warning,hint,origin);
                     }
@@ -211,6 +320,7 @@ public final class AutoMessages {
 
         private void decode(Item first, byte[] bytes, boolean complete, String warning, String hint,
                             IntFunction<Item> origin) {
+            if(quicFrames.contains(first.seq()))hint="QUIC";
             var parts = AutoDecode.decode(bytes,hint,complete,sensitive);
             if (warning.isEmpty() && parts.stream().noneMatch(p->p.category().equals("ENCRYPTED"))) {
                 var profile = window.profiles().decode(first,bytes,complete,sensitive);
@@ -218,12 +328,13 @@ public final class AutoMessages {
             }
             for (var part : parts) {
                 Item event = origin.apply(part.offset());
+                var end=part.size()>0?origin.apply(part.offset()+part.size()-1):event;
                 String note = warning.isEmpty() || part.category().equals("ENCRYPTED") ? part.note() : warning;
                 if (event.summary().isEmpty()) {
-                    add(event,part.format(),part.category(),part.size(),part.preview(),part.content(),note);
+                    add(event,end,part.format(),part.category(),part.size(),part.preview(),part.content(),note,part.note());
                 } else {
-                    add(event,"HTTP → "+part.format(),part.category(),part.size(),
-                            event.summary()+" · "+part.preview(),event.summary()+"\n\n"+part.content(),note);
+                    add(event,end,"HTTP → "+part.format(),part.category(),part.size(),
+                            event.summary()+" · "+part.preview(),event.summary()+"\n\n"+part.content(),note,part.note());
                 }
             }
         }

@@ -13,6 +13,7 @@ import javafx.scene.layout.*;
 import javafx.stage.FileChooser;
 import openthedoor.storage.*;
 import openthedoor.storage.AutoMessages.Row;
+import openthedoor.storage.AutoMessages.Page;
 import openthedoor.storage.GuidedInvestigation.Preview;
 import openthedoor.storage.InspectionService.Source;
 import static openthedoor.desktop.GuideUi.*;
@@ -39,7 +40,7 @@ final class SimpleWorkspace {
     private boolean analyzing, retry, decoding, finalRead, sensitive, first, quiet, closed;
     private boolean preparing;
     private int announcedFormats;
-    private Future<?> pendingRead;
+    private Future<?> pendingRead, pastRead;
     private final Set<String> notices=new HashSet<>();
     private Approval approval;
     private record Approval(Path file,String digest,String kind,Object scope,String label,boolean deep){}
@@ -130,6 +131,7 @@ final class SimpleWorkspace {
     private void clear(){
         generation++;
         if(pendingRead!=null)pendingRead.cancel(true);
+        cancelPage();
         pendingRead=null;
         engine=null;source=null;processed=-1;requested=0;
         decoding=finalRead=sensitive=first=quiet=false;
@@ -165,10 +167,35 @@ final class SimpleWorkspace {
     void reveal(boolean enabled){
         sensitive=enabled;
         processed=-1;
-        if(!enabled)messages.discard();
+        cancelPage();
+        messages.privacyChanged();
         read();
     }
     boolean sensitive(){return sensitive;}
+
+    void cancelPage(){
+        if(pastRead!=null)pastRead.cancel(true);
+        pastRead=null;
+    }
+
+    /** Page requests never change the live cursor, session count or recording. */
+    void olderPage(long before,Consumer<Page> render){
+        cancelPage();
+        var service=engine;
+        long ticket=generation;
+        boolean raw=sensitive;
+        if(closed || service==null)return;
+        pastRead=reader.submit(()->{
+            Page result;
+            try{result=service.page(raw,before);}
+            catch(Exception | LinkageError failure){result=null;}
+            var page=result;
+            Platform.runLater(()->{
+                if(ticket!=generation || closed || raw!=sensitive || !Objects.equals(source,monitor.source()))return;
+                render.accept(page);
+            });
+        });
+    }
 
     void refreshProfiles(){
         if(source==null || !source.equals(monitor.source()) || engine==null)return;
@@ -184,14 +211,14 @@ final class SimpleWorkspace {
         decoding=true;
         pendingRead=reader.submit(()->{
             try{
-                var result=service.refresh(raw);
+                var result=service.page(raw,0);
                 Platform.runLater(()->complete(ticket,count,raw,result));
             }catch(Exception | LinkageError failure){
                 Platform.runLater(()->complete(ticket,count,raw,null));
             }
         });
     }
-    private void complete(long ticket,long count,boolean raw,List<Row> result){
+    private void complete(long ticket,long count,boolean raw,Page result){
         if(ticket!=generation || closed)return;
         decoding=false;
         if(!Objects.equals(source,monitor.source()))return;
@@ -199,10 +226,10 @@ final class SimpleWorkspace {
         processed=count;
         if(result==null)event("attention",t("decodeError"));
         else{
-            messages.rows(result);
-            for(var item:result){
+            messages.latest(result);
+            for(var item:result.rows()){
                 String code=switch(item.category()){
-                    case "ENCRYPTED" -> "encrypted";
+                    case "ENCRYPTED" -> item.note().equals("CANDIDATE")?"possibleProtection":"encrypted";
                     case "BINARY" -> "binary";
                     case "READABLE" -> switch(item.note()){
                         case "DECODED","COMPRESSED","PROFILE" -> "decoded";
@@ -219,7 +246,7 @@ final class SimpleWorkspace {
                 }else if(notices.add(code))event("info",t(code));
             }
             if(count==requested && (finalRead || entries.stream().noneMatch(e->e.source().equals(source))))
-                remember(result.size());
+                remember(result.rows().size());
         }
         read();
     }
@@ -354,21 +381,33 @@ final class SimpleWorkspace {
         }
         return body;
     }
-    void export(List<Row> rows,Row selected){
-        var selection=new CheckBox(t("include"));selection.setDisable(selected==null);selection.setId("simple-include");
+    void export(List<Row> rows,List<Row> selected){
+        var selection=new CheckBox(t("include").formatted(selected.size()));
+        selection.setDisable(selected.isEmpty());
+        selection.setId("simple-include");
+        selection.setWrapText(true);
+        var readable=new CheckBox(t("includeValues"));
+        readable.setWrapText(true);
+        readable.setId("simple-readable");
+        if(selected.stream().anyMatch(r->r.category().equals("READABLE") && !r.content().isBlank()))
+            readable.disableProperty().bind(selection.selectedProperty().not());
+        else readable.setDisable(true);
+        selection.selectedProperty().addListener((o,b,a)->{if(!a)readable.setSelected(false);});
         var dialog=NetworkControls.dialog(ui,t("export"),"simple-export-dialog",
-                new VBox(10,text(t("privacy")),selection),560);
+                new VBox(10,text(t("privacy")),caption(t("selectionHelp")),selection,readable),560);
         var next=new ButtonType(t("save"),ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(next,new ButtonType(ui.t("cancel"),ButtonBar.ButtonData.CANCEL_CLOSE));
         var origin=monitor.source();
         var data=guide.hasRun()&&!monitor.test?guide.run.data():null;
         boolean sample=guide.demo && !monitor.test;
         if(dialog.showAndWait().orElse(null)!=next || !Objects.equals(origin,monitor.source()))return;
+        boolean values=selection.isSelected() && readable.isSelected();
+        if(values && !NetworkControls.confirm(ui,t("allowValues"),t("privateWarning"),true))return;
         var chooser=new FileChooser();chooser.setTitle(t("export"));chooser.setInitialFileName("OpenTheDoor-Codex.zip");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("ZIP","*.zip"));
         var file=chooser.showSaveDialog(ui.stage);if(file==null)return;
-        var included=selection.isSelected() && selected!=null?List.of(selected):List.<Row>of();
-        ui.async(()->{SimpleExport.write(file.toPath(),data,rows,included,sample);return true;},
-                done->event("ok",t("exported")),()->event("attention",t("exportError")));
+        var included=selection.isSelected()?selected:List.<Row>of();
+        ui.async(()->{SimpleExport.write(file.toPath(),data,rows,included,sample,values);return true;},
+                done->event("ok",t(values?"privateExported":"exported")),()->event("attention",t("exportError")));
     }
 }

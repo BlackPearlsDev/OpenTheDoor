@@ -24,6 +24,12 @@ public final class DiscoveryStore {
             throw new IllegalArgumentException("SOURCE");
         return new CaptureJob(this,mode,file,device,filter,options,resume).start();
     }
+    public CaptureJob withProcessNames(String device,String filter,Options options,Path selected){
+        if(!options.processes() || device.isBlank() || filter.isBlank())throw new IllegalArgumentException("SOURCE");
+        var job=new CaptureJob(this,"LIVE",null,device,filter,options,"");
+        job.selectedExecutable=selected;
+        return job.start();
+    }
     public CaptureJob android(String deviceKey,String packageName,Options options,Callable<InputStream> connect){
         if(!deviceKey.matches("[a-f0-9]{64}") || packageName.length()>255
                 || !packageName.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")

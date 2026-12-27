@@ -15,9 +15,10 @@ final class CaptureBatch implements Wire.Sink,AutoCloseable {
     private final CaptureJob job;
     private final long skip,key;
     private final Connection db;
-    private final PreparedStatement links,packets,flows,dns,tls,process,issues,stats,names;
+    private final PreparedStatement links,packets,flows,dns,tls,process,issues,stats,names,identity;
     private final FlowTracker tracker=new FlowTracker();
     private final WindowsAttribution owners;
+    private final Map<WindowsAttribution.Match,String> relations=new IdentityHashMap<>();
     private final Set<String> seenAddresses=new HashSet<>(),seenNames=new HashSet<>();
     private long seq,segmentBytes,pendingBytes,started=System.nanoTime(),quota;
     private int count,operations,shortFrames,part=1;
@@ -33,6 +34,7 @@ final class CaptureBatch implements Wire.Sink,AutoCloseable {
             quota=number(db,"SELECT quota_bytes FROM projects");
             links=db.prepareStatement("INSERT OR IGNORE INTO capture_interfaces VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL)");
             packets=insert("capture_packets",24);
+            identity=insert("capture_identity",15);
             flows=db.prepareStatement("""
                     INSERT INTO capture_flows VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                     ON CONFLICT(capture,id) DO UPDATE SET app=excluded.app,domain=excluded.domain,
@@ -121,13 +123,20 @@ final class CaptureBatch implements Wire.Sink,AutoCloseable {
                 var t=row.tls();
                 add(tls,key,seq,t.kind(),t.offered(),t.negotiated(),t.sni(),t.alpn(),t.ech()?1:0,row.encryptedDnsHint());
             }
+            var app=job.source.equals("FILE")?ApplicationEvidence.fromPacket(packet,null):packet.identity();
             if(owners!=null && tracked.flow()>0 && at!=null){
                 var owner=owners.lookup(row.transport(),row.source(),row.sourcePort(),row.destination(),row.destinationPort(),at);
                 if(owner.isPresent()){
                     var m=owner.get();
                     add(process,key,seq,m.at(),m.pid(),m.name(),m.source(),m.confidence());
+                    if(relations.size()>=32)relations.clear();
+                    app=ApplicationEvidence.windows(m,relations.computeIfAbsent(m,
+                            sample->WindowsAttribution.relation(sample,job.selectedExecutable)));
                 }
             }
+            if(!app.origin().equals("UNKNOWN"))
+                add(identity,key,seq,app.device(),app.display(),app.packageName(),app.uid(),app.process(),app.pid(),
+                        app.instance(),app.origin(),app.confidence(),app.at(),app.side(),app.group(),app.version());
             pendingBytes+=size;count++;
             if(count>=2048 || pendingBytes>=4L<<20 || operations>=4096)flush();
             else flushIfDue();
@@ -146,7 +155,7 @@ final class CaptureBatch implements Wire.Sink,AutoCloseable {
             long total=job.bytes+pendingBytes;
             try(var permit=ProjectWrite.acquire(job.data.project.database())){
                 transaction(db,c->{
-                    for(var stmt:List.of(links,packets,flows,dns,tls,process,names,issues,stats))stmt.executeBatch();
+                    for(var stmt:List.of(links,packets,flows,dns,tls,process,identity,names,issues,stats))stmt.executeBatch();
                     if(execute(c,"""
                             UPDATE captures SET format=?,position=?,stored=?,bytes=?,truncated=?,first=?,last=?,
                             accepted=?,delivered=?,warnings=?,flows=?,destinations=?,domains=?,elapsed=?,observed=?,dropped=?

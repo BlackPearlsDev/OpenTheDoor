@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.regex.Pattern;
 import openthedoor.android.AndroidDevices.*;
+import openthedoor.discovery.AndroidPcap;
 import openthedoor.discovery.nativecap.NoxWindows;
 import openthedoor.android.AndroidPlan.*;
 import static java.nio.charset.StandardCharsets.US_ASCII;
@@ -15,7 +16,7 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
  * Single-use local transport. Android owns the VPN and both consent dialogs.
  * No request sets a remote collector, API key, user preference or global rule.
  */
-public final class AndroidLive implements Callable<InputStream> {
+public final class AndroidLive implements AndroidPcap.WithResolver {
     public enum Phase { CHECKING, PROBING, CONSENT, CONNECTED, CLOSED }
     public enum Cleanup { NONE, CHECK_ANDROID, CONFIRM_STOP, REVERSE }
     private static final String PROVIDER = AndroidPlan.PROVIDER;
@@ -48,6 +49,7 @@ public final class AndroidLive implements Callable<InputStream> {
     private volatile Phase phase = Phase.CHECKING;
     private volatile Cleanup cleanup = Cleanup.NONE;
     private volatile String issue = "";
+    private volatile AndroidResolver resolver;
     private String owner = "";
     private Closeable reverse;
     private Socket socket;
@@ -68,6 +70,7 @@ public final class AndroidLive implements Callable<InputStream> {
     public Phase phase() { return phase; }
     public Cleanup cleanup() { return cleanup; }
     public String issue() { return issue; }
+    @Override public AndroidResolver resolver() { return resolver; }
 
     private IOException fail(String code) {
         issue = "ANDROID_" + code;
@@ -96,6 +99,7 @@ public final class AndroidLive implements Callable<InputStream> {
         if (!now.pseudonym().equals(selected.pseudonym()) || !now.game().equals(selected.game())
                 || !now.provider().equals(selected.provider()) || now.sdk()!=selected.sdk()) throw fail("CHANGED");
         if (!service().isEmpty()) throw fail("BUSY");
+        resolver = AndroidResolver.forDevice(now, game.packageName());
     }
 
     static String command(String packageName, int port) {
@@ -105,7 +109,7 @@ public final class AndroidLive implements Callable<InputStream> {
                 +" -e collector_host 127.0.0.1 -e collector_port "+port
                 +" -e ip_mode both -e root_capture false -e tls_decryption false -e socks5_enabled false"
                 +" -e auto_block_private_dns false -e block_quic never -e pcapng_format false"
-                +" -e dump_extensions false -e full_payload false -e snaplen 65535 -e max_dump_size 67108864";
+                +" -e dump_extensions true -e full_payload false -e snaplen 65535 -e max_dump_size 67108864";
     }
 
     private static ServerSocket local() throws IOException {

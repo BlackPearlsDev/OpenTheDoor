@@ -1,4 +1,12 @@
-# Recette Android · 3.0.0-dev.9.2
+# Recette Android · 3.0.0-dev.9.4
+
+**État du 27 décembre 2026 pour dev.9.4** — Sur NoxPlayer 7.0.6.2 avec Android 7.1.2, PCAPdroid 2.0.5 code 98 est installé. Deux contrôles ADB ciblés ont retrouvé le même UID du fournisseur et la résolution de son activité CaptureCtrl a réussi sans lancement. Les deux applications du laboratoire étaient absentes. Le contrôle de transport a réussi, l’exclusion entre deux applications réelles reste **NOT TESTED**. Voir le [rapport actuel](DELIVERY_00_9_4.md) et les [conditions d’identification](PCAPDROID_METADATA.md).
+
+## Compléter la validation avec deux applications
+
+Suivre la [recette autorisée](../scripts/android-lab/README.md) après installation par le propriétaire. Effectuer un premier essai en ciblant LabGame puis un second en ciblant LabOther. Pour chaque essai, générer les deux marqueurs côté serveur. Retrouver dans la capture uniquement celui de l’application choisie, contrôler son UID et son nom dans **Détails**, les deux sens, le serveur, le compteur de lignes non vérifiées et la réouverture après arrêt. Élargir le filtre d’affichage à **Tout le trafic enregistré** avant de vérifier l’exclusion. Un succès de la liaison seule ne suffit pas.
+
+## Historique de la version 3.0.0-dev.9.2
 
 27 décembre 2026 · [Livraison](DELIVERY_00_9_2.md) · [Prise en main](ANDROID_LIVE_CAPTURE.md) · [Limites par appareil](EMULATOR_COMPATIBILITY.md)
 

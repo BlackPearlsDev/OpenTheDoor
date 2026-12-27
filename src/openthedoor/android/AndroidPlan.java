@@ -65,6 +65,7 @@ public final class AndroidPlan {
         if (provider.presence()==Presence.ABSENT) return Step.SETUP;
         if (!provider.installed() || provider.code()<0) return Step.CHECK;
         if (provider.code()<MIN_PROVIDER) return Step.UPDATE;
+        if (provider.uid() == target.uid()) return Step.SHARED;
         return Step.READY;
     }
 }

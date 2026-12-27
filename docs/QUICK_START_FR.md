@@ -5,9 +5,17 @@ Décompressez l’archive complète et ouvrez **OpenTheDoor.exe**. Java est incl
 1. Déposez l’APK, l’EXE ou le dossier du jeu en haut de la fenêtre. Cliquez sur **Analyser et observer**. OpenTheDoor examine le client sur votre PC sans le lancer.
 2. À la première observation, vérifiez l’application et l’appareil, ou l’adresse et le port proposés. Pour lire le contenu, choisissez **Analyse approfondie des messages**. Ce choix conserve dans votre projet les octets accessibles, qui peuvent être privés. **Informations de connexion** conserve seulement les renseignements sur les échanges. Un contenu écarté ne pourra pas être récupéré après coup.
 3. Démarrez uniquement si vous avez l’autorisation d’observer la cible affichée. Attendez l’invitation dans la console, puis lancez le jeu vous-même et faites une action en ligne.
-4. Cliquez sur une ligne. Le contenu disponible s’affiche en dessous. Un bloc inconnu peut apparaître en hexadécimal. Un échange chiffré reste protégé. Cliquez sur **Arrêter** à la fin.
+4. Regardez **Application**, **Sens** et **Serveur distant**. Cliquez sur une ligne pour lire le contenu disponible en dessous. **Détails** indique comment le nom a été obtenu. Pour un bloc inconnu, **Voir les données brutes** est facultatif. Un échange chiffré reste protégé. Cliquez sur **Arrêter** à la fin.
 
 **Nouvel essai** réutilise en un clic le périmètre et le mode de conservation affichés tant qu’ils restent autorisés dans la fenêtre courante. **Modifier** permet de les revoir. Une autre cible ou une nouvelle ouverture du logiciel nécessite une confirmation. **Essais précédents** rouvre une observation sans redémarrer le réseau.
+
+## Retrouver un échange
+
+Le filtre **Mon jeu** apparaît par défaut si le jeu a été identifié avec une confiance élevée. Cliquez sur le compteur des applications non vérifiées pour les voir aussi. Un nom suivi de **?** reste incertain. Pour élargir l’affichage, choisissez **Tout le trafic enregistré** et effacez la recherche. Ces commandes ne modifient pas la capture. Sous Windows, la recherche du nom de processus est facultative et demande votre accord.
+
+**Figer la vue** permet de lire tranquillement pendant que l’enregistrement continue. Utilisez **Avant** pour remonter plus loin puis **Revenir au direct**. Pour le partage, gardez l’export filtré par défaut. Les contenus sélectionnés peuvent contenir des secrets.
+
+[Comment le nom et le serveur sont établis](APPLICATION_IDENTITY.md)
 
 ## Avec Nox
 

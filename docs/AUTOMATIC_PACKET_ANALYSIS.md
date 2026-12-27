@@ -1,4 +1,4 @@
-# Lecture automatique des messages · 00.9.3
+# Lecture automatique des messages · 00.9.4
 
 [Utilisation](SIMPLE_WORKSPACE.md) · [Formats et cas limites](PROTOCOL_ENGINE.md) · [Intégrité](STREAM_INTEGRITY.md) · [Inspecteur](PACKET_INSPECTOR.md)
 
@@ -6,7 +6,7 @@
 
 Le collecteur conserve les données autorisées avant toute interprétation. La vue simple relit les événements déjà validés par SQLite sur un travailleur indépendant. Elle regroupe les demandes en attente et écarte les résultats d’une source remplacée. Les compteurs de perte du collecteur restent indépendants. Une erreur de lecture laisse les preuves intactes. La vue ne crée aucun paquet, n’exécute aucun fichier et n’envoie aucune donnée à un serveur.
 
-`AutoWindow` ouvre un instantané en lecture pour le couple projet et source. Il lit au plus 512 événements récents, 2 Mio au total et 1 Mio par élément. Les sources externes passent par le lecteur vérifié de l’inspecteur. Les données manquantes ou les tailles dépassées sont signalées. Dans une fenêtre glissante, un début de message peut être sorti du champ. L’inspecteur reste nécessaire pour remonter plus loin.
+`AutoWindow` ouvre un instantané en lecture pour le couple projet et source. Il lit au plus 512 événements par page, 2 Mio au total et 1 Mio par élément. Les sources externes passent par le lecteur vérifié de l’inspecteur. Les données manquantes ou les tailles dépassées sont signalées. Dans une fenêtre glissante, un début de message peut être sorti du champ. La commande **Avant** relit la page précédente par numéro d’événement strictement inférieur. Une page peut commencer ou finir dans un message. La limite de 512 résultats peut aussi masquer des messages d’un même événement. L’inspecteur donne accès à l’ensemble des trames.
 
 `AutoMessages` utilise les identifiants de flux, les points d’observation et les directions existants. `Frames` délimite les données disponibles. `TcpAssembler` traite les séquences, retransmissions, chevauchements et trous dans les deux sens. Aucun assemblage ne traverse une zone absente. Des octets contradictoires bloquent l’interprétation du sens concerné. Sur une écoute locale, une lecture TCP reste un morceau de flux. Une perte signalée interdit de concaténer aveuglément les lectures. Un datagramme conserve sa limite.
 
@@ -22,6 +22,17 @@ Le collecteur conserve les données autorisées avant toute interprétation. La 
 | DNS | Validation contextuelle des questions ou réponses, y compris les longueurs DNS sur TCP |
 | GZIP, ZLIB et DEFLATE | Décompression bornée en mémoire. DEFLATE brut exige un indice explicite. Deux couches au maximum, budget de 1 Mio et rapport maximal 128 pour 1 |
 | Profil du laboratoire | Révision associée à la source ou au projet, décision `VALIDATED_ON_CORPUS` et résultats intégralement consommés sans erreur. Priorité au flux, puis session, écoute et projet. Une hypothèse de longueur seule ne suffit pas |
-| Binaire ou chiffré | HEX et ASCII bornés pour l’inconnu. Les données reconnues comme chiffrées restent opaques. Aucune tentative de déchiffrement |
+| Structures supplémentaires | [Conditions et limites des décodeurs](SUPPORTED_DECODERS.md) pour les préfixes de longueur, HTTP/2, LZ4, Zstandard, Brotli, MessagePack, CBOR, BSON, AMF0, AMF3 et Protobuf. Les candidats et les champs sans schéma sont signalés |
+| Binaire ou chiffré | Explication par défaut, HEX et ASCII bornés sur demande pour l’inconnu. Les données reconnues comme chiffrées restent opaques. Aucune tentative de déchiffrement |
 
-La lecture conserve jusqu’à 512 lignes. Le détail est limité à environ 16 384 caractères ou 2 048 octets en hexadécimal. Les profils sont bornés à 16 définitions et 32 essais, avec une échéance coopérative de 50 ms par décodage. Une analyse sur une source active peut évoluer avec des arrivées tardives. Les résultats automatiques n’écrivent ni profil, ni décision de validation, ni annotation dans le projet. Un format inconnu peut nécessiter un travail manuel dans le laboratoire.
+La lecture conserve jusqu’à 512 lignes. Le détail est limité à environ 16 384 caractères ou 2 048 octets en hexadécimal. Les profils sont bornés à 16 définitions et 32 essais, avec une échéance coopérative de 50 ms par décodage. Une analyse sur une source active peut évoluer avec des arrivées tardives. Les résultats automatiques n’écrivent ni profil, ni décision de validation, ni annotation dans le projet. Un format inconnu peut nécessiter un travail manuel dans le laboratoire. La coloration laisse place au texte sélectionnable au-delà de 12 288 caractères ou de 384 segments colorés.
+
+## Contexte et limites
+
+L’[identité locale et le correspondant](APPLICATION_IDENTITY.md) restent indépendants. Une association TCP contradictoire empêche d’afficher un propriétaire unique. La vue recherche un début TLS ou HTTP/2 validé sur des octets contigus. Un identifiant QUIC du sens opposé peut étayer la reconnaissance d’un en-tête court. Les ports ne constituent aucune preuve. Le contenu TLS, HTTPS, WSS ou QUIC protégé reste inaccessible à partir de la seule capture. HTTP/3 ne se déduit pas de QUIC.
+
+L’export distingue transport, lecture possible, fragment, troncature, conflit, absence d’octets, compression non ouverte et protection. Les 226 lignes UNKNOWN du relevé dev.9.3 se répartissaient entre 224 binaires et 2 tronquées. Les seules statistiques ne conservent ni les suites TCP ni les octets nécessaires à une nouvelle classification. La fenêtre de 256 lignes peut aussi manquer le début des échanges. Utilisez le corpus généré des [décodeurs](SUPPORTED_DECODERS.md) pour comparer les versions.
+
+## Journal volontaire d’un client de test
+
+Dans **Détails**, choisissez **Comparer au journal du client de test**. Le fichier local UTF-8 `.jsonl` doit comporter un objet par ligne, par exemple `{"seq":12,"format":"JSON","content":"{}"}`. Le numéro désigne le premier événement du message. Le format technique et le texte affiché, espaces et masquage compris, doivent correspondre exactement. Une seule entrée par couple recherché est permise. Les champs supplémentaires, doublons, liens, lignes trop longues et fichiers dépassant 1 Mio ou 4 096 entrées sont refusés. Le résultat ne valide pas le sens des champs. Il ne modifie aucune preuve et ne permet aucune lecture d’un contenu chiffré.

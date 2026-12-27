@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Project database schema, transaction boundaries and connection-local settings. */
 final class Database {
-    static final int VERSION = 10;
+    static final int VERSION = 11;
     private static final int APPLICATION = 0x4F544444; // OTDD
     private Database() {}
 
@@ -72,6 +72,7 @@ final class Database {
                         case 8 -> InspectionSchema.migrate(s);
                         case 9 -> LabSchema.migrate(s);
                         case 10 -> ServerSchema.migrate(s);
+                        case 11 -> ApplicationEvidence.migrate(s);
                         default -> throw new SQLException("Unknown migration");
                     }
                     s.execute("PRAGMA user_version=" + step);

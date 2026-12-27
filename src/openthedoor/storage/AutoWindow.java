@@ -3,6 +3,7 @@ package openthedoor.storage;
 import java.io.IOException;
 import java.sql.*;
 import java.util.*;
+import openthedoor.discovery.ApplicationIdentity;
 import openthedoor.storage.InspectionService.Source;
 import static openthedoor.storage.Database.*;
 
@@ -12,14 +13,24 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
     static final int BLOCK = 1 << 20;
     private static final String FRAMES = """
         SELECT p.seq, p.at, p.flow, p.transport, p.size, p.original, p.position, p.section, p.iface, p.vlan,
-          p.dst, p.dport, p.sport, p.app, f.app flow_app, i.link,
+          p.src,p.dst,p.dport,p.sport,p.app,f.app flow_app,i.link,f.domain,f.host_seq,f.dns_seq,
+          f.dst flow_dst,f.dport flow_port,b.flags first_flags,b.app first_app,b.status first_status,h.app host_app,
+          a.device,a.display,a.package_name,a.uid,a.process,a.pid,a.instance,a.origin,a.confidence,a.observed,
+          a.side,a.category,a.version,w.at legacy_at,w.pid legacy_pid,w.name legacy_name,
+          w.source legacy_source,w.confidence legacy_confidence,
+          EXISTS(SELECT 1 FROM capture_tls t WHERE t.capture=p.capture AND t.seq IN (p.seq,f.host_seq)
+                 AND t.seq<=p.seq AND t.kind IN ('CLIENT_HELLO','SERVER_HELLO','HELLO_RETRY')) tls_proof,
           CASE WHEN f.id IS NULL THEN 'UNKNOWN'
                WHEN p.src=f.src AND p.sport=f.sport THEN 'FORWARD' ELSE 'REVERSE' END direction,
           CASE WHEN length(p.body)<=1048576 THEN p.body END body
         FROM capture_packets p
         JOIN capture_interfaces i USING(capture,section,iface)
         LEFT JOIN capture_flows f ON f.capture=p.capture AND f.id=p.flow
-        WHERE p.capture=? ORDER BY p.seq DESC LIMIT ?""";
+        LEFT JOIN capture_packets b ON b.capture=p.capture AND b.seq=p.flow
+        LEFT JOIN capture_packets h ON h.capture=p.capture AND h.seq=f.host_seq
+        LEFT JOIN capture_identity a ON a.capture=p.capture AND a.seq=p.seq
+        LEFT JOIN capture_processes w ON w.capture=p.capture AND w.seq=p.seq
+        WHERE p.capture=? AND p.seq<? ORDER BY p.seq DESC LIMIT ?""";
     private static final String EVENTS = """
         SELECT e.seq,e.at,e.connection_id flow,e.size,e.direction,e.kind,s.mode,substr(d.metadata,1,16) meta,
                coalesce(l.transport,'') transport,coalesce(l.host,'') host,l.port,
@@ -29,17 +40,11 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
         LEFT JOIN listener_sessions l ON l.session_id=e.session_id
         LEFT JOIN peer_details peer ON peer.session_id=e.session_id AND peer.id=e.connection_id
         LEFT JOIN event_details d ON d.session_id=e.session_id AND d.seq=e.seq
-        WHERE e.session_id=? ORDER BY e.seq DESC LIMIT ?""";
+        WHERE e.session_id=? AND e.seq<? ORDER BY e.seq DESC LIMIT ?""";
 
-    record Item(long seq, long flow, Long time, String direction, String destination, String transport,
+    record Item(long seq, long flow, Long time, String direction, RemoteServer server, ApplicationIdentity identity, String transport,
                 String hint, int size, int link, int original, String point, byte[] bytes, String issue, String summary) {
         boolean reverse() { return direction.equals("REVERSE") || direction.equals("SENT"); }
-    }
-
-    private static String endpoint(String host,int port) {
-        if (host == null || host.isBlank()) return "";
-        if (port < 0) return host;
-        return (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
     }
 
     private static Item frame(ResultSet r, InspectionService.Bytes input, int size, Long time)
@@ -47,6 +52,7 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
         String transport = r.getString("transport");
         String hint = r.getString("flow_app");
         if (hint == null || hint.isEmpty()) hint = r.getString("app");
+        if ("TLS".equals(hint) && !r.getBoolean("tls_proof"))hint=transport;
         if (r.getInt("dport") == 53 || r.getInt("sport") == 53) {
             if (!"TLS".equals(hint)) hint = transport.equals("TCP") ? "DNS_TCP" : "DNS";
         }
@@ -54,8 +60,9 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
         if (hint.isEmpty() || hint.equals("WEBSOCKET")) hint = transport;
         String point = r.getInt("section") + "/" + r.getInt("iface") + "/" + r.getString("vlan");
         byte[] bytes = input != null && size <= BLOCK ? input.part(r,size) : null;
+        var identity=ApplicationEvidence.read(r);
         return new Item(r.getLong("seq"), r.getLong("flow"), time, r.getString("direction"),
-                endpoint(r.getString("dst"),r.getInt("dport")), transport, hint, size,
+                RemoteServer.frame(r,identity),identity,transport,hint,size,
                 r.getInt("link"), r.getInt("original"), point, bytes, size > BLOCK ? "TRUNCATED" : "NO_BYTES","");
     }
 
@@ -65,10 +72,9 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
             case "SERVER_TO_CLIENT", "HTTP_RESPONSE" -> "SENT";
             default -> "UNKNOWN";
         };
-        String destination = r.getString(direction.equals("SENT") ? "remote" : "local");
-        if (destination.startsWith("/")) destination=destination.substring(1);
-        if (destination.isEmpty() && direction.equals("RECEIVED"))
-            destination = endpoint(r.getString("host"),r.getInt("port"));
+        String local=r.getString("local");
+        if(local.isEmpty())local=RemoteServer.endpoint(r.getString("host"),r.getInt("port"));
+        var server=RemoteServer.local(local,r.getString("remote"),direction.equals("SENT"));
         String transport = r.getString("transport");
         if (transport.isEmpty()) transport = switch (r.getString("mode")) {
             case "tcp-listen", "tcp-proxy" -> "TCP";
@@ -85,11 +91,12 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
             summary = parts[0];
         if ("HTTP_RESPONSE".equals(r.getString("kind")) && parts.length>1 && parts[0].equals("HTTP/1.1")
                 && parts[1].matches("[1-5][0-9]{2}")) summary = "HTTP "+parts[1];
-        return new Item(r.getLong("seq"), r.getLong("flow"), time, direction, destination, transport, hint,
+        return new Item(r.getLong("seq"), r.getLong("flow"), time, direction, server,ApplicationIdentity.UNKNOWN,transport,hint,
                 size, -1, size, "", bytes, size > BLOCK ? "TRUNCATED" : "NO_BYTES",summary);
     }
 
-    static AutoWindow read(ProjectStore store, Project project, Source source) throws Exception {
+    static AutoWindow read(ProjectStore store, Project project, Source source,long before) throws Exception {
+        if(before<0)throw new IllegalArgumentException("Invalid page");
         try (var db = store.connect(project)) {
             db.setAutoCommit(false);
             boolean capture = source.capture();
@@ -109,7 +116,7 @@ record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoPro
             long previous = 0;
             int budget = BLOCK * 2;
             try (var input = capture && raw ? new InspectionService.Bytes(db,source,()->false) : null;
-                 var q = prepare(db,capture ? FRAMES : EVENTS,source.id(),LIMIT + 1);
+                 var q = prepare(db,capture ? FRAMES : EVENTS,source.id(),before==0?Long.MAX_VALUE:before,LIMIT + 1);
                  var result = q.executeQuery()) {
                 while (result.next()) {
                     InspectionService.check(()->false);

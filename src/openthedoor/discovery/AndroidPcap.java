@@ -5,21 +5,42 @@ import java.util.Objects;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import openthedoor.android.AndroidResolver;
 import openthedoor.discovery.pcap.PcapReader;
 
 /** One authorised, device-scoped TCP stream. No socket is opened by the decoder. */
 public final class AndroidPcap implements CaptureProvider, AutoCloseable {
+    public interface WithResolver extends Callable<InputStream> {
+        AndroidResolver resolver();
+    }
+    private volatile AndroidResolver resolver;
     private Callable<InputStream> connect;
     private final AtomicReference<InputStream> input = new AtomicReference<>();
     private final AtomicReference<Thread> producer = new AtomicReference<>();
 
     public AndroidPcap(Callable<InputStream> connect) {
-        this.connect = Objects.requireNonNull(connect);
+        this(connect, null);
     }
+
+    public AndroidPcap(Callable<InputStream> connect, AndroidResolver resolver) {
+        this.connect = Objects.requireNonNull(connect);
+        this.resolver = resolver;
+    }
+
+    /** Published before the first packet, retained until the last queued record is consumed. */
+    public AndroidResolver resolver() { return resolver; }
 
     private InputStream open() throws IOException {
         try {
-            return Objects.requireNonNull(connect.call());
+            InputStream stream = Objects.requireNonNull(connect.call());
+            if (connect instanceof WithResolver source) {
+                try { resolver = source.resolver(); }
+                catch (RuntimeException problem) {
+                    stream.close();
+                    throw problem;
+                }
+            }
+            return stream;
         } catch (Exception failure) {
             // Arbitrary error messages can include a private serial, package or local path.
             String code = Objects.toString(failure.getMessage(), "");

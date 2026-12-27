@@ -36,6 +36,7 @@ class AndroidLiveTest {
         assertEquals(Step.SETUP, AndroidPlan.step(GAME,NONE,device(APP,ABSENT)));
         assertEquals(Step.SHARED, AndroidPlan.step(GAME,NONE,device(new App(Presence.INSTALLED,"4",4,10342,true),PCAP)));
         assertEquals(Step.READY, AndroidPlan.step(GAME,NONE,PHONE));
+        assertEquals(Step.SHARED, AndroidPlan.step(GAME,NONE,device(PCAP,PCAP)));
         assertEquals(Step.UPDATE, AndroidPlan.step(GAME,NONE,device(APP,new App(Presence.INSTALLED,"1.7",70,10342,false))));
         assertTrue(GAME.different(new App(Presence.INSTALLED,"4",3,10342,false)));
         assertFalse(GAME.different(APP));
@@ -119,9 +120,10 @@ class AndroidLiveTest {
             var session=link.session();
             try(var in=session.call()){
                 assertEquals(AndroidLive.Phase.CONNECTED,session.phase());
+                assertEquals("GAME", session.resolver().resolve(APP.uid(), "").group());
                 for(String part:List.of("app_filter "+PKG+" ","collector_port "+link.remote+" ","collector_host 127.0.0.1 ",
                         "tcp_exporter ","block_quic never","root_capture false","auto_block_private_dns false",
-                        "socks5_enabled false","tls_decryption false","dump_extensions false","full_payload false"))
+                        "socks5_enabled false","tls_decryption false","dump_extensions true","pcapng_format false","full_payload false"))
                     assertTrue(link.start.contains(part),part);
                 assertFalse(link.start.contains("api_key"));
                 link.sender.getOutputStream().write(13);

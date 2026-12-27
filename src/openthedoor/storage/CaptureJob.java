@@ -23,6 +23,7 @@ public final class CaptureJob {
     final boolean resuming;
     Options options;
     Path file;
+    Path selectedExecutable;
     final long started=System.currentTimeMillis();
     private final long startNanos=System.nanoTime();
     private final CompletableFuture<Progress> result=new CompletableFuture<>();
@@ -196,6 +197,17 @@ public final class CaptureJob {
                     rejected++;limit="VOLUME";stopped=true;return;
                 }
                 emittedBytes+=n;
+                if(android!=null){
+                    var resolver=android.resolver();
+                    var identity=ApplicationEvidence.fromPacket(packet,resolver);
+                    if(resolver!=null && identity.uid()>=0 && resolver.excludes((int)identity.uid())){
+                        rejected++;
+                        nativeWarning="ANDROID_OUT_OF_SCOPE";
+                        if(emittedBytes>=options.maxBytes()){limit="VOLUME";stopped=true;}
+                        return;
+                    }
+                    packet=new Packet(packet.link(),packet.ticks(),packet.original(),packet.dataOffset(),packet.bytes(),identity);
+                }
                 if(queuedBytes.addAndGet(n)>8L<<20 || !queue.offer(packet)){
                     queuedBytes.addAndGet(-n);rejected++;pressure++;
                 }else accepted++;

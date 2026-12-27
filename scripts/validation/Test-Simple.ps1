@@ -1,7 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('windows','english','simulation','device','nox')]
+    [ValidateSet('windows','english','simulation','device','nox','identity')]
     [string]$Mode = 'windows',
     [string]$BuildDirectory = 'out/OpenTheDoor/app',
     [string]$Jdk = $env:JAVA_HOME,

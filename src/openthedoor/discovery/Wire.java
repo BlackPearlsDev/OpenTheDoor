@@ -9,7 +9,11 @@ public final class Wire {
     public static final int MAX_PACKET=1<<20, MAX_INTERFACES=4096;
     public record Link(int section,int index,int type,int snaplen,int resolution,long offset,String name,String description){}
     /** The receiver owns the byte snapshot. The offset is -1 when there is no source file. */
-    public record Packet(Link link,Long ticks,int original,long dataOffset,byte[] bytes){}
+    public record Packet(Link link,Long ticks,int original,long dataOffset,byte[] bytes,ApplicationIdentity identity){
+        public Packet(Link link,Long ticks,int original,long dataOffset,byte[] bytes){
+            this(link,ticks,original,dataOffset,bytes,ApplicationIdentity.UNKNOWN);
+        }
+    }
     public record Stats(Link link,Long ticks,Long received,Long dropped){}
     public record Name(int section,String address,String domain){}
     public interface Sink {

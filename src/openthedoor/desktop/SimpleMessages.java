@@ -11,6 +11,7 @@ import javafx.scene.control.*;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.*;
+import openthedoor.storage.AutoMessages.Page;
 import openthedoor.storage.AutoMessages.Row;
 import static openthedoor.desktop.GuideUi.*;
 import static openthedoor.desktop.Controls.row;
@@ -22,81 +23,187 @@ final class SimpleMessages {
     private final SimpleWorkspace workspace;
     private final GuidedPane guide;
     private final GuideMonitor monitor;
+    private final SimplePages pages;
+    private final SimpleMessageDetails details;
     private List<Row> rows=List.of();
     private Row selected;
-    private String filter="ALL";
-    private boolean discoveries;
+    private String filter="ALL",application="ALL",protocol="ALL",query="";
+    private boolean discoveries,explicit,raw;
     private TableView<Row> table;
-    private TextArea content;
-    private Button copy, inspect;
-    private Label explanation,count;
+    private SimpleMessageBody content;
+    private Button copy,inspect,info,bytes,unknown;
+    private ComboBox<String> apps,formats,filters;
+    private TextField search;
+    private Label explanation,count,empty;
     private VBox findings;
     private double divider=.54;
     private boolean changing;
 
     SimpleMessages(SimpleWorkspace workspace,GuidedPane guide){
         this.workspace=workspace;this.guide=guide;monitor=guide.monitor;
+        pages=new SimplePages(workspace,this::display);
+        details=new SimpleMessageDetails(workspace);
     }
     private String t(String key){return workspace.t(key);}
-    void reset(){filter="ALL";discoveries=false;discard();}
-    void discard(){
-        rows=List.of();selected=null;
-        if(table!=null){table.getItems().clear();show(null);}
+    String format(Row r){return details.format(r);}
+    void reset(){
+        pages.reset();
+        filter=application=protocol="ALL";
+        query="";
+        discoveries=explicit=false;
+        discard();
     }
-    void rows(List<Row> next){rows=next;apply();}
-    private boolean visible(Row r){
-        return switch(filter){
+    void privacyChanged(){
+        if(!workspace.sensitive())discard();
+        pages.privacyChanged();
+    }
+    private void discard(){
+        rows=List.of();selected=null;raw=false;
+        if(table!=null){table.getItems().clear();show(null);apply();}
+    }
+    void latest(Page page){pages.update(page);}
+    private void display(List<Row> next){
+        if(rows.equals(next))return;
+        rows=next;
+        if(!explicit){
+            application=rows.stream().anyMatch(r->r.identity().group().equals("GAME") &&
+                    r.identity().confidence().equals("HIGH"))?"GAME":"ALL";
+        }
+        apply();
+    }
+
+    private boolean visible(Row r,String lower){
+        if(!application.equals("ALL") && !application.equals(r.identity().group()))return false;
+        if(!protocol.equals("ALL") && !protocol.equals(r.format()))return false;
+        boolean matches=switch(filter){
             case "ALL" -> true;
             case "SENT","RECEIVED","FORWARD","REVERSE" -> filter.equals(r.direction());
             case "UNKNOWN" -> filter.equals(r.category()) || filter.equals(r.format());
             default -> filter.equals(r.category());
         };
+        return matches && (lower.isEmpty() || contains(details.application(r),lower) || contains(r.destination(),lower)
+                || contains(format(r),lower) || contains(details.preview(r),lower)
+                || r.category().equals("READABLE") && contains(r.content(),lower));
     }
+    private static boolean contains(String s,String lower){
+        return s.toLowerCase(Locale.ROOT).contains(lower);
+    }
+
     private void apply(){
-        if(table==null)return;
-        var list=rows.stream().filter(this::visible).toList();
+        if(table==null || changing)return;
+        var lower=query.strip().toLowerCase(Locale.ROOT);
+        var list=rows.stream().filter(r->visible(r,lower)).toList();
         var prior=selected;
-        int previous=table.getSelectionModel().getSelectedIndex();
+        var selection=table.getSelectionModel();
+        var saved=new HashSet<>(selection.getSelectedItems());
         changing=true;
-        table.getItems().setAll(list);
-        table.getSelectionModel().clearSelection();
-        int index=prior==null?-1:list.indexOf(prior);
-        if(index<0 && prior!=null){
-            for(int i=0;i<list.size();i++){
-                var r=list.get(i);
-                if(r.seq()==prior.seq() && r.flow()==prior.flow() && r.direction().equals(prior.direction())){
-                    index=i;break;
+        try{
+            refreshFilters();
+            table.getItems().setAll(list);
+            selection.clearSelection();
+            int index=prior==null?-1:list.indexOf(prior);
+            if(index<0 && prior!=null && saved.size()<=1){
+                // A late TCP read can complete a row. Do not select among ambiguous contributions.
+                for(int i=0;i<list.size();i++){
+                    var r=list.get(i);
+                    if(r.seq()==prior.seq() && r.flow()==prior.flow() && r.direction().equals(prior.direction())){
+                        if(index>=0){index=-1;break;}
+                        index=i;
+                    }
                 }
             }
-        }
-        if(index>=0)table.getSelectionModel().select(index);
-        if(!list.isEmpty() && (index<0 || previous<0))table.scrollTo(index>=0?index:list.size()-1);
-        changing=false;
-        show(index<0?null:list.get(index));
+            if(saved.size()>1){
+                for(int i=0;i<list.size();i++)if(i!=index && saved.contains(list.get(i)))selection.select(i);
+            }
+            if(index>=0)selection.select(index);
+            if(!list.isEmpty() && selection.isEmpty())table.scrollTo(list.size()-1);
+        }finally{changing=false;}
+        show(selection.getSelectedItem());
         count.setText(list.size()==rows.size()?""+list.size():list.size()+" / "+rows.size());
+        empty.setText(t(!rows.isEmpty()?"noMatches":guide.active()?"quiet":guide.hasSource()?"noMessages":"placeholder"));
         if(discoveries)discover();
     }
-    String format(Row r){
-        return r.format().replace("UNKNOWN",t("unknown")).replace("PROFILE",t("profile"));
+
+    private void refreshFilters(){
+        var values=new ArrayList<String>();
+        values.add("ALL");
+        rows.stream().map(Row::format).distinct().sorted().forEach(values::add);
+        if(!values.contains(protocol))values.add(protocol);
+        if(!formats.getItems().equals(values)){
+            formats.getItems().setAll(values);
+            formats.setValue(protocol);
+        }
+        apps.setValue(application);
+        filters.setValue(filter);
+        if(!search.getText().equals(query))search.setText(query);
+        long number=rows.stream().filter(r->r.identity().group().equals("UNKNOWN")).count();
+        unknown.setVisible(number>0);
+        unknown.setText(t("unverifiedCount").formatted(number));
     }
-    private String note(Row r){return t("note."+r.note());}
+
+    private void revealUnknown(){
+        explicit=true;
+        application=application.equals("UNKNOWN")?"ALL":"UNKNOWN";
+        filter=protocol="ALL";
+        query="";
+        apply();
+    }
+    private HBox filters(){
+        filters=new ComboBox<>();
+        filters.setId("simple-filter");filters.setAccessibleText(t("filter"));
+        filters.setConverter(NetworkControls.display(key->t("filter."+key)));
+        filters.getItems().setAll("ALL","SENT","RECEIVED","READABLE","BINARY","ENCRYPTED","UNKNOWN");
+        if(!monitor.capture.isBlank())filters.getItems().addAll("FORWARD","REVERSE");
+        filters.setOnAction(e->{if(!changing && filters.getValue()!=null){filter=filters.getValue();apply();}});
+        filters.setTooltip(new Tooltip(t("directionHelp")));
+        filters.setPrefWidth(155);filters.setMinWidth(107);
+        apps=new ComboBox<>();
+        apps.setId("simple-application");apps.setAccessibleText(t("application"));
+        apps.setConverter(NetworkControls.display(key->t("app."+key)));
+        apps.getItems().setAll("ALL","GAME","OTHER","SYSTEM","UNKNOWN");
+        apps.setTooltip(new Tooltip(t("filterHelp")));
+        apps.setPrefWidth(218);apps.setMinWidth(132);
+        apps.setOnAction(e->{if(!changing && apps.getValue()!=null){
+            explicit=true;application=apps.getValue();apply();
+        }});
+        formats=new ComboBox<>();
+        formats.setId("simple-format");formats.setAccessibleText(t("format"));
+        formats.setConverter(NetworkControls.display(code->code.equals("ALL")?t("allFormats"):details.format(code)));
+        formats.setPrefWidth(162);formats.setMinWidth(114);
+        formats.setOnAction(e->{if(!changing && formats.getValue()!=null){protocol=formats.getValue();apply();}});
+        search=new TextField(query);
+        search.setTextFormatter(new TextFormatter<String>(c->c.getControlNewText().length()<=256?c:null));
+        search.setId("simple-search");search.setAccessibleText(t("search"));
+        search.setPromptText(t("search"));search.setTooltip(new Tooltip(t("searchHelp")));
+        search.setMinWidth(80);search.setPrefWidth(183);search.setMaxWidth(480);
+        HBox.setHgrow(search,Priority.ALWAYS);
+        search.textProperty().addListener((o,b,a)->{if(!changing){query=a;apply();}});
+        var bar=row(6,apps,filters,formats,search,pages.controls(guide.active()));
+        bar.getStyleClass().add("simple-filters");
+        bar.setVisible(guide.hasSource());bar.setManaged(guide.hasSource());
+        return bar;
+    }
+
     private void show(Row item){
         if(changing)return;
+        if(!Objects.equals(item,selected))raw=false;
         selected=item;
-        String display=item==null?"":item.content().isBlank()?note(item):item.content();
-        if(!content.getText().equals(display)){
-            content.setText(display);content.positionCaret(0);
-        }
-        content.setPromptText(t("select"));
-        explanation.setText(item==null?t("content"):format(item)+"   ·   "+note(item));
+        boolean canReveal=item!=null && details.binary(item);
+        boolean readable=item!=null && item.category().equals("READABLE") && !item.content().isBlank();
+        String display=item==null?"":details.detail(item,raw);
+        content.display(display,readable?item.format():"");
+        bytes.setManaged(canReveal);bytes.setVisible(canReveal);
+        bytes.setText(t(raw?"hideData":"showData"));
+        explanation.setText(item==null?t("content"):details.title(item));
         explanation.setTooltip(new Tooltip(explanation.getText()));
-        copy.setDisable(item==null || item.content().isBlank());
+        copy.setDisable(!readable && !(raw && canReveal));
         inspect.setDisable(item==null);
+        info.setDisable(item==null);
     }
     private void copy(){
-        if(selected==null || selected.content().isBlank())return;
+        if(selected==null || content.displayed().isBlank())return;
         var clip=new ClipboardContent();
-        clip.putString(selected.content());
+        clip.putString(content.displayed());
         if(Clipboard.getSystemClipboard().setContent(clip))workspace.event("ok",t("copied"));
     }
     private void discover(){
@@ -130,46 +237,46 @@ final class SimpleMessages {
         table.setId("simple-messages");table.setAccessibleText(t("messages"));
         table.setMinHeight(78);table.setMinWidth(0);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        NetworkControls.column(table,guide.t("time"),90,r->r.time()==null?"—":CLOCK.format(Instant.ofEpochMilli(r.time())));
+        NetworkControls.column(table,guide.t("time"),85,r->r.time()==null?"—":CLOCK.format(Instant.ofEpochMilli(r.time())));
+        NetworkControls.column(table,t("application"),189,details::application);
         NetworkControls.column(table,t("direction"),103,r->t("dir."+r.direction()));
-        NetworkControls.column(table,guide.t("destination"),202,Row::destination);
-        NetworkControls.column(table,t("format"),151,this::format);
-        NetworkControls.column(table,guide.t("bytes"),76,Row::size);
-        NetworkControls.column(table,t("preview"),330,r->r.preview().isBlank()?note(r):r.preview());
-        for(var c:table.getColumns())c.setSortable(false);
-        var empty=caption(t(guide.active()?"quiet":guide.hasSource()?"noMatches":"placeholder"));
+        NetworkControls.column(table,t("server"),195,details::server);
+        NetworkControls.column(table,t("format"),128,this::format);
+        NetworkControls.column(table,guide.t("bytes"),73,Row::size);
+        NetworkControls.column(table,t("preview"),225,details::preview);
+        int[] widths={74,106,65,112,68,64,74};
+        for(int i=0;i<widths.length;i++){
+            var c=table.getColumns().get(i);
+            c.setSortable(false);c.setMinWidth(widths[i]);
+        }
+        empty=caption("");
         empty.setAlignment(Pos.CENTER);
         table.setPlaceholder(empty);
-        table.getColumns().get(0).setMinWidth(83);
-        table.getColumns().get(4).setMinWidth(72);
+        table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         table.getSelectionModel().selectedItemProperty().addListener((o,b,a)->show(a));
-        var filters=new ComboBox<String>();
-        filters.setId("simple-filter");filters.setAccessibleText(t("filter"));
-        filters.setConverter(NetworkControls.display(key->t("filter."+key)));
-        filters.getItems().setAll("ALL","SENT","RECEIVED","READABLE","BINARY","ENCRYPTED","UNKNOWN");
-        if(!monitor.capture.isBlank())filters.getItems().addAll("FORWARD","REVERSE");
-        filters.setValue(filter);
-        filters.setOnAction(e->{filter=filters.getValue();apply();});
-        filters.setTooltip(new Tooltip(t("directionHelp")));
+        unknown=link("simple-unknown","",this::revealUnknown);
+        unknown.getStyleClass().add("simple-unverified");
+        unknown.managedProperty().bind(unknown.visibleProperty());
+        unknown.setTooltip(new Tooltip(t("unverified")+" "+t("showUnverified")));
         count=Controls.label("","simple-count");
         var raw=link("simple-raw",t("raw"),()->monitor.inspectSource(0,0));
         raw.setDisable(!guide.hasSource());
         var diagnostic=link("simple-diagnostic",t("diagnostic"),this::diagnostic);
         diagnostic.setDisable(!guide.hasSource() && monitor.error().isBlank());
-        var export=secondary("simple-export",t("export"),()->workspace.export(rows,selected));
+        var export=secondary("simple-export",t("export"),()->workspace.export(rows,List.copyOf(table.getSelectionModel().getSelectedItems())));
         export.setDisable(busy || !guide.hasRun() && !guide.hasSource());
         var more=link("simple-findings","",()->{});
         more.setDisable(!guide.hasRun() && !guide.hasSource());
-        var bar=row(7,section(t("messages")),count,filters,space(),raw,diagnostic,more,export);
+        var bar=row(7,section(t("messages")),count,unknown,space(),raw,diagnostic,more,export);
         for(Node action:List.of(raw,diagnostic,more,export)){
             action.visibleProperty().bind(action.disableProperty().not());
             action.managedProperty().bind(action.visibleProperty());
         }
         var grid=new VBox(5,table);grid.setMinHeight(75);grid.setMinWidth(0);
         VBox.setVgrow(table,Priority.ALWAYS);
-        content=new TextArea();content.setEditable(false);content.setWrapText(true);
-        content.setId("simple-content");content.setAccessibleText(t("content"));
-        content.getStyleClass().add("simple-content");content.setMinHeight(42);content.setPrefRowCount(5);
+        content=new SimpleMessageBody(workspace);
+        info=link("simple-info",t("infoButton"),()->{if(selected!=null)details.open(guide.ui,selected);});
+        bytes=link("simple-data","",()->{this.raw=!this.raw;show(selected);});
         explanation=Controls.label("","simple-detail");explanation.setMinWidth(0);
         copy=link("simple-copy",t("copy"),this::copy);
         inspect=secondary("simple-detail",t("inspect"),()->{
@@ -184,8 +291,8 @@ final class SimpleMessages {
             }
             workspace.reveal(sensitive.isSelected());
         });
-        var lower=new VBox(4,row(6,explanation,space(),sensitive,copy,inspect),content);
-        for(Node action:List.of(sensitive,copy,inspect)){
+        var lower=new VBox(4,row(6,explanation,space(),bytes,content.toggle,info,sensitive,copy,inspect),content);
+        for(Node action:List.of(info,sensitive,copy,inspect)){
             action.setVisible(guide.hasSource());action.setManaged(action.isVisible());
         }
         lower.setMinHeight(86);lower.setMinWidth(0);
@@ -204,7 +311,7 @@ final class SimpleMessages {
             if(discoveries)discover();
         };
         more.setOnAction(e->{discoveries=!discoveries;toggle.run();});toggle.run();
-        var body=new VBox(5,bar,core);body.setMinHeight(0);body.setMinWidth(0);
+        var body=new VBox(4,bar,filters(),core);body.setMinHeight(0);body.setMinWidth(0);
         VBox.setVgrow(core,Priority.ALWAYS);
         apply();
         return body;

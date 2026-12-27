@@ -5,7 +5,9 @@ Extract the entire ZIP and open **OpenTheDoor.exe**. Java is included. Select **
 1. Drop the APK, EXE or game folder at the top. Click **Analyze and observe**. Analysis stays on this PC and the game remains closed.
 2. Check the target app and device or the suggested address and port before the first observation. To read content, choose **In-depth message analysis**. This saves available bytes locally and can include private information. **Connection information** keeps metadata only. Discarded bytes cannot be recovered later.
 3. Start only with permission for the displayed scope. Wait for the prompt, then launch the game yourself and perform an online action.
-4. Select a row to read available content below. Unrecognized bytes can appear in hex. Encrypted content stays protected. Click **Stop** when done.
+4. Select a row to read available content below. Check the application, direction and remote server. Details explain where the name came from. Raw bytes are optional. Encrypted content stays protected. Click **Stop** when done.
+
+Use the application and format filters or search the current page. An uncertain name carries a question mark. The unverified count reveals messages with uncertain ownership. Freeze the view to read earlier pages while recording continues. Return to live results when ready. Keep the default filtered export when sharing. Selected readable values may contain secrets.
 
 **Try again** starts another observation in one click for the same approved scope and recording choice while the window remains open. Use **Change** to review them. Changed targets and new launches require approval. **Previous sessions** reopens saved data without starting the network.
 

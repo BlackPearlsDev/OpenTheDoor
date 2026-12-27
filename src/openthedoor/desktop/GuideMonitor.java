@@ -132,7 +132,9 @@ final class GuideMonitor {
             return guide.simple.tryAgain("LOCAL",List.of(p.target(),p.route()),this::repeatLocal);
         if(p.method()==Method.PASSIVE){
             for(var nic:p.inventory().devices())
-                if(guide.simple.tryAgain("PASSIVE",List.of(nic.id(),p.filter()),raw->passive(p,nic,raw)))return true;
+                for(boolean processes:List.of(false,true))
+                    if(guide.simple.tryAgain("PASSIVE",List.of(nic.id(),p.filter(),processes),
+                            raw->passive(p,nic,raw,processes)))return true;
         }
         guide.simple.cancelIntent();
         return false;
@@ -141,8 +143,8 @@ final class GuideMonitor {
         boolean demo=guide.demo && !test;
         local(demo?ListenerConfig.novaDemo():test?practice():choice.listener(),raw,demo?"DEMO":test?"TEST":"LOCAL");
     }
-    private void passive(Plan p,Npcap.Device nic,boolean raw){
-        capture(()->p.start(ui.discovery.service(),nic,true,raw),"PASSIVE");
+    private void passive(Plan p,Npcap.Device nic,boolean raw,boolean processes){
+        capture(()->p.start(ui.discovery.service(),nic,true,raw,processes,guide.inputPath()),"PASSIVE");
     }
     private Button start(Runnable task){return primary("guide-start",t("start"),task);}
     record Recording(Node view,RadioButton deep) {
@@ -236,14 +238,17 @@ final class GuideMonitor {
                 device.setValue(inventory.devices().stream().filter(d->!d.virtual()&&!d.addresses().isEmpty())
                         .findFirst().orElse(inventory.devices().getFirst()));
                 var raw=recording();
+                var processes=new CheckBox(t("localProcesses"));
+                processes.setId("guide-processes");processes.setWrapText(true);
                 box.getChildren().addAll(fact(t("scope"),p.filter()+"   ·   "+t("limits")),
                         NetworkControls.labeled(t("device"),device),
-                        text(t(ObservationPlan.address(target).isEmpty()?"portOnly":"shared")),raw.view(),
+                        text(t(ObservationPlan.address(target).isEmpty()?"portOnly":"shared")),processes,raw.view(),
                         caption(t("consent")),actions(start(()->{
                                     var nic=device.getValue();
-                                    if(guide.single())guide.simple.grant("PASSIVE",List.of(nic.id(),p.filter()),
-                                            device.getConverter().toString(nic)+" · "+p.filter(),raw.raw());
-                                    passive(p,nic,raw.raw());
+                                    if(guide.single())guide.simple.grant("PASSIVE",List.of(nic.id(),p.filter(),processes.isSelected()),
+                                            device.getConverter().toString(nic)+" · "+p.filter()+
+                                                    (processes.isSelected()?" · "+t("ownerNames"):""),raw.raw());
+                                    passive(p,nic,raw.raw(),processes.isSelected());
                                 }),alternate()));
             }
             case ANDROID, IMPORT, MANUAL -> {

@@ -26,6 +26,7 @@ public final class PcapReader {
     private final Wire.Sink sink;
     private final int liveSnaplen;
     private final List<Link> local = new ArrayList<>();
+    private final PcapdroidMappings mappings = new PcapdroidMappings();
     private final Set<String> warnings = new HashSet<>();
     private long sectionEnd = -1;
     private int section = -1, interfaces, expectedSize;
@@ -149,6 +150,7 @@ public final class PcapReader {
                 case 3 -> packet(true);
                 case 5 -> stats();
                 case 4 -> names();
+                case 0x00000bad -> custom();
                 default -> {
                     // Unknown and sensitive block bodies are never decoded, copied or handed to the sink.
                     in.skip(in.limit - in.pos);
@@ -181,6 +183,7 @@ public final class PcapReader {
         sectionEnd = count == -1 ? -1 : end + count;
         if (++section >= 65536) throw new IOException("PCAP_SECTION_LIMIT");
         local.clear();
+        mappings.clear();
         options(0);
         trailer();
     }
@@ -210,9 +213,20 @@ public final class PcapReader {
         if (simple) captured = link.snaplen() == 0 ? original : Math.min(original, link.snaplen());
         var packet = payload(link, ticks, captured, original);
         padding(captured);
-        if (!simple && in.pos != in.limit) options(6);
+        int uid = !simple && in.pos != in.limit ? options(6).uid : -1;
         trailer();
-        sink.packet(packet);
+        sink.packet(mappings.attach(packet, uid));
+    }
+
+    private void custom() throws IOException {
+        byte[] body = null;
+        if (in.limit - in.pos >= 4 && in.i32() == 62652) {
+            long size = in.limit - in.pos;
+            if (size >= 12 && size <= 136) body = in.bytes((int) size);
+        }
+        in.skip(in.limit - in.pos);
+        trailer();
+        if (body == null || !mappings.accept(body)) warn("PCAP_UNKNOWN_BLOCK");
     }
 
     private void stats() throws IOException {
@@ -224,6 +238,7 @@ public final class PcapReader {
     }
 
     private static final class Options {
+        int uid = -1;
         int resolution = 6;
         long offset;
         String name = "", description = "";
@@ -240,7 +255,15 @@ public final class PcapReader {
                 if (size != 0 || in.pos != in.limit) throw new IOException("PCAP_OPTION_END");
                 break;
             }
-            if (type == 1 && (code == 2 || code == 3 || code == 9 || code == 14)
+            if (type == 6 && code == 1) {
+                if ((seen & 2) == 0 && size >= 3 && size <= 12) {
+                    o.uid = PcapdroidMappings.uid(in.bytes(size));
+                } else {
+                    o.uid = -1;
+                    in.skip(size);
+                }
+                seen |= 2;
+            } else if (type == 1 && (code == 2 || code == 3 || code == 9 || code == 14)
                     || type == 5 && (code == 4 || code == 5)) {
                 if ((seen & (1 << code)) != 0) throw new IOException("PCAP_DUPLICATE_OPTION");
                 seen |= 1 << code;

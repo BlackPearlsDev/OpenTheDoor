@@ -60,6 +60,37 @@ public final class AutoDecode {
         if (Thread.currentThread().isInterrupted()) throw new CancellationException();
     }
 
+    /** Only structurally validated Hello messages may provide a flow-level TLS hint. */
+    public static boolean tlsHandshake(byte[] bytes) {
+        var tls = Decoder.tlsPayload(bytes);
+        return tls != null && switch (tls.kind()) {
+            case "CLIENT_HELLO", "SERVER_HELLO", "HELLO_RETRY" -> true;
+            default -> false;
+        };
+    }
+
+    public static boolean quicLongHeader(byte[] datagram) {
+        return Quic.header(datagram) != null;
+    }
+
+    public static boolean http2Preface(byte[] bytes) {
+        return Http2.preface(bytes,false);
+    }
+
+    /** A zero-length ID cannot corroborate a short header. Never export connection IDs. */
+    public static byte[] quicSourceId(byte[] datagram) {
+        byte[] sourceId = Quic.header(datagram);
+        return sourceId == null ? new byte[0] : sourceId;
+    }
+
+    /** Call only with an ID observed on the opposite side of this same flow. */
+    public static boolean quicDestination(byte[] datagram, byte[] connectionId) {
+        return connectionId != null && connectionId.length >= 4 && connectionId.length <= 20
+                && datagram != null && datagram.length >= 21 + connectionId.length
+                && (datagram[0] & 0xc0) == 0x40
+                && Arrays.equals(datagram, 1, 1 + connectionId.length, connectionId, 0, connectionId.length);
+    }
+
     private boolean full() {
         check();
         // Keep a slot for a single explicit remainder when a limit is reached.
@@ -67,9 +98,12 @@ public final class AutoDecode {
     }
 
     private void read(String hint, boolean complete) {
-        if (OPAQUE.contains(hint) || tlsRecord()) {
-            String type = hint.equals("QUIC") || hint.equals("DTLS") ? hint : "TLS";
-            parts.add(new Part(0, source.length, type, "ENCRYPTED", "•••", "", "ENCRYPTED"));
+        boolean quic = complete && hint.equals("UDP") && quicLongHeader(source);
+        boolean tls = !hint.equals("UDP") && tlsHandshake(source);
+        if (OPAQUE.contains(hint) || quic || tls || !hint.equals("UDP") && tlsRecord()) {
+            String type = quic ? "QUIC" : OPAQUE.contains(hint) ? hint : "TLS";
+            String note = OPAQUE.contains(hint) || tls ? "ENCRYPTED" : "CANDIDATE";
+            parts.add(new Part(0, source.length, type, "ENCRYPTED", "•••", "", note));
             return;
         }
         if (WRAPPERS.contains(hint)) {
@@ -89,13 +123,59 @@ public final class AutoDecode {
         }
         if (hint.equals("DNS") && dns(0, source.length, false)) return;
         String start = new String(source, 0, Math.min(12, source.length), ISO_8859_1);
+        if (start.startsWith("PRI * HTTP/2") || hint.equals("HTTP2_SERVER")) {
+            var http2 = Http2.inspect(source,hint.equals("HTTP2_SERVER"));
+            if (http2 != null) {
+                add(0,source.length,http2);
+                return;
+            }
+        }
         if (METHODS.stream().anyMatch(start::startsWith) && http(hint.equals("HTTP_WEBSOCKET_CLIENT"))) return;
         if (hint.equals("WS") || hint.startsWith("WEBSOCKET")) {
             websocket(0, hint);
             return;
         }
-        if (terminatedDocuments() || jsonSequence()) return;
+        if (terminatedDocuments() || jsonSequence() || hint.equals("TCP") && lengthSequence()) return;
         add(0, source.length, body(source, hint, complete));
+    }
+
+    // Length alone is weak. Require at least two independently validated containers, a
+    // single plausible partition, no oversized bodies and no unaccounted trailing bytes.
+    private boolean lengthSequence() {
+        if (source.length < 6 || source[0]==0 && source[1]==0 && source[2]==0 && source[3]==0) return false;
+        List<BinaryTools.Hit> accepted = List.of();
+        List<View> views = List.of();
+        for (String kind : List.of("U16_BE","U16_LE","U32_BE","U32_LE","VARINT")) {
+            check();
+            var frame = BinaryTools.frame(source,kind,0,"");
+            if (!frame.status().equals("HYPOTHESIS") || frame.parts().size()>128 ||
+                    frame.parts().stream().anyMatch(hit -> hit.length()<2)) continue;
+            var proposed = new ArrayList<View>();
+            for (var hit : frame.parts()) {
+                check();
+                var payload = slice(hit.offset(),hit.offset()+hit.length());
+                var view = body(payload,"",true);
+                String inner = view.format.substring(view.format.lastIndexOf(' ')+1);
+                if (!switch (inner) {
+                    case "JSON","XML","CBOR","MSGPACK","BSON","AMF0","AMF3" -> true;
+                    default -> false;
+                }) break;
+                proposed.add(view);
+            }
+            if (proposed.size()!=frame.parts().size()) continue;
+            if (!accepted.isEmpty() && !accepted.equals(frame.parts())) return false;
+            accepted = frame.parts();
+            views = proposed;
+        }
+        int cursor = 0;
+        for (int i=0; i<accepted.size(); i++) {
+            var hit = accepted.get(i);
+            var view = views.get(i);
+            int end = hit.offset()+hit.length();
+            add(cursor,end-cursor,new View(view.format,view.category,view.preview,view.content,"FRAMED"));
+            cursor=end;
+        }
+        return cursor!=0;
     }
 
     // A delimiter alone is only a hypothesis. Require the entire window to be
@@ -126,7 +206,6 @@ public final class AutoDecode {
         if (source.length < 5 || source[1] != 3 || (source[2] & 255) > 3) return false;
         int n = (source[3] & 255) * 256 + (source[4] & 255);
         if (n == 0 || n > 18432 || n > source.length - 5) return false;
-        if (source[0] == 22) return ProtocolDetector.detect(source).format().equals("TLS_HANDSHAKE");
         if (source[0] != 23) return false;
         // A trailing block of unrelated bytes invalidates an uncorroborated match.
         int pos = 5 + n;
@@ -165,7 +244,7 @@ public final class AutoDecode {
             var first = message.fields().getFirst();
             String summary = first.name().equals("HTTP_STATUS") ? "HTTP " + first.value() : first.value() + " …";
             var header = new StringBuilder();
-            String encoding = "";
+            String encoding = "", media = "";
             boolean upgrade = false;
             for (var field : message.fields()) {
                 if (field.name().equals("HTTP_BODY") || field.name().startsWith("HTTP_CHUNK")
@@ -173,17 +252,41 @@ public final class AutoDecode {
                 String line = new String(source, field.offset(), field.length(), ISO_8859_1);
                 if (line.regionMatches(true, 0, "Content-Encoding:", 0, 17))
                     encoding = encoding.isEmpty() ? line.substring(17).strip().toUpperCase(Locale.ROOT) : "UNSUPPORTED";
+                if (field.name().equals("HTTP_CONTENT_TYPE"))
+                    media = media.isEmpty() ? line.substring(13).split(";",2)[0].strip().toLowerCase(Locale.ROOT)
+                            : "multiple";
                 if (field.name().equals("HTTP_UPGRADE")) upgrade = true;
                 if (sensitive) header.append(line).append('\n');
+                else if (field.name().equals("HTTP_STATUS")) header.append(AutoView.privateText(line,false)).append('\n');
+                else if (field.name().equals("HTTP_REQUEST")) {
+                    int query = line.indexOf('?');
+                    var target = query<0 ? line : line.substring(0,query)+"?…"+line.substring(line.lastIndexOf(' '));
+                    header.append(AutoView.privateText(target,false)).append('\n');
+                } else if (field.name().equals("HTTP_HOST") || field.name().equals("HTTP_CONTENT_TYPE")
+                        || field.name().equals("HTTP_CONTENT_LENGTH")) {
+                    header.append(AutoView.privateText(line,false)).append('\n');
+                }
             }
-            if (!sensitive) header.append(summary).append('\n');
+            if (header.isEmpty()) header.append(summary).append('\n');
             byte[] data = message.body();
             View detail = new View("HTTP", "READABLE", summary, header.toString(), "DECODED");
             if (data.length > 0) {
                 if (encoding.equals("DEFLATE") && BinaryTools.decode(data, "AUTO").format().equals("ZLIB"))
                     encoding = "ZLIB";
-                View nested = encoding.isEmpty() || encoding.equals("IDENTITY") || WRAPPERS.contains(encoding)
-                        ? body(data, encoding, true) : AutoView.binary(data, sensitive, "UNKNOWN");
+                String mediaHint = switch (media) {
+                    case "application/protobuf", "application/x-protobuf" -> "PROTOBUF";
+                    case "application/cbor" -> "CBOR";
+                    case "application/bson" -> "BSON";
+                    case "application/msgpack", "application/x-msgpack" -> "MSGPACK";
+                    default -> "";
+                };
+                View nested = switch (encoding) {
+                    case "", "IDENTITY" -> body(data,mediaHint,true);
+                    case "BR" -> new View("BROTLI","UNKNOWN","br · …","","UNSUPPORTED");
+                    case "GZIP","ZLIB","DEFLATE" -> body(data,encoding,true);
+                    case "ZSTD","LZ4" -> body(data,encoding,true);
+                    default -> AutoView.binary(data,sensitive,"UNKNOWN");
+                };
                 detail = nested.wrap("HTTP", header + "\n", summary + " · ");
             }
             add(cursor, message.length(), detail);
@@ -301,6 +404,22 @@ public final class AutoDecode {
         byte[] bytes = input;
         var wrappers = new ArrayList<String>(2);
         while (bytes.length > 0 && wrappers.size() < 2 && expanded < BinaryTools.MAX_BYTES) {
+            int budget = Math.min(input.length*128,BinaryTools.MAX_BYTES-expanded);
+            var frame = WRAPPERS.contains(hint) ? null : FrameCompression.inspect(bytes,budget);
+            boolean explicit = hint.equals("ZSTD") || hint.equals("LZ4");
+            if (explicit && (frame == null || !frame.name().equals(hint)))
+                return AutoView.binary(bytes,sensitive,"UNKNOWN");
+            if (frame != null) {
+                if (frame.output() == null) {
+                    wrappers.add(frame.name());
+                    return new View(String.join(" → ", wrappers),"UNKNOWN","…","","UNSUPPORTED");
+                }
+                expanded += frame.output().length;
+                wrappers.add(frame.name());
+                bytes = frame.output();
+                hint = "";
+                continue;
+            }
             String compression = WRAPPERS.contains(hint) ? hint : "AUTO";
             // Avoid invoking the inflater for arbitrary uncompressed text.
             if (compression.equals("AUTO") && (bytes.length < 2 || bytes[0] != 31 && (bytes[0] & 15) != 8)) break;
@@ -316,10 +435,16 @@ public final class AutoDecode {
             bytes = unpacked;
             hint = "";
         }
-        View view = AutoView.render(bytes, hint, complete || !wrappers.isEmpty(), sensitive);
+        View view = hint.equals("PROTOBUF") ? null : BinaryDocuments.read(bytes,hint,sensitive);
+        if (view == null && (hint.equals("PROTOBUF") || complete || !wrappers.isEmpty()))
+            view = ProtoWire.read(bytes,hint.equals("PROTOBUF"),sensitive);
+        if (view == null) view = AutoView.render(bytes, hint, complete || !wrappers.isEmpty(), sensitive);
         if (wrappers.isEmpty()) return view;
         return new View(String.join(" → ", wrappers) + " → " + view.format, view.category,
-                view.preview, view.content, view.note.equals("TRUNCATED") ? "TRUNCATED" : "COMPRESSED");
+                view.preview, view.content, switch (view.note) {
+                    case "TRUNCATED", "CANDIDATE", "PROTO_WIRE", "UNSUPPORTED" -> view.note;
+                    default -> "COMPRESSED";
+                });
     }
 
     record View(String format, String category, String preview, String content, String note) {

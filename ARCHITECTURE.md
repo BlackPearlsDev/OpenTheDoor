@@ -1,5 +1,9 @@
 # Architecture
 
+## Identity and interpretation · 00.9.4
+
+AndroidLive publishes a targeted device snapshot to AndroidPcap. CaptureJob rejects known foreign UIDs before queuing. CaptureBatch adds [identity evidence](docs/APPLICATION_IDENTITY.md) atomically with the packet in schema 11. PCAPNG mappings are section-local. Live Windows attribution is opt-in. AutoWindow reads stored observations by sequence cursor, AutoMessages resolves peers and projects each contiguous range, and SimplePages separates the visible page from live updates. SimpleExport v2 uses aliases and a separate confirmation for selected rendered values. ClientLog reads a bounded local test log only on request.
+
 ## Single workspace · 00.9.3
 
 SimpleWorkspace composes the guided analyzer, planner and existing GuideMonitor lifecycle. Only an explicit start or an approved retry with an identical scope opens a source. SimpleMessages binds a recent read-only projection to the table and selection. A separate single worker coalesces source reads and ignores stale generations. AutoWindow reads the current SQLite source. AutoMessages reuses flow IDs and TcpAssembler. AutoDecode uses existing protocol, frame and compression readers. AutoProfiles restricts automatic use to associated, validated revisions. See [limits](docs/AUTOMATIC_PACKET_ANALYSIS.md).

@@ -14,7 +14,7 @@ import static java.nio.charset.StandardCharsets.*;
 
 /** Private local rendering. Only fixed labels and shapes go into list previews. */
 final class AutoView {
-    private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().serializeNulls().disableHtmlEscaping().create();
     private static final String MASK = "•••";
     private static final Set<String> PREVIEW_KEYS = Set.of("action", "type", "event", "message", "status",
             "ok", "success", "data", "items", "score", "level", "position", "x", "y", "name", "count", "result",
@@ -123,6 +123,10 @@ final class AutoView {
     /** Called only after BinaryTools has checked strict grammar, depth, keys and numeric limits. */
     static View json(byte[] data, boolean sensitive) {
         var value = JsonParser.parseString(new String(data, UTF_8));
+        return document(value,"JSON",sensitive,"DECODED");
+    }
+
+    static View document(JsonElement value, String format, boolean sensitive, String note) {
         String preview = "[ … ]";
         if (value.isJsonObject()) {
             var keys = value.getAsJsonObject().keySet();
@@ -132,7 +136,7 @@ final class AutoView {
             preview = shown.toString();
         }
         if (!sensitive) value = masked(value);
-        return new View("JSON", "READABLE", preview, PRETTY.toJson(value), "DECODED");
+        return new View(format, "READABLE", preview, PRETTY.toJson(value), note);
     }
 
     private static JsonElement masked(JsonElement source) {

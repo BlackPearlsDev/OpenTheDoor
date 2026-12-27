@@ -33,6 +33,8 @@ Réservez ces APK à une instance de laboratoire dont la passerelle NAT `172.16.
 3. Vérifiez le marqueur `LAB_GAME` côté serveur et dans l’inspecteur. Recommencez avec **OTD Lab Other**. Son marqueur `LAB_OTHER` doit apparaître côté serveur et rester absent de la capture ciblée. Sans confirmation du serveur pour les deux envois, le contrôle d’attribution est incomplet.
 4. Arrêtez, rouvrez la preuve enregistrée, démarrez une nouvelle observation puis répétez l’essai. Distinguez le nombre de messages confirmés du nombre de paquets mesuré dans OpenTheDoor.
 
+Pour la 00.9.4, inversez ensuite les deux rôles et observez uniquement LabOther. Vérifiez le nom, l’UID, le sens et l’adresse du serveur. Sélectionnez **Tout le trafic enregistré** pour vérifier l’absence du témoin au-delà du filtre d’affichage. La [recette actuelle](../../docs/ANDROID_CAPTURE_VALIDATION.md) précise les preuves attendues.
+
 La lecture du manifeste, un essai du serveur depuis le shell Android et la boucle locale JVM ne valident pas la réception PCAPdroid. Seule la recette avec les applications installées permet de vérifier ce parcours.
 
 ## Contrôles automatisés de développement

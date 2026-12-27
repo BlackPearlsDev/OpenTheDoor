@@ -1,7 +1,10 @@
-# Décisions techniques · 00.1 à 00.9.3
+# Décisions techniques · 00.1 à 00.9.4
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.9.4 · Attribution | [PCAP classique étendu](docs/PCAPDROID_METADATA.md) en direct, PCAPNG facultatif en import. Le schéma 11 conserve les indices d’origine. Un filtre de collecte ne prouve pas l’identité du propriétaire. |
+| 00.9.4 · Analyse | Les limites de page restent explicites. Une hypothèse binaire exige une consommation complète. Les valeurs Protobuf sans schéma conservent leurs numéros. Pas de nouvelle bibliothèque de désérialisation. |
+| 00.9.4 · Partage | Les alias et mesures de la page sont distincts du texte privé facultatif. Double accord pour inclure des valeurs sélectionnées. |
 | 00.9.3 · Écran unique | Un clic enchaîne l’analyse et la préparation. Un accord récent peut être réutilisé après vérification du même périmètre. Le guide est facultatif. |
 | 00.9.3 · Lecture | [Vue dérivée](docs/AUTOMATIC_PACKET_ANALYSIS.md) hors du réseau et de JavaFX. Les paquets originaux, le sens observé et les fragments restent distincts. |
 | 00.9.3 · Données | Historique privé par source. Export simple filtré distinct de V8. Aucune migration. |

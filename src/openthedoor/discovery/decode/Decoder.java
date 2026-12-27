@@ -24,6 +24,13 @@ public final class Decoder {
 
     private Decoder() {}
 
+    /** Read only the first public TLS envelope of a contiguous directional range. */
+    public static Tls tlsPayload(byte[] data){
+        if(data==null || data.length<5)return null;
+        try{return VisibleTls.parse(data,0,data.length);}
+        catch(Stop malformed){return null;}
+    }
+
     public static Decoded dnsPayload(byte[] data,boolean tcp){
         var p=new Packet(data,data.length);
         p.application="DNS";
