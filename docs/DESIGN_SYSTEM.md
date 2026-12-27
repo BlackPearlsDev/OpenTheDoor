@@ -1,4 +1,8 @@
-# Système visuel du bureau · 00.9.1
+# Système visuel du bureau · 00.9.3
+
+Dans [Mes messages](SIMPLE_WORKSPACE.md), conserver le projet et les essais dans l’en-tête. Une seule action principale s’adapte à la situation. Le dépôt, la cible et le consentement, la liste et la lecture restent sur la même page. Sur un petit écran, réserver la hauteur nécessaire à la confirmation avant de montrer la liste. Garder les filtres proches des lignes et le détail sélectionné sous la liste. Les découvertes se replient. La console simple affiche les événements utiles et conserve sa propre zone redimensionnable. Les journaux détaillés restent accessibles en mode expert. Contrôler les libellés de [messagesSimple](../resources/openthedoor/desktop/messagesSimple.properties) et de [sa traduction](../resources/openthedoor/desktop/messagesSimple_fr.properties).
+
+## Outils partagés et tutoriel
 
 Le [parcours guidé](GUIDED_INVESTIGATION.md) et les rubriques simples utilisent [GuideUi](../src/openthedoor/desktop/GuideUi.java). Les deux modes conservent le même projet, le logo, les icônes de [Controls](../src/openthedoor/desktop/Controls.java), le menu et la [feuille de style](../resources/openthedoor/desktop/workspace.css). Les ressources [anglaises](../resources/openthedoor/desktop/messagesEasy.properties) et [françaises](../resources/openthedoor/desktop/messagesEasy_fr.properties) partagent les mêmes clés.
 

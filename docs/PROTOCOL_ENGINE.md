@@ -1,4 +1,23 @@
-# Protocol evidence · Phase 00.8
+# Protocol evidence · Phase 00.9.3
+
+## Automatic local reading
+
+[AutoDecode](../src/openthedoor/inspection/auto/AutoDecode.java) receives one contiguous window in one direction from [AutoMessages](../src/openthedoor/storage/AutoMessages.java). A TCP read can split one document or contain many. A readable TCP block without a proven boundary is still a fragment. Each derived part refers to an offset and a length in the supplied bytes. For HTTP chunks, WebSocket messages and compressed bodies the span covers the input envelope. Inner text and hex indexes describe derived content. The original source remains available in the inspector.
+
+| Evidence | Display and false-positive limits |
+| --- | --- |
+| Text | Strict ASCII or UTF-8. UTF-16 uses a byte order mark, an explicit order, or a tentative interpretation of at least four consistent alternating printable ASCII and zero bytes. Such a pattern can also be binary data. |
+| JSON and XML | The [inspector](DECODER_CAPABILITIES.md) checks complete objects, arrays and XML documents. The reader can separate adjacent JSON containers. For a NUL-delimited series, every item must validate as XML or JSON and consume its entire range, including the final delimiter. Limit of 32 documents for this series. Malformed structures can fall back to text or binary. |
+| HTTP and WebSocket | HTTP/1.x boundaries come from the existing HTTP reader, including chunked transfer. WebSocket server frames require a validated 101 upgrade or explicit frame context. Client frames following a GET also need the peer upgrade. Only the header structure is checked. A control frame inside a fragmented data message remains in its source span. Missing continuations and unsupported extensions leave a fragment. |
+| DNS | The [DNS reader](../src/openthedoor/discovery/decode/DomainNames.java) checks each candidate, including individual length-prefixed messages in a TCP direction. An endpoint using port 53 alone proves no DNS content. |
+| Compression | GZIP and ZLIB need complete validated input. Raw DEFLATE requires explicit context, such as a matching HTTP Content-Encoding. The compression inspector checks clean termination and rejects surplus data. A signature alone can occur by chance. |
+| Protected data | A known encrypted transport remains opaque. A plausible TLS record can occur by chance, especially in a short selection. A three-byte prefix alone is insufficient. No decryption is attempted. |
+
+Per invocation, the source and cumulative expanded bytes are each limited to 1 MiB. There are at most two expansion layers and an overall ratio limit of 128 to 1 per body. The output holds up to 512 parts. Long JSON sequences keep the most recent 510 complete candidates, with space for an omitted prefix and a partial suffix. The inspector's own message, field and depth limits still apply. The private detail view bounds text at 16,384 UTF-16 code units before the omission marker and a hex view at 2,048 input bytes.
+
+[AutoView](../src/openthedoor/inspection/auto/AutoView.java) limits previews to fixed labels, selected common field names and placeholders. Local details mask likely secrets by default. Heuristic redaction can conceal harmless text or miss unfamiliar private fields. The separate display preference only affects local details. Keep private details out of logs and shared exports.
+
+**Verification** · [AutoDecodeTest](../src/test/java/openthedoor/inspection/auto/AutoDecodeTest.java) uses generated inputs. Coverage includes strict duplicate-key rejection, ambiguous HTTP lengths, an incomplete JSON tail, invalid NUL framing, malformed DNS, a TLS prefix, invalid compression checksums, UTF-16, fragmented WebSocket text with an interleaved ping, sensitive detail opt-in, source immutability and a sequence of over 9,000 JSON objects. The tests establish structure recognition on the supplied data. Game-specific meaning remains a separate hypothesis.
 
 ## Protocol Lab
 

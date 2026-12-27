@@ -1,6 +1,6 @@
-# OpenTheDoor 3.0.0-dev.9.1 · Windows guide
+# OpenTheDoor 3.0.0-dev.9.3 · Windows guide
 
-**First use** — [One-page quick start](QUICK_START_EN.md). Drop your game, select **Analyse my game**, then **Observe this client**. Check the scope before **Start observation**. For APKs, select the device in Prepare. See [Android setup](QUICK_START_EN.md).
+**First use** — [One-page quick start](QUICK_START_EN.md). In **My messages**, drop a game file and choose **Analyze and observe**. Review the scope and retention before starting. Launch your game when prompted and select a row to read the available content.
 
 Use **Expert mode** at the top right for the detailed procedures below. Simple mode waits for confirmation after file selection.
 

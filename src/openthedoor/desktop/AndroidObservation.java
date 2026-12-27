@@ -47,7 +47,7 @@ final class AndroidObservation {
             return end;
         }
         return switch(live.phase()){
-            case CONSENT -> t("androidAllow");
+            case CONSENT -> guide.single()?guide.simple.t("allow"):t("androidAllow");
             case PROBING -> t("androidProbing");
             case CHECKING -> t("androidChecking");
             case CONNECTED -> status.packets()==0?t("androidLaunch").formatted(GuidedPane.clean(selected.label())):fallback;

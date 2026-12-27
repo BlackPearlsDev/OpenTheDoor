@@ -155,6 +155,7 @@ public final class AndroidJourney {
             fx(()->{
                 var prefs=new Preferences(root.resolve("desktop.properties"));prefs.change(!en,en);
                 ui=new Workspace(new Stage(),prefs);
+                ui.guide.tutorialMode(true); // Exercise the optional historical workflow.
                 if(!device){
                     ui.guide.monitor.devices=provider;
                     ui.guide.monitor.liveFactory=provider::create;

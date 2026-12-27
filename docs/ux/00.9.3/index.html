@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes messages · OpenTheDoor 00.9.3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:18px 3vw;background:#0e151d;color:#eef5fb;max-width:1510px;font:16px/1.45 "Segoe UI",sans-serif}
+header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(20px,2.1vw,30px);margin:0} header p{margin:0;color:#ffad52;font-weight:600}
+nav{margin:15px 0 0;gap:5px}
+button{color:#eef5fb;background:#1a2531;border:1px solid #394858;padding:7px 12px;font:inherit;font-size:14px;border-radius:5px;cursor:pointer}
+button[aria-pressed=true]{background:#ff9b37;color:#15110c;border-color:#ff9b37;font-weight:700}
+button:hover{border-color:#ffad52}
+:focus-visible{outline:3px solid #61decd;outline-offset:2px}
+figure{margin:14px 0}
+figcaption{margin-bottom:10px;font-size:17px}
+img{display:block;max-height:calc(100vh - 245px);min-height:180px;width:100%;object-fit:contain;object-position:top left}
+a{color:#ffb560}footer{font-size:14px;color:#b9c9d6}
+@media(max-width:720px){body{padding:14px}img{min-height:0}button{padding:6px 9px}}
+</style></head>
+<body>
+<header><h1>Mes messages</h1><p>OpenTheDoor · 3.0.0-dev.9.3</p></header>
+<nav aria-label="Vues de l’application"><button type="button" aria-pressed="false">Avant · 9.2</button>
+<button type="button" aria-pressed="true">Après · 9.3</button>
+<button type="button" aria-pressed="false">Dépôt</button>
+<button type="button" aria-pressed="false">Accord</button>
+<button type="button" aria-pressed="false">JSON</button>
+<button type="button" aria-pressed="false">GZIP</button>
+<button type="button" aria-pressed="false">Binaire</button>
+<button type="button" aria-pressed="false">Chiffrement</button>
+<button type="button" aria-pressed="false">Découvertes</button>
+<button type="button" aria-pressed="false">Clavier</button>
+<button type="button" aria-pressed="false">Nox réel</button>
+<button type="button" aria-pressed="false">Accord Android</button>
+<button type="button" aria-pressed="false">Version modifiée</button>
+<button type="button" aria-pressed="false">Anglais clair</button></nav>
+<figure><figcaption aria-live="polite">Android simulé · Dix trames ont donné quatre messages DNS et HTTP. Le détail est sous la liste.</figcaption>
+<a id="full" href="simulation-live.png" title="Ouvrir en taille réelle"><img src="simulation-live.png" alt="Liste et détail des messages du fournisseur simulé"></a>
+</figure>
+<footer><span>Captures de laboratoire · Flèches ← et → pour parcourir les vues · Cliquez sur l’image pour l’agrandir.</span><a href="../../DELIVERY_00_9_3.md">Rapport de livraison</a></footer>
+<script>
+const views=[["Avant · 9.2","../00.9.2/simulation-live.png","Android simulé · Le direct affichait les paquets. La lecture se poursuivait dans l’inspecteur."],["Après · 9.3","simulation-live.png","Android simulé · Dix trames ont donné quatre messages DNS et HTTP. Le détail est sous la liste."],["Dépôt","windows-ready.png","Windows · Déposer le client laisse le réseau fermé. Le bouton orange lance l’analyse et prépare l’observation."],["Accord","windows-consent.png","Windows · Le choix de conserver le contenu se fait avant de démarrer. Les informations de connexion sont le choix initial."],["JSON","windows-json.png","Windows · Deux lectures TCP ont fourni un seul document. Sa sélection affiche le JSON mis en forme."],["GZIP","windows-gzip.png","Windows · Le contenu de ce message de laboratoire est un JSON compressé."],["Binaire","windows-binary.png","Windows · Le format reste inconnu. Les octets disponibles apparaissent en hexadécimal et en ASCII."],["Chiffrement","windows-encrypted.png","Enveloppe TLS synthétique · Le contenu protégé reste illisible. Un test local distinct utilise une connexion TLS 1.3 réelle."],["Découvertes","windows-findings.png","Windows · Le panneau rapproche les indices du fichier des adresses effectivement observées."],["Clavier","windows-keyboard.png","Windows · La flèche bas change la sélection et son détail. La console a été agrandie."],["Nox réel","nox-received.png","Terminal de laboratoire Nox · Message reçu sur l’écoute TCP Windows. Le filtrage par application reste à vérifier."],["Accord Android","simulation-approval.png","Android simulé · Le nom de l’application, sa version, l’appareil et la portée de l’observation sont visibles."],["Version modifiée","simulation-mismatch.png","Android simulé · Une version différente demande une nouvelle confirmation."],["Anglais clair","english-history.png","Windows · Réouverture d’une observation enregistrée, sans relancer le réseau."]];
+const buttons=Array.from(document.querySelectorAll("button"));
+let index=1;
+function select(i){
+ index=(i+views.length)%views.length;
+ const [name,path,description]=views[index];
+ buttons.forEach((button,j)=>button.setAttribute("aria-pressed",j===index?"true":"false"));
+ const image=document.querySelector("img");
+ document.querySelector("figcaption").textContent=description;
+ document.getElementById("full").href=path;
+ image.alt=name+" · "+description;
+ image.src=path;
+}
+buttons.forEach((button,i)=>button.addEventListener("click",()=>select(i)));
+document.addEventListener("keydown",event=>{
+ if(event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft","ArrowRight"].includes(event.key))return;
+ event.preventDefault();
+ select(index+(event.key==="ArrowLeft"?-1:1));
+ buttons[index].focus({preventScroll:true});
+});
+</script></body></html>

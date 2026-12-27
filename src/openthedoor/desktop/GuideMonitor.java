@@ -26,6 +26,16 @@ final class GuideMonitor {
     final GuidedPane guide;
     final Workspace ui;
     private Plan choice;
+    ObservationStatus status(){return status;}
+    String error(){return error;}
+    boolean working(){return working;}
+    String androidLabel(){return observation==null?"":observation.subject();}
+    String androidState(String fallback){
+        return observation==null || status==null?fallback:observation.message(status,fallback);
+    }
+    InspectionService.Source source(){
+        return hasSource()?new InspectionService.Source(!capture.isEmpty(),capture.isEmpty()?session:capture):null;
+    }
     private int generation, serial;
     private String listener="", error="";
     String method="", session="", capture="";
@@ -111,10 +121,29 @@ final class GuideMonitor {
             planning=false;choice=result.plan();
             preferredDeviceKey=result.deviceKey();
             if(choice.method()==Method.ANDROID)android.prepare();
-            else guide.refresh();
+            else if(!guide.single() || !simplePlanReady()){guide.simple.cancelIntent();guide.refresh();}
         },()->{if(ticket==generation){planning=false;error="planError";guide.refresh();}});
     }
 
+    private boolean simplePlanReady(){
+        if(guide.demo || test)return guide.simple.tryAgain("DEMO","",this::repeatLocal);
+        var p=choice;
+        if(p.method()==Method.LOCAL && !p.listener().transport().secure())
+            return guide.simple.tryAgain("LOCAL",List.of(p.target(),p.route()),this::repeatLocal);
+        if(p.method()==Method.PASSIVE){
+            for(var nic:p.inventory().devices())
+                if(guide.simple.tryAgain("PASSIVE",List.of(nic.id(),p.filter()),raw->passive(p,nic,raw)))return true;
+        }
+        guide.simple.cancelIntent();
+        return false;
+    }
+    private void repeatLocal(boolean raw){
+        boolean demo=guide.demo && !test;
+        local(demo?ListenerConfig.novaDemo():test?practice():choice.listener(),raw,demo?"DEMO":test?"TEST":"LOCAL");
+    }
+    private void passive(Plan p,Npcap.Device nic,boolean raw){
+        capture(()->p.start(ui.discovery.service(),nic,true,raw),"PASSIVE");
+    }
     private Button start(Runnable task){return primary("guide-start",t("start"),task);}
     record Recording(Node view,RadioButton deep) {
         boolean raw(){return deep.isSelected();}
@@ -135,6 +164,11 @@ final class GuideMonitor {
         tip.visibleProperty().bind(deep.selectedProperty().not());
         tip.managedProperty().bind(tip.visibleProperty());
         row.getChildren().add(tip);
+        if(guide.single() && prefix.equals("guide-")){
+            deep.setSelected(guide.simple.deep);
+            deep.selectedProperty().addListener((o,old,on)->guide.simple.deep=on);
+            tip.setText(guide.simple.t("recommended"));
+        }
         return new Recording(new VBox(5,row,help),deep);
     }
     private Label reason(String key){
@@ -148,14 +182,17 @@ final class GuideMonitor {
             prepare();
             return intro(t("planning"));
         }
-        var box=new VBox(12);
+        var box=new VBox(guide.single()?6:12);
         if(!error.isEmpty())box.getChildren().add(warning(t(error)));
         if(test || guide.demo && choice!=null){
             boolean demo=!test && guide.demo;
             var raw=recording();
             box.getChildren().addAll(heading(t(demo?"demoPlan":"testPlan")),reason(demo?"demoReason":"testReason"),
                     fact(t("scope"),"127.0.0.1   ·   TCP   ·   "+t("random")),raw.view(),caption(t("consent")),
-                    actions(start(()->local(demo?ListenerConfig.novaDemo():practice(),raw.raw(),demo?"DEMO":"TEST")),
+                    actions(start(()->{
+                        if(guide.single())guide.simple.grant(demo?"DEMO":"TEST","",t(demo?"demoPlan":"testPlan")+" · 127.0.0.1 · TCP",raw.raw());
+                        repeatLocal(raw.raw());
+                    }),
                             link("guide-back",t("back"),guide::home)));
             return box;
         }
@@ -166,9 +203,11 @@ final class GuideMonitor {
         var p=choice;
         var target=p.target();
         var inventory=p.inventory();
-        box.getChildren().addAll(heading(t("method."+p.method())),reason("reason."+p.reason()),
+        if(guide.single() && (p.method()==Method.LOCAL || p.method()==Method.PASSIVE)){
+            box.getChildren().add(reason("reason."+p.reason()));
+        }else box.getChildren().addAll(heading(t("method."+p.method())),reason("reason."+p.reason()),
                 fact(t("client"),guide.name()));
-        if(target!=null)box.getChildren().add(fact(t("hint"),guide.candidate(target)));
+        if(target!=null && !guide.single())box.getChildren().add(fact(t("hint"),guide.candidate(target)));
         switch(p.method()){
             case LOCAL -> {
                 var config=p.listener();
@@ -180,7 +219,11 @@ final class GuideMonitor {
                     var raw=recording();
                     box.getChildren().addAll(fact(t("scope"),config.host()+":"+config.port()+"   ·   "+config.transport()),
                             raw.view(),caption(t("consent")),
-                            actions(start(()->local(config,raw.raw(),"LOCAL")),alternate()));
+                            actions(start(()->{
+                                if(guide.single())guide.simple.grant("LOCAL",List.of(p.target(),p.route()),
+                                        config.transport()+" · "+config.host()+":"+config.port(),raw.raw());
+                                local(config,raw.raw(),"LOCAL");
+                            }),alternate()));
                 }
             }
             case PASSIVE -> {
@@ -196,8 +239,12 @@ final class GuideMonitor {
                 box.getChildren().addAll(fact(t("scope"),p.filter()+"   ·   "+t("limits")),
                         NetworkControls.labeled(t("device"),device),
                         text(t(ObservationPlan.address(target).isEmpty()?"portOnly":"shared")),raw.view(),
-                        caption(t("consent")),actions(start(()->capture(()->p.start(ui.discovery.service(),device.getValue(),
-                                true,raw.raw()),"PASSIVE")),alternate()));
+                        caption(t("consent")),actions(start(()->{
+                                    var nic=device.getValue();
+                                    if(guide.single())guide.simple.grant("PASSIVE",List.of(nic.id(),p.filter()),
+                                            device.getConverter().toString(nic)+" · "+p.filter(),raw.raw());
+                                    passive(p,nic,raw.raw());
+                                }),alternate()));
             }
             case ANDROID, IMPORT, MANUAL -> {
                 if(p.method()==Method.MANUAL)box.getChildren().add(text(t("manual")));
@@ -258,6 +305,7 @@ final class GuideMonitor {
         if(file!=null)file(file.toPath());
     }
     void file(Path file) {
+        guide.simple.forgetApproval();
         capture(()->ui.discovery.service().file(file,false),"IMPORT");
     }
     private void capture(java.util.function.Supplier<CaptureJob> start,String kind){
@@ -352,7 +400,8 @@ final class GuideMonitor {
             if(observation!=null && first && hints.isEmpty() && guide.hasRun())hints=ObservationPlan.from(guide.run.data()).choices();
             if(observation!=null && next.saved()>0 && (first || ended || !hadEvents || next.saved()!=observation.checked))
                 observation.correlate(discovery,next,hints);
-            if(first || ended || hadEvents!=canInspect())guide.refresh();
+            if(guide.single())guide.simple.received(next);
+            if(first || ended || !guide.single() && hadEvents!=canInspect())guide.refresh();
             else if(current!=null && current.table.getScene()!=null)current.update();
         },()->{
             if(ticket!=serial)return;
@@ -363,7 +412,7 @@ final class GuideMonitor {
         });
     }
 
-    private void stop(){
+    void stop(){
         if(working || !running)return;
         var network=ui.network.service();
         String id=session,key=listener;
@@ -375,6 +424,12 @@ final class GuideMonitor {
             else if(network.listener(key).session().equals(id))network.stop(key);
             return true;
         },done->{working=false;poll();guide.refresh();},()->{working=false;error="stopError";guide.refresh();});
+    }
+
+    void inspectSource(long flow,long seq){
+        if(!hasSource())return;
+        if(!session.isEmpty())ui.inspector.listener(session,flow,seq);
+        else ui.inspector.capture(capture,flow,seq);
     }
 
     void inspect(Event row){

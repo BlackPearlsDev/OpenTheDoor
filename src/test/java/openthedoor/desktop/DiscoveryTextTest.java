@@ -16,7 +16,7 @@ class DiscoveryTextTest {
 
     @Test void allDesktopBundlesHaveMatchingKeysAndValuesInBothLanguages() throws IOException {
         for (String name : new String[] {"messages", "messagesNetwork", "messagesDiscovery", "messagesTools", "messagesInspector",
-                "messagesGuide", "messagesAndroid", "messagesEasy", "messagesObserve", "messagesActions"}) {
+                "messagesGuide", "messagesSimple", "messagesAndroid", "messagesEasy", "messagesObserve", "messagesActions"}) {
             var en = read(name);
             var fr = read(name + "_fr");
             assertEquals(en.keySet(), fr.keySet(), name);

@@ -150,6 +150,7 @@ public final class GuidedJourneys {
             if (!id.equals("G")) check(prefs.change(!id.equals("H"), id.equals("H")), "Preferences");
             check(prefs.workspace().equals(home.resolve("workspace")), "Unexpected profile");
             ui = new Workspace(new Stage(), prefs);
+            ui.guide.tutorialMode(true); // Exercise the optional historical workflow.
             ui.guide.monitor.devices = new openthedoor.android.AndroidDevices(){
                 @Override public Inventory inventory(String name) {
                     return new Inventory(false,false,false,false,false,List.of());

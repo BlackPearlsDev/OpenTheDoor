@@ -1,5 +1,9 @@
 # Security and privacy
 
+## Simple workspace · 00.9.3
+
+Recording consent permits local automatic analysis of the retained source. Previews and the local simple export use restricted values. The detail masker is heuristic and can miss secrets. The user can explicitly allow local sensitive viewing and copy the displayed value. Protect the clipboard, screen, private session history and original captures. The active retry scope stays in memory. An analysis result or history entry alone never authorizes a new network source. See [privacy](docs/CAPTURE_PRIVACY.md).
+
 ## Android · 00.9.2
 
 Use a trusted, isolated device and a trusted local ADB daemon. On Windows x64, the loopback connection must belong to the process holding the local ADB service port. This does not authenticate every app inside the emulator. No API key, automatic permission grant, DNS change, TLS decryption, root request or third-party binary is bundled. Only the user's explicit installation confirmation allows streaming a local APK to an installer session. The original digest and uploaded bytes are checked. Do not approve an untrusted file. The store action asks before opening an external page on Android.

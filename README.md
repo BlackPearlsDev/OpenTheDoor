@@ -1,14 +1,14 @@
 # OpenTheDoor
 
-**3.0.0-dev.9.2 · Phase 00.9.2 · Windows x64**
+**3.0.0-dev.9.3 · Phase 00.9.3 · Windows x64**
 
 A local workbench for authorized game preservation and interoperability experiments. Created by Black Pearl. [MIT license](LICENSE).
 
-[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_9_2.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
+[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_9_3.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
 
 ## Run the portable build
 
-Extract the complete ZIP and double-click **OpenTheDoor.exe**. Java is included. Select **Français** to switch languages. Drop a game file and choose **Analyse my game**. Check **Observe this client → Start observation** when a supported method is ready. For APKs, select the device in Prepare. [Live Android observation](docs/ANDROID_LIVE_CAPTURE.md) uses optional PCAPdroid with Android consent. [Validation on Nox](docs/ANDROID_CAPTURE_VALIDATION.md) still needs an authorised per-app run. An unknown transport leads to further checks. No imported game is executed.
+Extract the complete ZIP and double-click **OpenTheDoor.exe**. Java is included. Select **Français** to switch languages. Drop a game file and select **Analyze and observe**. Check the scope and recording choice when prompted, then start the game yourself. Select a row to read the [available content](docs/SIMPLE_WORKSPACE.md) below the list. [Android observation](docs/ANDROID_LIVE_CAPTURE.md) uses optional PCAPdroid with Android consent. A separate [verification](docs/DELIVERY_00_9_3.md) of per-app filtering remains open. No imported game is executed.
 
 [Premiers pas](docs/QUICK_START_FR.md) · [Quick start](docs/QUICK_START_EN.md) · [Visual comparison](docs/UX_BEFORE_AFTER.md) · [User journeys](docs/USABILITY_TESTS.md)
 
@@ -18,7 +18,7 @@ This development package is built locally under `out/`. No release has been publ
 
 ## Inspect your first packets
 
-Choose **Analyze an EXE or APK → Observe this client**. Check the proposed service and port before starting a targeted observation. Use the guided Android setup or open a previous authorized recording. Use a local test listener only if the client is configured to contact this computer. The program never launches the supplied client or redirects it. Keep raw recording off unless you need it and are allowed to retain the bytes.
+Choose **Analyze and observe**. Check the proposed service and port before starting a targeted observation. Use the guided Android setup or open a previous authorized recording. Use a local test listener only if the client is configured to contact this computer. The program never launches the supplied client or redirects it. Keep raw recording off unless you need it and are allowed to retain the bytes.
 
 For a reproducible offline trial, open **Packet inspector → Offline demo**, reveal bytes and follow flow 1. Compare its two requests, check the GZIP reply in flow 13 and inspect the gap in flow 17. See the [walkthrough in French](docs/PACKET_INSPECTOR_USER_GUIDE.md), [inspection model](docs/PACKET_INSPECTOR.md), [stream integrity](docs/STREAM_INTEGRITY.md), [decoder matrix](docs/DECODER_CAPABILITIES.md) and [measurements](docs/RECONSTRUCTION_BENCHMARKS.md).
 

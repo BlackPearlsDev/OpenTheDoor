@@ -21,7 +21,7 @@ public final class NoxLoopback {
     private static void check(boolean ok,String message){ if(!ok)throw new AssertionError(message); }
 
     // A dedicated lab-only ADB channel to a fixed netcat client. No APK, shell command input or device files.
-    private static void request(Socket socket,String request)throws IOException{
+    static void request(Socket socket,String request)throws IOException{
         var bytes=request.getBytes(US_ASCII);
         socket.getOutputStream().write(("%04x".formatted(bytes.length)).getBytes(US_ASCII));
         socket.getOutputStream().write(bytes);

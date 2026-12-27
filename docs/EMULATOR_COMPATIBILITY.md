@@ -1,10 +1,10 @@
 # Compatibilité Android et choix du fournisseur
 
-Évaluation locale du 27 décembre 2026 pour la version 3.0.0-dev.9.2. [Parcours et diagnostic](ANDROID_LIVE_CAPTURE.md)
+Évaluation locale du 27 décembre 2026 pour la version 3.0.0-dev.9.3. [Parcours et diagnostic](ANDROID_LIVE_CAPTURE.md)
 
 | Environnement | Résultat et limites |
 | --- | --- |
-| NoxPlayer 7.0.6.2 · Windows x64 | Une instance active. Le processus NoxVMHandle possède le port ADB local. Android 7.1.2, API 25, x86 et compatibilité ARM 32 bits déclarée. Google Play présent. Vérification du package, aller-retour local, deux observations Npcap du laboratoire et deux flux PCAP synthétiques via Nox réussis. PCAPdroid et jeux de contrôle absents. Aucune preuve de filtrage effectif par application sur cette instance. |
+| NoxPlayer 7.0.6.2 · Windows x64 | Une instance active. Le processus NoxVMHandle possède le port ADB local. Android 7.1.2, API 25, x86 et compatibilité ARM 32 bits déclarée. Google Play présent. Vérification du package, aller-retour local, deux observations Npcap du laboratoire et deux flux PCAP synthétiques via Nox réussis. PCAPdroid 2.0.5 code 98 installé lors du contrôle dev.9.3. Jeux de contrôle absents. Réception de deux messages JSON depuis le client TCP Nox sur une écoute Windows. Le filtrage par application reste à vérifier en dev.9.3. |
 | Android Emulator | SDK et émulateur détectés, aucun appareil virtuel de ce type actif. Le protocole local et les identifiants emulator-N sont pris en charge. Recette réelle à faire. |
 | Téléphone ou autre émulateur local | Transport USB ou boucle locale du serveur ADB existant, profil principal. Pas d’appareil réel testé. Portée limitée aux appareils de confiance. Les identifiants ADB réseau distants sont refusés. |
 | Plusieurs appareils | Sélection explicite ou reprise du choix antérieur. Inventaire borné à 16 transports. Tests automatisés sur plusieurs identifiants, une seule instance Nox disponible en réel. |

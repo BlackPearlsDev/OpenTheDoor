@@ -1,4 +1,6 @@
-# Données privées et partage · 00.6
+# Données privées et partage · 00.9.3
+
+Dans [Mes messages](SIMPLE_WORKSPACE.md), le choix de conserver le contenu autorise aussi sa lecture locale automatique. Les aperçus ne reprennent aucune chaîne arbitraire du contenu. Le masquage du détail est heuristique et peut être incomplet. Les valeurs privées ne doivent pas être partagées. L’option **Données sensibles** concerne l’affichage pendant cette consultation. Le presse-papiers reçoit le texte affiché uniquement sur **Copier**. L’historique simple et les sélections restent privés. Le ZIP simple utilise un format distinct, sans octets ni valeurs décodées.
 
 La découverte nécessite une source choisie explicitement. Les imports restent hors ligne. Le direct Windows utilise une interface et une règle numérique ciblée. Le choix du port peut inclure plusieurs applications. Réduisez le périmètre, la durée et le volume à ce qui est autorisé. L’enregistrement brut et l’attribution de processus sont désactivés par défaut pour le direct. L’inventaire et le diagnostic ne démarrent aucune capture.
 

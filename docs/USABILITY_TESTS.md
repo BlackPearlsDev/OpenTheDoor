@@ -1,4 +1,13 @@
-# Recette des parcours guidés · 3.0.0-dev.9.2
+# Recette de Mes messages · 3.0.0-dev.9.3
+
+Mesurer les actions après le dépôt. Avec le jeu de contrôle Windows, attendre **Analyser et observer**, choisir le contenu ou garder les informations de connexion, autoriser la cible précise puis sélectionner une ligne. Pour lire le premier JSON, compter quatre clics dont deux pour le choix et la confirmation. Pour un nouvel essai identique encore autorisé, en compter deux, sélection comprise. Aucune navigation obligatoire. Vérifier la [recette détaillée et les captures](DELIVERY_00_9_3.md).
+
+- Ouvrir un profil neuf. Vérifier le dépôt sans démarrage, l’attente sans ligne fictive, les deux fragments du premier JSON, le masquage, les blocs inconnus, GZIP, la vue chiffrée, les filtres et le retour du mode expert pendant la réception.
+- Comparer les essais réouverts sans écoute, redéposer le même fichier, puis sa version modifiée. Le mode de conservation revient aux informations de connexion après modification. Un changement de version Android bloque une reprise sans confirmation.
+- Vérifier les autorisations dans Android séparément. Distinguer une source simulée, un échange réseau de laboratoire provenant de Nox et une capture réellement filtrée par application. Le premier et le deuxième ne permettent pas de conclure sur la troisième.
+- Conserver les contrôles historiques ci-dessous dans le tutoriel facultatif.
+
+## Référence historique 00.9.2
 
 La recette utilisateur du direct Android en dev.9.1 a échoué. En dev.9.2, le parcours B mesure uniquement le repli hors ligne. L’ouverture du volet ajoute une action, soit 5 jusqu’à l’import et 7 jusqu’aux octets. Le [contrôle Android distinct](ANDROID_CAPTURE_VALIDATION.md) mesure les deux clics dans OpenTheDoor avec un fournisseur simulé. Le consentement réel et le filtrage sur Nox restent à valider.
 

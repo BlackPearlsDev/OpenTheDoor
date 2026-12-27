@@ -26,6 +26,11 @@ final class GuidedPane {
     private ResourceBundle strings;
     private boolean french;
     private int step, previous, generation;
+    final SimpleWorkspace simple;
+    private boolean tutorialMode;
+    boolean single(){return !tutorialMode;}
+    void tutorialMode(boolean enabled){tutorialMode=enabled; simple.cancelIntent();}
+    void toggleTutorial(){ tutorialMode(!tutorialMode); selected("overview"); ui.guided(); }
     private boolean loading, scanning, tour;
     private String error="";
     private Path file;
@@ -40,6 +45,7 @@ final class GuidedPane {
     GuidedPane(Workspace ui) {
         this.ui=ui;
         monitor=new GuideMonitor(this);
+        simple=new SimpleWorkspace(this);
     }
 
     String t(String key) {
@@ -67,6 +73,7 @@ final class GuidedPane {
 
     void activate() {
         generation++;
+        simple.activate();
         step=previous=1;
         demo=tour=scanning=false;
         file=null; preview=null; run=null; summary=null;
@@ -124,6 +131,7 @@ final class GuidedPane {
     void fromExpert(Research.Run result) {
         if(loading || scanning || active() || result==null || run!=null && run.id()==result.id())return;
         if(file!=null && run==null)return;
+        simple.forgetApproval();
         file=null;preview=null;demo=result.name().isEmpty();error="";
         finished(result,null);
     }
@@ -153,9 +161,45 @@ final class GuidedPane {
     void inspect() { monitor.inspect(null); }
     void importCapture() { monitor.choose(); }
     void importCapture(Path path) { monitor.file(path); }
+    void reopen(SimpleHistory.Entry entry) {
+        if(!ready())return;
+        int ticket=++generation;
+        simple.forgetApproval();
+        record Restored(Research.Run result,Discovery details,String kind){}
+        loading=true;
+        refresh();
+        var research=new Research(ui.store(),ui.project());
+        ui.async(()->{
+            var saved=entry.run()==0?null:research.load(entry.run());
+            if(entry.run()>0 && saved==null)throw new IOException("NO_RUN");
+            var source=entry.source();
+            String kind=source.capture()?ui.discovery.service().data().summary(source.id()).progress().source():"LOCAL";
+            return new Restored(saved,saved==null?null:GuidedInvestigation.describe(saved),kind);
+        },values->{
+            if(ticket!=generation)return;
+            loading=false;run=values.result();summary=values.details();
+            if(run!=null)ui.analyzer.restore(run);
+            demo=run!=null && run.name().isEmpty();
+            file=null;preview=null;choices=List.of();error="";
+            monitor.reset();
+            var source=entry.source();
+            String method=switch(values.kind()){
+                case "FILE" -> "IMPORT";
+                case "LIVE" -> "PASSIVE";
+                case "LOCAL" -> demo?"DEMO":run==null?"TEST":"LOCAL";
+                default -> values.kind();
+            };
+            monitor.restore(new State(5,null,entry.run(),demo,source.capture()?"":source.id(),
+                    source.capture()?source.id():"",method,List.of()));
+            previous=step=5;
+            save("","");refresh();
+        },()->{loading=false;error="readError";refresh();});
+    }
+
     void localTest() {
         if(active()){dashboard();return;}
         if(loading || scanning || ui.analyzer.busy())return;
+        simple.forgetApproval();
         monitor.prepareTest();
         step=4;tour=false;ui.guided();
     }
@@ -215,6 +259,8 @@ final class GuidedPane {
     }
 
     Node view() {
+        if(single() && !tour && step!=7)
+            return simple.view(step,loading,scanning,error,preview,choices);
         if(loading)return page(intro(t("loading")),new ProgressBar());
         if(tour)return lesson();
         var content=new VBox(14);
@@ -333,6 +379,7 @@ final class GuidedPane {
     void accept(Path input) {
         if(!ready() || input==null)return;
         var path=input.toAbsolutePath().normalize();
+        simple.cancelIntent();
         error="";choices=List.of();loading=true;refresh();
         record Pick(Preview info,List<Path> files,String reason){}
         ui.async(()->{
@@ -350,13 +397,15 @@ final class GuidedPane {
             }
         },p->{
             loading=false;
-            if(p.info()==null){choices=p.files();error=p.reason();home();}
+            if(single() && p.info()==null && p.files().size()==1){accept(p.files().getFirst());return;}
+            if(p.info()==null){simple.forgetApproval();choices=p.files();error=p.reason();home();}
             else prepare(path,p.info());
-        },()->{loading=false;error="badFile";home();});
+        },()->{loading=false;simple.forgetApproval();error="badFile";home();});
     }
 
     private void prepare(Path path,Preview info) {
         generation++;
+        simple.input(path);
         demo=path==null;
         file=path;
         preview=info;
@@ -367,7 +416,7 @@ final class GuidedPane {
         previous=2; save("IMPORT","READY"); go(2);
     }
 
-    private void analyze() {
+    void analyze() {
         if(!ready())return;
         if(!demo && file==null){home();return;}
         error="";scanning=true;
@@ -377,6 +426,7 @@ final class GuidedPane {
     void androidFromExpert(Research.Run result) {
         if(!ready())return;
         if(run!=null && result.id()==run.id()){plan();return;}
+        simple.forgetApproval();
         file=null;preview=null;demo=false;error="";
         ui.guided();
         finished(result,null,true);
@@ -386,6 +436,7 @@ final class GuidedPane {
     private void finished(Research.Run result,String problem,boolean openPlan) {
         scanning=false;
         if(result==null) {
+            simple.cancelIntent();
             error=problem==null?"cancelled":"analysisError";
             save("ANALYZE",problem==null?"CANCEL":"ERROR");
             return;
@@ -398,7 +449,11 @@ final class GuidedPane {
             monitor.reset();
             previous=step=3;
             save("ANALYZE","OK");
-            if(openPlan)plan();else refresh();
+            if(single() && simple.analyzed()){
+                previous=step=4;
+                monitor.prepare();
+            }else if(openPlan)plan();
+            refresh();
         },()->{loading=false;error="readError";refresh();});
     }
 

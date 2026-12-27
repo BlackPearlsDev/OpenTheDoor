@@ -329,3 +329,31 @@
 .guide-scroll:extra-tall .guide-page { -fx-padding: 54 14 42 4; -fx-max-width: 1320; }
 .guide-scroll:extra-tall .guide-drop { -fx-min-height: 520; -fx-spacing: 28; }
 .guide-scroll:extra-tall .label.guide-hero { -fx-font-size: 34px; }
+
+/* Message workspace. Inherit all colour tokens from the current theme. */
+.simple-workspace .simple-drop {
+    -fx-background-color: -surface; -fx-background-radius: 6;
+    -fx-border-color: -edge; -fx-border-radius: 6; -fx-padding: 11 15;
+}
+.simple-workspace .simple-drop.guide-over { -fx-background-color: -current; -fx-border-color: -action; }
+.simple-workspace .simple-name { -fx-font-size: 17px; -fx-font-weight: bold; }
+.simple-workspace .simple-count {
+    -fx-padding: 2 9; -fx-background-color: -current; -fx-background-radius: 12;
+    -fx-font-weight: bold; -fx-text-fill: -current-text;
+}
+.simple-workspace .simple-detail { -fx-font-weight: bold; -fx-font-size: 14px; }
+.simple-workspace .simple-content { -fx-font-family: Consolas; -fx-font-size: 14px; -fx-text-fill: -tone; -fx-prompt-text-fill: -soft; }
+.simple-workspace .simple-content .content { -fx-background-color: -input; -fx-padding: 9 14; }
+.simple-workspace .button.guide-action { -fx-padding: 6 10; -fx-font-size: 13px; }
+.simple-workspace .button.primary { -fx-padding: 8 15; -fx-font-size: 14px; }
+.simple-workspace .button.link { -fx-padding: 5 7; }
+.simple-workspace .button:disabled, .simple-workspace .check-box:disabled { -fx-opacity: .64; }
+.simple-workspace .simple-drop .button.primary:disabled { -fx-background-color: -rail; -fx-border-color: -edge; -fx-text-fill: -soft; }
+.simple-workspace .table-view { -fx-fixed-cell-size: 30px; }
+.simple-workspace .table-view .table-row-cell:selected { -fx-background-color: -highlight; }
+.simple-workspace .guide-caption { -fx-text-fill: -soft; -fx-font-size: 13px; }
+.simple-workspace .guide-intro { -fx-font-size: 14px; }
+.simple-workspace .check-box, .simple-workspace .radio-button { -fx-cursor: hand; -fx-font-size: 13px; }
+.simple-workspace .split-pane > .split-pane-divider { -fx-padding: 2; }
+#simple-console { -fx-font-family: "Segoe UI"; -fx-font-size: 13px; -fx-text-fill: -tone; }
+#simple-console .content { -fx-padding: 1 24 6 24; }

@@ -3,6 +3,7 @@ package openthedoor.desktop;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.List;
 import java.util.ResourceBundle;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -78,11 +79,22 @@ final class AndroidPreparation {
             notice=selected==null && result.equals("linked")?"":result;
             if(selected==null && choices.size()==1 && (preferred==null || preferred.isEmpty()))
                 selected=choices.getFirst();
+            if(guide.single() && selected!=null && selected.online())
+                ui.message("[OK]  "+guide.simple.t("device").formatted(GuidedPane.clean(selected.label())));
+            if(guide.single() && selected!=null && AndroidPlan.step(game,inventory,selected)==Step.READY
+                    && !game.different(selected.game())){
+                var device=selected;
+                if(guide.simple.tryAgain("ANDROID",List.of(device,game.packageName()),raw->monitor.startAndroid(device,raw)))return;
+            }
+            if(guide.single() && (selected==null || game.different(selected.game()) ||
+                    AndroidPlan.step(game,inventory,selected)!=Step.READY))guide.simple.forgetApproval();
+            guide.simple.cancelIntent();
             guide.refresh();
         },()->{
             if(ticket!=generation || run!=guide.run)return;
             pending="";
             failure=error;
+            guide.simple.cancelIntent();
             inventory=null;
             guide.refresh();
         });
@@ -113,7 +125,7 @@ final class AndroidPreparation {
             }
             if(!game.abi().isBlank())extra.getChildren().add(fact(t("architecture"),GuidedPane.clean(game.abi())));
             if(!game.sha256().isBlank())extra.getChildren().add(fact("SHA-256",game.sha256()));
-            var body=new VBox(10);
+            var body=new VBox(guide.single()?5:10);
             if(!inventory.devices().isEmpty()) {
                 var tools=new VBox(8);
                 extra.getChildren().addFirst(tools);
@@ -122,6 +134,11 @@ final class AndroidPreparation {
             }
             populate(body);
             box.getChildren().add(body);
+        }
+        if(guide.single()){
+            box.setSpacing(5);
+            box.getChildren().removeFirst();
+
         }
         var fold=details(t("options"),extra);
         fold.setId("android-alternatives");
@@ -154,6 +171,7 @@ final class AndroidPreparation {
         picker.setValue(selected);
         picker.setOnAction(event->{
             selected=picker.getValue();
+            if(guide.single())guide.simple.forgetApproval();
             notice=failure="";
             diagnostics(tools);
             body.getChildren().clear();
@@ -235,12 +253,23 @@ final class AndroidPreparation {
         if(opened)buttons.getChildren().add(link("android-setup",t("store"),()->store(device)));
         else if(!action.getId().equals("guide-android"))
             buttons.getChildren().add(link("guide-android",guide.t("detect"),this::prepare));
+        if(step==Step.SETUP || step==Step.UPDATE)
+            buttons.getChildren().add(link("android-release",guide.simple.t("alternative"),()->{
+                int ticket=generation;
+                if(NetworkControls.confirm(ui,guide.simple.t("alternative"),guide.simple.t("releaseConsent").formatted(label(device)),false)
+                    && ticket==generation && device==selected)
+                    check("opening","storeOpened","storeError",d->d.openRelease(device.serial()));
+            }));
         body.getChildren().add(buttons);
     }
 
     private Button start(VBox body,Device device) {
         var recording=monitor.recording();
-        var button=primary("guide-start",t("start"),()->monitor.startAndroid(device,recording.raw()));
+        var button=primary("guide-start",t("start"),()->{
+            if(guide.single())guide.simple.grant("ANDROID",List.of(device,game.packageName()),
+                    label(device)+" · "+game.packageName(),recording.raw());
+            monitor.startAndroid(device,recording.raw());
+        });
         if(game.different(device.game())) {
             var accept=new CheckBox(t("different"));
             accept.setId("android-version-consent");

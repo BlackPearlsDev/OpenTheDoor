@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Simple workspace · 00.9.3
+
+Use [the acceptance matrix](DELIVERY_00_9_3.md) and [the new scenarios](USABILITY_TESTS.md). Run `scripts/validation/Test-Simple.ps1` with `-Mode windows` and `-Mode english` against the portable application. The loopback client is generated for the test. The dropped PE is never executed. Android simulation uses the generated lab APK. Device and Nox transport checks require the explicit local lab modes. Keep independent pass criteria for device discovery, transport, synthetic packets and live per-app filtering. Do not infer consent from a stored project or a successful device test. The previous scenarios now use the optional tutorial.
+
 ## Guided acceptance · 00.9.1
 
 Run [A–H and the Nova example](USABILITY_TESTS.md) against the fresh release classes with JDK 21. Use [the visual audit](UX_BEFORE_AFTER.md) for before and after comparisons. Check the first communication, diagnostic, return to the same event, keyboard and project switch. A functional failure or an unclear primary action blocks the release.

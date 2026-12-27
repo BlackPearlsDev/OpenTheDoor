@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0-dev.9.3 · 2026-12-27 · Phase 00.9.3
+
+- Replaced the default seven-step workflow with one message list, content panel and plain console. Kept the guided tour, sidebar and expert tools.
+- Added read-only, bounded automatic analysis of saved events and streams, validated profile matching, private session history and a filtered local Codex export.
+- Added explicit Android release-page fallback, repeat-scope checks and Windows and Nox lab journeys. Per-app validation remains open for this build.
+
 ## 3.0.0-dev.9.2 · 2026-12-27 · Phase 00.9.2
 
 - Android preparation checks the actual device, game version and capture component. It offers confirmed single-APK installation and the official provider page. PCAP and PCAPNG imports are secondary.

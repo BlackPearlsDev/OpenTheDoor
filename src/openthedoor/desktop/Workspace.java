@@ -63,6 +63,12 @@ final class Workspace implements AutoCloseable {
     final SaveProgress saving = new SaveProgress(this, root);
     private final BorderPane main = new BorderPane();
     private final TextArea console = new TextArea();
+    private final TextArea simpleLog = new TextArea();
+    private TextArea displayedLog;
+    void message(String text){
+        if(simpleLog.getLength()>12000)simpleLog.deleteText(0,3000);
+        simpleLog.appendText(LocalTime.now().format(CLOCK)+"    "+text+"\n");
+    }
     private final Image icon = new Image(getClass().getResource("/openthedoor/ui/app-icon.png").toExternalForm());
     private int refreshTicks;
     private final Timeline timer = new Timeline(new KeyFrame(Duration.seconds(1), e -> tick()));
@@ -90,7 +96,7 @@ final class Workspace implements AutoCloseable {
         servers=new ServerPane(this);
         layout=new DesktopLayout(preferences,io,()->log(t("prefError")));
         expert=layout.flag("expert",false);
-        collapsed=layout.flag("consoleHidden",!expert);
+        collapsed=layout.flag("consoleHidden",false);
     }
 
     void show() {
@@ -116,14 +122,19 @@ final class Workspace implements AutoCloseable {
         console.setMinHeight(26);
         console.getStyleClass().add("console");
         clear.getStyleClass().add("link");
-        clear.disableProperty().bind(console.textProperty().isEmpty());
-        clear.setOnAction(e -> console.clear());
+        simpleLog.setId("simple-console");
+        simpleLog.setEditable(false);
+        simpleLog.setWrapText(true);
+        simpleLog.setMinHeight(26);
+        simpleLog.getStyleClass().add("console");
+        VBox.setVgrow(simpleLog,Priority.ALWAYS);
+        clear.setOnAction(e -> displayedLog.clear());
         activity.getStyleClass().add("eyebrow");
         busy.getStyleClass().add("muted");
         toggleLog.setId("toggleConsole");
         var tools = row(10, activity, busy, space(), clear, toggleLog);
         tools.setPadding(new Insets(2, 16, 0, 24));
-        logs.getChildren().setAll(tools, console);
+        logs.getChildren().setAll(tools, console, simpleLog);
         logs.getStyleClass().add("logs");
         VBox.setVgrow(console, Priority.ALWAYS);
         main.setPadding(new Insets(22, 26, 22, 26));
@@ -158,9 +169,18 @@ final class Workspace implements AutoCloseable {
     }
 
     private void consoleStyle() {
-        toggleLog.setText(t(collapsed?"showConsole":"hideConsole"));
-        console.setVisible(!collapsed);
-        console.setManaged(!collapsed);
+        toggleLog.setText(onGuide() && guide.single()?guide.simple.t(collapsed?"expand":"collapse"):t(collapsed?"showConsole":"hideConsole"));
+        var area=onGuide() && guide.single()?simpleLog:console;
+        if(displayedLog!=area){
+            displayedLog=area;
+            var other=area==simpleLog?console:simpleLog;
+            other.setVisible(false);
+            other.setManaged(false);
+            clear.disableProperty().unbind();
+            clear.disableProperty().bind(area.textProperty().isEmpty());
+        }
+        area.setVisible(!collapsed);
+        area.setManaged(!collapsed);
         logs.setMinHeight(collapsed ? 32 : 72);
         logs.setMaxHeight(collapsed ? 32 : Double.MAX_VALUE);
         mainSplit.setDividerPositions(collapsed ? 1 : layout.dimension("console",.86,.22,.97));
@@ -275,6 +295,7 @@ final class Workspace implements AutoCloseable {
         if (project == null || !project.database().equals(selected.database())) {
             analyzer.reset();
             console.clear();
+            simpleLog.clear();
         }
         setProjectDetails(selected);
         listener.onProjectChanged();
@@ -383,7 +404,9 @@ final class Workspace implements AutoCloseable {
     }
     private void switchView() {
         mode(!expert);
-        if (!expert && guide.hasSource() && page.equals("inspector")) guide.dashboard();
+        if(!expert && guide.single())guide.simple.refreshProfiles();
+        if (!expert && guide.single() && (guide.hasSource() || guide.active())) guided();
+        else if (!expert && guide.hasSource() && page.equals("inspector")) guide.dashboard();
         else {
             if(easy() && page.equals("analysis"))guide.fromExpert(analyzer.result());
             move(page);
@@ -404,6 +427,7 @@ final class Workspace implements AutoCloseable {
         move("overview");
     }
     private void move(String id) {
+        if(!onGuide() || !id.equals("overview") && !id.equals("analysis"))guide.simple.cancelIntent();
         if (page.equals("inspector")) inspector.deactivate();
         if(page.equals("lab")) lab.deactivate(!id.equals("lab"));
         page = id;
@@ -431,9 +455,21 @@ final class Workspace implements AutoCloseable {
         mode.setId("guide-mode");
         mode.setTooltip(new Tooltip(guide.t(expert?"simpleHelp":"expertHelp")));
         String guideLabel=guide.t(guide.active()?"live":"return");
-        var back=button((page.equals("inspector") && expert?"6 / 7   ·   ":"")+guideLabel,guide::resume,"compact","project-name");
+        var back=button(guide.single()?guide.simple.t("back"):guideLabel,guide::resume,"compact","project-name");
         back.setId("guide-return");
+        boolean simple=onGuide() && guide.single();
+        if((displayedLog==simpleLog)!=simple)consoleStyle();
+        activity.setText(simple?guide.simple.t("console"):t("activity"));
         var tools=row(9,heading,space());
+        if(ready && onGuide()){
+            if(simple) tools.getChildren().add(guide.simple.sessions());
+            var toggle=button(guide.simple.t(simple?"tutorial":"back"),guide::toggleTutorial,"link","compact");
+            toggle.setId("simple-tutorial");
+            toggle.setDisable(guide.active() || analyzer.busy());
+            toggle.visibleProperty().bind(main.widthProperty().greaterThan(820));
+            toggle.managedProperty().bind(toggle.visibleProperty());
+            tools.getChildren().add(toggle);
+        }
         if (ready && !onGuide() && (guide.active() || expert && guide.hasSource())) tools.getChildren().add(back);
         tools.getChildren().add(active);
         if (expert) {
@@ -457,6 +493,12 @@ final class Workspace implements AutoCloseable {
         warning.setText(store != null && store.unavailableProjects() > 0 ? t("unreadableProjects") + " " + store.unavailableProjects() : "");
         if (!warning.getText().isEmpty()) header.getChildren().add(warning);
         header.setPadding(new Insets(0, 0, inspecting ? 8 : 16, 0));
+        if(simple){
+            heading.setText(guide.simple.t("title"));
+            main.setPadding(new Insets(10,18,6,18));
+            header.setPadding(new Insets(0,0,9,0));
+            heading.setStyle("-fx-font-size: 22px;");
+        }
         main.setTop(header);
         if (!ready) {
             main.setCenter(switching ? row(12,new ProgressIndicator(),note(t("openingWorkspace")))
@@ -593,6 +635,7 @@ final class Workspace implements AutoCloseable {
         closed = true;
         timer.stop();
         layout.close();
+        guide.simple.close();
         inspector.deactivate();
         lab.reset();
         servers.tools.cancelStartup();

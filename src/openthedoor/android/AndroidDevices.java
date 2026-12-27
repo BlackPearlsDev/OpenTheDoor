@@ -194,8 +194,17 @@ public class AndroidDevices {
     public void openStore(String serial) throws IOException {
         var selected = inspect(serial, STORE);
         if (!selected.online()) throw new IOException("ADB_OFFLINE");
-        String action = "am start -a android.intent.action.VIEW -d ";
         if (selected.game().installed() && opened(adb.playStore(serial))) return;
+        releasePage(serial);
+    }
+
+    /** Explicit alternative if the store opened but installation did not succeed. */
+    public void openRelease(String serial) throws IOException {
+        if (!inspect(serial, STORE).online()) throw new IOException("ADB_OFFLINE");
+        releasePage(serial);
+    }
+    private void releasePage(String serial) throws IOException {
+        String action = "am start -a android.intent.action.VIEW -d ";
         if (!opened(adb.shell(serial, action + "https://github.com/emanuele-f/PCAPdroid/releases/latest")))
             throw new IOException("STORE_UNAVAILABLE");
     }

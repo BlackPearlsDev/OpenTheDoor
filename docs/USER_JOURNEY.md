@@ -1,4 +1,6 @@
-# OpenTheDoor · Du client au premier message
+# OpenTheDoor · Parcours guidé facultatif
+
+Depuis la version 3.0.0-dev.9.3, [Mes messages](SIMPLE_WORKSPACE.md) ouvre directement la liste, la lecture et la console. **Analyser et observer** automatise la préparation. Les étapes ci-dessous restent accessibles via **Parcours guidé**.
 
 Le bouton du haut ouvre le projet courant. Le second permet de changer de mode. Les rubriques à gauche conservent leur place. Le journal en bas peut être ouvert ou réduit. Faites glisser sa bordure pour ajuster sa hauteur.
 

@@ -1,4 +1,8 @@
-# Avant et après · OpenTheDoor 00.9.1
+# Avant et après · OpenTheDoor 00.9.3
+
+[Comparer les écrans de 00.9.2 et 00.9.3 hors ligne](ux/00.9.3/index.html). Les deux premières vues montrent le même scénario Android simulé. Le direct présente maintenant quatre messages à partir des dix trames enregistrées. Une sélection suffit pour lire le contenu disponible sous la liste. Les vues Windows et le message du terminal Nox utilisent des données de laboratoire. [Mesures et limites](DELIVERY_00_9_3.md).
+
+## Référence historique 00.9.1
 
 [Ouvrir la comparaison interactive hors ligne](ux/00.9.1/index.html) pour passer d’une version à l’autre au même emplacement. Les liens suivants ouvrent les captures originales. Toutes les images par rubrique utilisent la même langue, le même thème, la même taille de fenêtre et un projet synthétique vide.
 

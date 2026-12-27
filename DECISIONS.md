@@ -1,7 +1,10 @@
-# Décisions techniques · 00.1 à 00.9.2
+# Décisions techniques · 00.1 à 00.9.3
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.9.3 · Écran unique | Un clic enchaîne l’analyse et la préparation. Un accord récent peut être réutilisé après vérification du même périmètre. Le guide est facultatif. |
+| 00.9.3 · Lecture | [Vue dérivée](docs/AUTOMATIC_PACKET_ANALYSIS.md) hors du réseau et de JavaFX. Les paquets originaux, le sens observé et les fragments restent distincts. |
+| 00.9.3 · Données | Historique privé par source. Export simple filtré distinct de V8. Aucune migration. |
 | 00.9.2 · Android | Une sonde de liaison distingue l’accès ADB de la réception. La demande à PCAPdroid cible un package via son API publique. L’autorisation et l’exécution du jeu restent humaines. [Alternatives](docs/EMULATOR_COMPATIBILITY.md) |
 | 00.9.2 · Persistance | Flux PCAP sur TCP local, limites du direct et preuve par identifiant de capture. L’empreinte du transport et le package demandé restent dans le projet. Un paquet seul ne prouve pas l’application. |
 | 00.9.2 · Recette | Les trames synthétiques, le trafic réseau du laboratoire et l’observation d’une application ont des verdicts distincts. [Validation](docs/ANDROID_CAPTURE_VALIDATION.md) |

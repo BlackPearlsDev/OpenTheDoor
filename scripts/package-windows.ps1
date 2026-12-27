@@ -84,7 +84,8 @@ try {
     Copy-Item -LiteralPath 'mocks/default.json' -Destination "$image/mocks"
     [void][IO.Directory]::CreateDirectory((Join-Path $image 'docs/examples'))
     Copy-Item -LiteralPath 'docs/examples/discovery-client.json','docs/examples/orbite-server.json','docs/examples/scenario.schema.json' -Destination "$image/docs/examples"
-    Copy-Item -LiteralPath 'docs/ANDROID_LIVE_CAPTURE.md','docs/EMULATOR_COMPATIBILITY.md' -Destination "$image/docs"
+    Copy-Item -LiteralPath 'docs/PROTOCOL_ENGINE.md','docs/STREAM_INTEGRITY.md','docs/PACKET_INSPECTOR.md','docs/DECODER_CAPABILITIES.md' -Destination "$image/docs"
+    Copy-Item -LiteralPath 'docs/SIMPLE_WORKSPACE.md','docs/AUTOMATIC_PACKET_ANALYSIS.md','docs/ANDROID_LIVE_CAPTURE.md','docs/EMULATOR_COMPATIBILITY.md' -Destination "$image/docs"
     Copy-Item -LiteralPath 'docs/QUICK_START_FR.md','docs/QUICK_START_EN.md','docs/USER_JOURNEY.md','docs/INVESTIGATION_PLANNER.md','docs/GUIDED_INVESTIGATION.md','docs/SUPPORTED_FORMATS.md','docs/TLS_CONFIGURATION.md','docs/CAPTURE_PRIVACY.md' -Destination "$image/docs"
     Copy-Item -LiteralPath 'docs/USER_GUIDE_EN.md','docs/USER_GUIDE_FR.md','docs/PACKET_INSPECTOR_USER_GUIDE.md','docs/PROTOCOL_LAB_USER_GUIDE_FR.md','docs/PROTOCOL_DEFINITION_FORMAT.md','docs/PROTOCOL_LAB.md','docs/PROTOCOL_DESIGNER.md','docs/SUPPORTED_DECODERS.md','docs/FRAMING_ENGINE.md','docs/DECODER_ENGINE.md','docs/ENCODER_ENGINE.md','docs/PROTOCOL_VALIDATION.md','docs/CODEX_V7.md','docs/CLI_REFERENCE.md','docs/LAB_MIGRATION.md' -Destination "$image/docs"
     Copy-Item -LiteralPath 'docs/SERVER_BUILDER_USER_GUIDE_FR.md','docs/VISUAL_SERVER_BUILDER.md','docs/SCENARIO_ENGINE.md','docs/SCENARIO_DEFINITION_FORMAT.md','docs/SCENARIO_NODE_REFERENCE.md','docs/STATE_MACHINE_ENGINE.md','docs/SESSION_CONTEXT.md','docs/SCENARIO_TESTING.md','docs/SCENARIO_TRANSPORTS.md','docs/SERVER_EXPORTER.md','docs/SERVER_MIGRATION.md','docs/CODEX_V8.md','docs/SERVER_BENCHMARKS.md' -Destination "$image/docs"

@@ -1,34 +1,24 @@
-# OpenTheDoor · Vos premiers messages
+# Lire les messages de son jeu
 
-Décompressez le ZIP entier et ouvrez **OpenTheDoor.exe**. Java est inclus. Si l’interface est en anglais, cliquez sur **Français** en bas à gauche. Restez en mode simple.
+Décompressez l’archive complète et ouvrez **OpenTheDoor.exe**. Java est inclus. Choisissez **Français** en bas à gauche si besoin. Dans **Vue d’ensemble**, le mode simple affiche **Mes messages**.
 
-## Avec votre jeu
+1. Déposez l’APK, l’EXE ou le dossier du jeu en haut de la fenêtre. Cliquez sur **Analyser et observer**. OpenTheDoor examine le client sur votre PC sans le lancer.
+2. À la première observation, vérifiez l’application et l’appareil, ou l’adresse et le port proposés. Pour lire le contenu, choisissez **Analyse approfondie des messages**. Ce choix conserve dans votre projet les octets accessibles, qui peuvent être privés. **Informations de connexion** conserve seulement les renseignements sur les échanges. Un contenu écarté ne pourra pas être récupéré après coup.
+3. Démarrez uniquement si vous avez l’autorisation d’observer la cible affichée. Attendez l’invitation dans la console, puis lancez le jeu vous-même et faites une action en ligne.
+4. Cliquez sur une ligne. Le contenu disponible s’affiche en dessous. Un bloc inconnu peut apparaître en hexadécimal. Un échange chiffré reste protégé. Cliquez sur **Arrêter** à la fin.
 
-1. **Déposez un fichier** dans la zone centrale ou cliquez sur **Choisir un fichier**. Pour un dossier, sélectionnez le fichier qui lance le jeu. Le projet en haut à droite recevra les résultats.
-2. Cliquez sur **Analyser mon jeu**. Le jeu reste fermé. Lisez les adresses trouvées et les points encore inconnus.
-3. Cliquez sur **Observer ce client**. Vérifiez le périmètre proposé et votre autorisation.
-4. Si le plan est prêt, cliquez sur **Démarrer l’observation**. Attendez l’indication de démarrage, lancez le jeu vous-même et faites une action en ligne.
-5. Sélectionnez une ligne pour l’examiner. **Retour au direct** vous ramène au suivi. Cliquez sur **Arrêter l’observation** à la fin.
+**Nouvel essai** réutilise en un clic le périmètre et le mode de conservation affichés tant qu’ils restent autorisés dans la fenêtre courante. **Modifier** permet de les revoir. Une autre cible ou une nouvelle ouverture du logiciel nécessite une confirmation. **Essais précédents** rouvre une observation sans redémarrer le réseau.
 
-| Proposition | Votre action |
-| --- | --- |
-| Recevoir sur ce PC | Vérifiez que le jeu est déjà réglé pour envoyer ses messages à cette écoute. |
-| Observer les échanges existants | Vérifiez la connexion proposée. D’autres applications peuvent utiliser la même adresse ou le même port. |
-| Jeu Android | Sélectionnez votre émulateur. Vérifiez le jeu installé et suivez le bouton proposé. Les enregistrements existants restent dans le volet replié. |
-| Aucun message | Cliquez sur **Faire un diagnostic**. Contrôlez l’état affiché et les réglages du jeu. |
+## Avec Nox
 
-**Informations de connexion** conserve les adresses, ports, volumes et noms visibles. Pour étudier un protocole, choisissez **Analyse approfondie des messages** avant le départ. Ce choix autorise la conservation de données privées dans le projet. Le chiffrement reste actif.
+Démarrez Nox. Si nécessaire, choisissez **Vérifier mes émulateurs**, puis sélectionnez le bon appareil. Contrôlez le nom du package et la version. Si le jeu manque, **Installer mon jeu** nécessite une confirmation. Pour un XAPK, installez la version complète par sa source officielle.
 
-## Avec NoxPlayer
+Si PCAPdroid manque, utilisez **Configurer l’observation Android** puis confirmez l’installation dans Android. Si la boutique échoue, **Sans Google Play** ouvre la publication officielle sur GitHub après votre accord. Revenez dans OpenTheDoor et vérifiez de nouveau l’émulateur.
 
-Lancez Nox et choisissez **Vérifier mes émulateurs** si nécessaire. Si le jeu manque, **Installer mon jeu** présente le fichier et l’appareil pour confirmation. **Configurer l’observation Android** ouvre, avec votre accord, la page officielle de PCAPdroid. Dans Android, choisissez **Installer**, puis revenez vérifier l’émulateur.
+Utilisez un appareil de test autorisé sans VPN concurrent, blocage ou redirection active. Cliquez sur **Démarrer l’observation de mon jeu**. Touchez **Autoriser** dans PCAPdroid puis **OK** si Android demande un VPN local. Attendez le signal avant de lancer le jeu. À l’arrêt, confirmez si nécessaire et vérifiez que le VPN est fermé. Aucun fichier réseau à transférer.
 
-Sur une instance de test sans VPN concurrent, règle de blocage ou redirection, cliquez sur **Démarrer l’observation de mon jeu**. Touchez **Autoriser** dans PCAPdroid puis **OK** si Android demande un VPN local. Attendez l’invitation avant de lancer votre jeu. Confirmez aussi l’arrêt si Android le demande.
+## Si la liste est vide
 
-Dans **Autres méthodes et détails du fichier**, **Vérifier la liaison avec ce PC** fait un test local sans capter le jeu. [Guide Android et dépannage](ANDROID_LIVE_CAPTURE.md) · [Compatibilité mesurée](EMULATOR_COMPATIBILITY.md)
+Consultez **Diagnostic** pendant l’observation. Une écoute locale reçoit ce que le client envoie déjà à ce PC. Une observation Windows sur une carte peut voir plusieurs applications partageant la même destination. **Paquets bruts** permet de vérifier tous les éléments enregistrés. Pour un essai sans jeu, choisissez **Essayer la démo** à l’accueil. Les données de cet exemple sont fictives.
 
-## Essayer sans jeu
-
-**Essayer une démonstration → Analyser mon jeu → Observer ce client → Démarrer l’observation**. Le client intégré envoie un message fictif de 10 octets sur ce PC. Après l’arrêt, **Aller plus loin** permet d’étudier Nova puis de créer un serveur de test.
-
-À la réouverture, cliquez sur **Reprendre le projet**. Aucune écoute ne redémarre seule. [Guide complet](USER_GUIDE_FR.md)
+[Guide de l’écran](SIMPLE_WORKSPACE.md) · [Android](ANDROID_LIVE_CAPTURE.md) · [Guide complet](USER_GUIDE_FR.md)

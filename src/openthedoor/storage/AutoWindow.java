@@ -1,0 +1,138 @@
+package openthedoor.storage;
+
+import java.io.IOException;
+import java.sql.*;
+import java.util.*;
+import openthedoor.storage.InspectionService.Source;
+import static openthedoor.storage.Database.*;
+
+/** One short read snapshot of committed events, never a second subscription to the receiver. */
+record AutoWindow(List<Item> items, boolean incomplete, boolean clipped, AutoProfiles profiles) {
+    static final int LIMIT = 512;
+    static final int BLOCK = 1 << 20;
+    private static final String FRAMES = """
+        SELECT p.seq, p.at, p.flow, p.transport, p.size, p.original, p.position, p.section, p.iface, p.vlan,
+          p.dst, p.dport, p.sport, p.app, f.app flow_app, i.link,
+          CASE WHEN f.id IS NULL THEN 'UNKNOWN'
+               WHEN p.src=f.src AND p.sport=f.sport THEN 'FORWARD' ELSE 'REVERSE' END direction,
+          CASE WHEN length(p.body)<=1048576 THEN p.body END body
+        FROM capture_packets p
+        JOIN capture_interfaces i USING(capture,section,iface)
+        LEFT JOIN capture_flows f ON f.capture=p.capture AND f.id=p.flow
+        WHERE p.capture=? ORDER BY p.seq DESC LIMIT ?""";
+    private static final String EVENTS = """
+        SELECT e.seq,e.at,e.connection_id flow,e.size,e.direction,e.kind,s.mode,substr(d.metadata,1,16) meta,
+               coalesce(l.transport,'') transport,coalesce(l.host,'') host,l.port,
+               coalesce(peer.local,'') local,coalesce(peer.remote,'') remote,
+               CASE WHEN length(e.payload)<=1048576 THEN e.payload END body
+        FROM network_events e JOIN sessions s ON s.id=e.session_id
+        LEFT JOIN listener_sessions l ON l.session_id=e.session_id
+        LEFT JOIN peer_details peer ON peer.session_id=e.session_id AND peer.id=e.connection_id
+        LEFT JOIN event_details d ON d.session_id=e.session_id AND d.seq=e.seq
+        WHERE e.session_id=? ORDER BY e.seq DESC LIMIT ?""";
+
+    record Item(long seq, long flow, Long time, String direction, String destination, String transport,
+                String hint, int size, int link, int original, String point, byte[] bytes, String issue, String summary) {
+        boolean reverse() { return direction.equals("REVERSE") || direction.equals("SENT"); }
+    }
+
+    private static String endpoint(String host,int port) {
+        if (host == null || host.isBlank()) return "";
+        if (port < 0) return host;
+        return (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
+    }
+
+    private static Item frame(ResultSet r, InspectionService.Bytes input, int size, Long time)
+            throws SQLException, IOException {
+        String transport = r.getString("transport");
+        String hint = r.getString("flow_app");
+        if (hint == null || hint.isEmpty()) hint = r.getString("app");
+        if (r.getInt("dport") == 53 || r.getInt("sport") == 53) {
+            if (!"TLS".equals(hint)) hint = transport.equals("TCP") ? "DNS_TCP" : "DNS";
+        }
+        // A flow-level upgrade indicator alone does not establish a WebSocket frame boundary.
+        if (hint.isEmpty() || hint.equals("WEBSOCKET")) hint = transport;
+        String point = r.getInt("section") + "/" + r.getInt("iface") + "/" + r.getString("vlan");
+        byte[] bytes = input != null && size <= BLOCK ? input.part(r,size) : null;
+        return new Item(r.getLong("seq"), r.getLong("flow"), time, r.getString("direction"),
+                endpoint(r.getString("dst"),r.getInt("dport")), transport, hint, size,
+                r.getInt("link"), r.getInt("original"), point, bytes, size > BLOCK ? "TRUNCATED" : "NO_BYTES","");
+    }
+
+    private static Item event(ResultSet r, boolean raw, int size, Long time) throws SQLException {
+        String direction = switch (r.getString("direction")) {
+            case "CLIENT_TO_SERVER", "CLIENT_TO_LISTENER", "HTTP_REQUEST" -> "RECEIVED";
+            case "SERVER_TO_CLIENT", "HTTP_RESPONSE" -> "SENT";
+            default -> "UNKNOWN";
+        };
+        String destination = r.getString(direction.equals("SENT") ? "remote" : "local");
+        if (destination.startsWith("/")) destination=destination.substring(1);
+        if (destination.isEmpty() && direction.equals("RECEIVED"))
+            destination = endpoint(r.getString("host"),r.getInt("port"));
+        String transport = r.getString("transport");
+        if (transport.isEmpty()) transport = switch (r.getString("mode")) {
+            case "tcp-listen", "tcp-proxy" -> "TCP";
+            case "http-listen" -> "HTTP";
+            default -> "UNKNOWN";
+        };
+        // HTTPS/WSS listeners log their own application payloads after transport handling.
+        String hint = transport.equals("TCP") || transport.equals("UDP") ? transport : "UNKNOWN";
+        byte[] bytes = raw && size <= BLOCK ? r.getBytes("body") : null;
+        if (bytes != null && bytes.length != size) bytes = null;
+        String summary = "";
+        String[] parts = Objects.toString(r.getString("meta"),"").split(" ",3);
+        if ("HTTP_REQUEST".equals(r.getString("kind")) && openthedoor.network.MockRoute.METHODS.contains(parts[0]))
+            summary = parts[0];
+        if ("HTTP_RESPONSE".equals(r.getString("kind")) && parts.length>1 && parts[0].equals("HTTP/1.1")
+                && parts[1].matches("[1-5][0-9]{2}")) summary = "HTTP "+parts[1];
+        return new Item(r.getLong("seq"), r.getLong("flow"), time, direction, destination, transport, hint,
+                size, -1, size, "", bytes, size > BLOCK ? "TRUNCATED" : "NO_BYTES",summary);
+    }
+
+    static AutoWindow read(ProjectStore store, Project project, Source source) throws Exception {
+        try (var db = store.connect(project)) {
+            db.setAutoCommit(false);
+            boolean capture = source.capture();
+            String sql = capture ? """
+                    SELECT keep_bytes OR (source='FILE' AND length(digest)=64 AND issue<>'CHANGED' AND state<>'ACTIVE'),
+                      incomplete+rejected+coalesce(dropped,0)>0 FROM captures WHERE id=?""" : """
+                    SELECT raw, incomplete+rejected>0 OR status NOT IN ('COMPLETE','ACTIVE')
+                    FROM sessions WHERE id=?""";
+            boolean raw, incomplete;
+            try (var q=prepare(db,sql,source.id()); var result=q.executeQuery()) {
+                if (!result.next()) throw new IOException("MISSING");
+                raw = result.getBoolean(1);
+                incomplete = result.getBoolean(2);
+            }
+            boolean clipped = false;
+            var items = new ArrayList<Item>();
+            long previous = 0;
+            int budget = BLOCK * 2;
+            try (var input = capture && raw ? new InspectionService.Bytes(db,source,()->false) : null;
+                 var q = prepare(db,capture ? FRAMES : EVENTS,source.id(),LIMIT + 1);
+                 var result = q.executeQuery()) {
+                while (result.next()) {
+                    InspectionService.check(()->false);
+                    int size = result.getInt("size");
+                    if (size < 0) throw new IOException("SIZE");
+                    if (items.size() >= LIMIT || (raw && size <= BLOCK && size > budget)) {
+                        clipped = true;
+                        break;
+                    }
+                    Long at = result.getObject("at") == null ? null : result.getLong("at");
+                    var item = capture ? frame(result,input,size,at) : event(result,raw,size,at);
+                    if (previous != 0 && previous != item.seq + 1) incomplete = true;
+                    if (raw && item.bytes == null && size > 0) incomplete = true;
+                    previous = item.seq;
+                    if (item.bytes != null) budget -= item.bytes.length;
+                    items.add(item);
+                }
+                if (input != null) input.verify();
+            }
+            AutoProfiles profiles = AutoProfiles.read(db,source,project.id(),items);
+            db.rollback();
+            Collections.reverse(items);
+            return new AutoWindow(List.copyOf(items), incomplete, clipped, profiles);
+        }
+    }
+}
