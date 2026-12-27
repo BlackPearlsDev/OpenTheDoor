@@ -39,6 +39,18 @@ public record ListenerConfig(String id,String name,String description,Transport 
         return new ListenerConfig(UUID.randomUUID().toString(),transport+" "+port,"",transport,"127.0.0.1",
                 port,60,64,1048576,true,"/ws",List.of(),404,"","","AUTO");
     }
+    private static final String NOVA="OpenTheDoor · Nova DEMO";
+    public static ListenerConfig novaDemo(){
+        return novaDemo(UUID.randomUUID().toString());
+    }
+    private static ListenerConfig novaDemo(String id){
+        return new ListenerConfig(id,NOVA,NOVA,Transport.TCP,"127.0.0.1",
+                0,60,1,1048576,false,"/ws",List.of(),404,"","","AUTO");
+    }
+    /** A role label for this exact template, never a statement about the origin of individual messages. */
+    public boolean isNovaDemo(){
+        return NOVA.equals(name) && NOVA.equals(description) && equals(novaDemo(id));
+    }
     public ListenerConfig copy(String newName){
         return new ListenerConfig(UUID.randomUUID().toString(),newName,description,transport,host,port,timeoutSeconds,
                 maxConnections,maxBytes,echo,route,mocks,fallback,mockDir,certificate,tlsVersion);

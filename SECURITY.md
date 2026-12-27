@@ -1,5 +1,11 @@
 # Security and privacy
 
+## Guided observation · 00.9.1
+
+The current project stores a private bookmark and up to 24 short test outcomes. It can reference a local file, an analysis and one saved source. Restoring a bookmark does not execute a client, read the original file, repeat an external tool approval, start a service or opt in to raw bytes. The private bookmark is excluded from investigation history and Codex V8. Keep project databases and backups private.
+
+The [planner](docs/INVESTIGATION_PLANNER.md) never resolves a server name. A port-based scope may include traffic from other programs. Start only with permission for the displayed scope. The optional Android action contacts an already running local service for counts. The tutorial labels its independent TCP session and transmits synthetic data only on this computer.
+
 OpenTheDoor is for authorized local tests, preservation and interoperability. Use synthetic data wherever possible. Never automate the bypass of identity checks, TLS protections, purchase controls or anti-cheat. No feature changes the system trust store, firewall, hosts file or global network configuration.
 
 The [Protocol Lab](docs/PROTOCOL_LAB.md) trusts neither imported profiles nor synthetic archives. Keep private JSON, ZIP, CSV, Markdown, generated BIN, backups and the shared local library private. Profile metadata and constants may themselves identify a service. Review [V8](docs/CODEX_V8.md) separately. It is the redacted sharing format. No decryption, code execution or network operation is part of the decoder. A local validation result never authorizes replay.

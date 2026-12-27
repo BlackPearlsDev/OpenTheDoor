@@ -130,9 +130,13 @@ final class ProjectsPane {
         dialog.showAndWait().filter(s -> !s.isBlank()).ifPresent(s -> ui.select(() -> create.apply(s.strip())));
     }
 
-    private void edit(Project p) {
+    void edit(Project p) {
         if (!ui.canSwitch()) return;
         var store = ui.store();
+        if(p==null && ui.easy()) {
+            askName("newProject","",title->store.create(title,""));
+            return;
+        }
         var dialog = new Dialog<ButtonType>();
         style(dialog,p == null ? "newProject" : "editProject");
         var name = new TextField(p == null ? "" : p.name());

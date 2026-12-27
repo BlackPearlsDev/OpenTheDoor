@@ -33,6 +33,10 @@ final class LabPane extends LabUi {
         }
         if(leaving)sample=null;
     }
+    void example() {
+        ui.navigate("lab");
+        if(current!=null)current.demo();
+    }
     void open(Slice slice){incoming=slice;section=0;ui.navigate("lab");}
     Node view(){
         if(draft==null)draft=LabService.blank();

@@ -1,4 +1,8 @@
-# OpenTheDoor 3.0.0-dev.9 · Guide Windows
+# OpenTheDoor 3.0.0-dev.9.1 · Guide Windows
+
+**Première utilisation** — [Démarrage en une page](QUICK_START_FR.md). Déposez le jeu, cliquez sur **Analyser mon jeu** puis **Observer ce client**. Vérifiez le périmètre avant **Démarrer l’observation**. L’import d’un APK peut demander un PCAP distinct. [Les sept étapes](USER_JOURNEY.md) expliquent les solutions de repli.
+
+Les procédures détaillées ci-dessous décrivent le **Mode expert**, accessible en haut à droite. En mode simple, le dépôt prépare la lecture et attend votre confirmation.
 
 ## Créer un serveur sans programmation
 

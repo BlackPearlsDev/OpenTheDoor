@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-dev.9.1 · 2026-12-27 · Phase 00.9.1
+
+- Simple mode opens with a game file drop area. A seven-step guide resumes per project and uses the existing scanner, listeners, discovery and inspector.
+- The planner explains the evidence, local or passive scope, limitations, Android import and manual alternatives. Starting, recording message bytes and revealing bytes are separate decisions.
+- All thirteen sections have French and English beginner views. The optional Nova walkthrough uses an actual loopback message and leads to the lab and a server draft.
+- Added visual comparisons and repeatable [journey tests](docs/USABILITY_TESTS.md). Database schema 10 and Codex V8 are unchanged. Plugin work is on hold.
+
 ## 3.0.0-dev.9 · 2026-12-27 · Phase 00.9
 
 - Added the bilingual Servers workspace, guided creation, graph editor, immutable versions, typed variables and session states.

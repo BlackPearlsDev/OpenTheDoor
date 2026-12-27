@@ -23,7 +23,7 @@ public final class Inquiries {
     }
     public List<Revision> history(int offset) {
         return store.query(project,db->rows(db,"""
-                SELECT at,kind,ref,subject,previous,current,detail FROM research_history
+                SELECT at,kind,ref,subject,previous,current,detail FROM research_history WHERE kind<>'GUIDE'
                 ORDER BY at DESC,id DESC LIMIT 100 OFFSET ?""",
                 r->new Revision(r.getLong(1),r.getString(2),r.getLong(3),r.getString(4),r.getString(5),
                         r.getString(6),r.getString(7)),offset));

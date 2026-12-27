@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Guided acceptance · 00.9.1
+
+Run [A–H and the Nova example](USABILITY_TESTS.md) against the fresh release classes with JDK 21. Use [the visual audit](UX_BEFORE_AFTER.md) for before and after comparisons. Check the first communication, diagnostic, return to the same event, keyboard and project switch. A functional failure or an unclear primary action blocks the release.
+
 ## Phase 00.9
 
 Compare all 428 named dev.8 tests, including private CLI filtering. Verify both themes, bilingual forms, graph editing and explicit start/stop in `WorkspaceTest`. Exercise [test vectors](SCENARIO_TESTING.md), profile pinning, deterministic stepping, rollback, six loopback transports, two simultaneous clients, saturation, [migration](SERVER_MIGRATION.md), private round trips and [V8](CODEX_V8.md). Compile the exported project separately and use an independent process and two clients. See the [benchmark commands](SERVER_BENCHMARKS.md). Use fresh synthetic directories and isolated preferences.

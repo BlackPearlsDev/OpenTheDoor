@@ -1,7 +1,10 @@
-# Décisions techniques · 00.1 à 00.8
+# Décisions techniques · 00.1 à 00.9.1
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.9.1 · Parcours | Mode simple par défaut, mêmes services et accès aux outils complets. La recette mesure les actions et exige un contrôle visuel. |
+| 00.9.1 · Réseau | Seul le démarrage explicite autorise le périmètre affiché. La présence d’un port ne prouve aucun trafic. Les observations et la démonstration sont distinguées dès l’enregistrement. |
+| 00.9.1 · Reprise | Un signet privé par projet réutilise le schéma 10. Ni les octets ni le consentement au réseau ne font partie des préférences. |
 | 00.8 · Description | JSON fermé, références antérieures et tailles bornées. Les idées de séquence, de condition et de sous-structure de [Kaitai Struct](https://doc.kaitai.io/user_guide.html) guident la conception. Aucun compilateur, script, import de code ou module KSY chargé. |
 | 00.8 · Source | La lecture du laboratoire suit la persistance. Le flux, la session, l’écoute puis le projet déterminent la priorité des associations. L’analyse du client de test est explicite et séparée. |
 | 00.8 · Révisions | Profils et résultats privés dans le schéma 9. Une copie globale entre projets reçoit un nouvel identifiant à l’import. Les contre-exemples acceptés réfutent le résultat et les doublons ne renforcent pas la validation. Le ZIP V7 omet les noms, constantes, corps, libellés, notes et chemins privés. |

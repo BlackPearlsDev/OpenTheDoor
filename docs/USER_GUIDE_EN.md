@@ -1,4 +1,8 @@
-# OpenTheDoor 3.0.0-dev.9 · Windows guide
+# OpenTheDoor 3.0.0-dev.9.1 · Windows guide
+
+**First use** — [One-page quick start](QUICK_START_EN.md). Drop your game, select **Analyse my game**, then **Observe this client**. Check the scope before **Start observation**. Android may require a separate PCAP.
+
+Use **Expert mode** at the top right for the detailed procedures below. Simple mode waits for confirmation after file selection.
 
 ## Build a local test server
 

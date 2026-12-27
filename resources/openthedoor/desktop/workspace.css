@@ -218,3 +218,114 @@
 .sv-edge { -fx-fill: transparent; -fx-stroke: -soft; -fx-stroke-width: 1.8; }
 .sv-arrow { -fx-fill: -soft; }
 .sv-branch { -fx-font-size: 11px; -fx-background-color: -input; }
+
+/* Guided screens. Keep the existing rail, orange action and light/dark palette. */
+.workspace {
+    -guide-border: #64798d;
+    -guide-focus: #7fdfec;
+    -guide-danger: #ffaba8;
+}
+.workspace.light {
+    -guide-border: #788b9d;
+    -guide-focus: #065984;
+    -guide-danger: #a82527;
+}
+.guide-page { -fx-padding: 4 14 24 4; -fx-font-size: 15px; }
+.guide-card {
+    -fx-background-color: -surface; -fx-background-radius: 8;
+    -fx-border-color: -edge; -fx-border-radius: 8; -fx-padding: 22 24;
+}
+.guide-heading { -fx-font-size: 22px; -fx-font-weight: bold; }
+.guide-text, .guide-intro { -fx-font-size: 15px; -fx-line-spacing: 2; }
+.guide-caption { -fx-font-size: 14px; }
+.label.guide-intro, .label.guide-caption { -fx-text-fill: -soft; }
+.guide-empty { -fx-padding: 26 28; -fx-spacing: 20; }
+.guide-empty .glyph { -fx-stroke: -soft; -fx-scale-x: 1; -fx-scale-y: 1; -fx-translate-y: 5; }
+.button.guide-action {
+    -fx-font-size: 14px; -fx-padding: 9 17; -fx-min-height: 40;
+    -fx-background-radius: 6; -fx-border-radius: 6;
+}
+.button.guide-action.secondary { -fx-border-color: -guide-border; }
+.button.guide-action.primary { -fx-font-size: 15px; -fx-padding: 10 21; }
+.button.guide-action.link { -fx-text-fill: -soft; -fx-padding: 8 10; }
+.button.guide-action.link:hover { -fx-text-fill: -tone; -fx-underline: true; }
+.button.guide-action.danger { -fx-text-fill: -guide-danger; -fx-border-color: -guide-danger; }
+.guide-page .combo-box, .guide-page .text-field {
+    -fx-font-size: 14px; -fx-min-height: 39; -fx-border-color: -guide-border;
+}
+.guide-page .table-view { -fx-fixed-cell-size: 39; -fx-font-size: 14px; }
+.guide-page .table-view .column-header { -fx-size: 38px; }
+.guide-page .table-row-cell:filled:selected { -fx-border-color: -guide-focus; }
+.guide-page .progress-bar > .track { -fx-background-color: -edge; }
+.guide-page .progress-bar > .bar { -fx-background-color: -signal; -fx-background-insets: 0; }
+.guide-details { -fx-text-fill: -tone; -fx-font-size: 14px; }
+.guide-details > .title {
+    -fx-font-size: 14px; -fx-padding: 10 14; -fx-background-color: -rail;
+    -fx-border-color: -edge; -fx-border-radius: 5; -fx-cursor: hand;
+}
+.guide-details > .title:hover { -fx-background-color: -highlight; }
+.guide-details > .title > .arrow-button > .arrow { -fx-background-color: -soft; }
+.guide-details > .content { -fx-background-color: -surface; -fx-border-color: -edge; -fx-padding: 14; }
+.workspace .button.guide-action:focused, .workspace .guide-page .text-field:focused,
+.workspace .guide-page .combo-box:focused, .workspace .guide-details:focused > .title,
+.workspace .guide-page .table-view:focused {
+    -fx-border-color: -guide-focus, -paper; -fx-border-insets: -3, -1;
+    -fx-border-width: 2, 1; -fx-border-radius: 8, 6;
+}
+
+.guide-header { -fx-alignment: center-left; -fx-spacing: 12; }
+.guide-header .label.title { -fx-font-size: 24px; }
+.guide-steps { -fx-spacing: 4; -fx-alignment: center-left; -fx-padding: 2 3 4; }
+.guide-steps .button {
+    -fx-font-weight: normal; -fx-font-size: 13px; -fx-text-fill: -soft;
+    -fx-padding: 8 4; -fx-min-height: 36; -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -edge transparent;
+    -fx-border-width: 0 0 3 0; -fx-border-radius: 0; -fx-background-radius: 3;
+}
+.guide-steps .button:disabled { -fx-opacity: 0.84; -fx-cursor: default; }
+.guide-steps .button:hover { -fx-background-color: -highlight; -fx-text-fill: -tone; }
+.guide-steps .button.done { -fx-border-color: transparent transparent -signal transparent; -fx-text-fill: -tone; }
+.guide-steps .button.current {
+    -fx-text-fill: -current-text; -fx-font-weight: bold; -fx-background-color: -current;
+    -fx-border-color: transparent transparent -action transparent; -fx-opacity: 1;
+}
+.workspace .guide-steps .button:focused { -fx-border-color: -guide-focus; -fx-border-width: 1 1 2 1; }
+.guide-drop {
+    -fx-padding: 34 22; -fx-spacing: 13; -fx-alignment: center;
+    -fx-background-color: -surface; -fx-background-radius: 9;
+    -fx-border-color: -guide-border; -fx-border-radius: 9;
+    -fx-border-style: segments(8, 6); -fx-border-width: 2;
+}
+.guide-drop .glyph.upload { -fx-scale-x: 1.65; -fx-scale-y: 1.65; }
+.guide-drop .label { -fx-alignment: center; -fx-text-alignment: center; }
+.guide-drop .flow-pane { -fx-alignment: center; }
+.guide-drop.guide-over, .guide-drop:focused, .guide-card.guide-over {
+    -fx-border-color: -current-text; -fx-background-color: -current; -fx-border-style: solid;
+}
+.label.guide-hero { -fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: -tone; }
+.guide-status {
+    -fx-padding: 10 14; -fx-background-color: -surface;
+    -fx-border-color: transparent transparent transparent -signal; -fx-border-width: 0 0 0 3;
+}
+.guide-metric { -fx-font-size: 20px; -fx-font-weight: bold; }
+.guide-error { -fx-text-fill: -guide-danger; -fx-font-size: 15px; -fx-font-weight: bold; }
+.guide-page .check-box { -fx-padding: 4 0; -fx-cursor: hand; }
+.guide-page .check-box > .box {
+    -fx-background-color: -input; -fx-background-radius: 4;
+    -fx-border-color: -guide-border; -fx-border-radius: 4;
+}
+.guide-page .check-box:selected > .box > .mark { -fx-background-color: -tone; }
+.guide-page .check-box:focused > .box { -fx-border-color: -guide-focus; -fx-border-width: 2; }
+.guide-page .guide-details > .title > .text { -fx-fill: -tone; }
+.workspace .button.guide-action:disabled { -fx-opacity: 0.70; }
+.guide-scroll:tall .guide-page { -fx-padding: 28 14 36 4; -fx-spacing: 24; -fx-max-width: 1200; }
+.guide-scroll:tall .guide-card { -fx-padding: 32 36; -fx-spacing: 18; }
+.guide-scroll:tall .guide-drop { -fx-min-height: 390; -fx-spacing: 22; }
+.guide-scroll:tall .guide-drop .glyph.upload { -fx-scale-x: 2; -fx-scale-y: 2; }
+.guide-scroll:tall .label.guide-hero { -fx-font-size: 31px; }
+.guide-scroll:tall .guide-drop .guide-intro { -fx-font-size: 17px; }
+.guide-scroll:tall .guide-drop .guide-caption { -fx-font-size: 15px; }
+.guide-scroll:tall .guide-drop .button.primary { -fx-font-size: 16px; -fx-padding: 12 24; }
+.guide-scroll:extra-tall .guide-page { -fx-padding: 54 14 42 4; -fx-max-width: 1320; }
+.guide-scroll:extra-tall .guide-drop { -fx-min-height: 520; -fx-spacing: 28; }
+.guide-scroll:extra-tall .label.guide-hero { -fx-font-size: 34px; }

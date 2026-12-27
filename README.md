@@ -1,14 +1,18 @@
 # OpenTheDoor
 
-**3.0.0-dev.9 · Phase 00.9 · Windows x64**
+**3.0.0-dev.9.1 · Phase 00.9.1 · Windows x64**
 
 A local workbench for authorized game preservation and interoperability experiments. Created by Black Pearl. [MIT license](LICENSE).
 
-[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_9.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
+[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_9_1.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
 
 ## Run the portable build
 
-Extract the complete ZIP and double-click **OpenTheDoor.exe**. Java is included. Choose **Overview → Try an example** for a loopback TCP echo, then open **Network monitor** to compare received and sent data or start another listener. Select **Try a sample** to analyze a generated archive offline. **Français** switches the desktop language. ADB and Npcap are optional. No service, account or network capture is needed.
+Extract the complete ZIP and double-click **OpenTheDoor.exe**. Java is included. Select **Français** to switch languages. Drop a game file and choose **Analyse my game**. Check **Observe this client → Start observation** when a supported method is ready. An Android file may need a separate PCAP. An unknown transport leads to further checks. No imported game is executed.
+
+[Premiers pas](docs/QUICK_START_FR.md) · [Quick start](docs/QUICK_START_EN.md) · [Visual comparison](docs/UX_BEFORE_AFTER.md) · [User journeys](docs/USABILITY_TESTS.md)
+
+**Try a demo** uses a generated archive, a local TCP message and the inspector. Use **Expert mode** at the top right for the advanced instructions below.
 
 This development package is built locally under `out/`. No release has been published by this work. In a source checkout, use JDK 21 and `build.bat`, then `OpenTheDoor.bat`. A regular build produces `target/OpenTheDoor.jar` alongside `target/lib/`. The batch launcher prefers the isolated `target/windows-release` build when present. The JAR and library at the repository root are historical artifacts and should not be used for 3.x.
 
@@ -36,7 +40,7 @@ Analyze [the sample settings](docs/examples/discovery-client.json), then open **
 - Analyze local files, nested archives, Android splits, DEX, Java class files, ELF, PE, managed assemblies and selected Unity metadata layouts. Check the [format matrix](docs/SUPPORTED_FORMATS.md) and [engine evidence](docs/ENGINE_DETECTION.md) for precise support.
 - Browse hashes, sizes and bounded previews. Inspect Unicode strings, address candidates and protocol hints with source offsets. Pin evidence, revisit decisions and [compare two runs](docs/VERSION_COMPARATOR.md).
 - Open [Protocol Lab](docs/PROTOCOL_LAB.md) on selected bytes, design a profile, generate a synthetic fixture and [validate it](docs/PROTOCOL_VALIDATION.md) on independent samples. Try the [offline demo](docs/PROTOCOL_LAB_USER_GUIDE_FR.md) without a driver.
-- Export privacy-filtered Markdown, HTML, JSON or CSV, or a local 63-file Codex review ZIP. Read [the evidence model](docs/EVIDENCE_MODEL.md) before sharing.
+- Export privacy-filtered Markdown, HTML, JSON or CSV, or a local 75-file Codex review ZIP. Read [the evidence model](docs/EVIDENCE_MODEL.md) before sharing.
 - Run multiple [local test servers](docs/LISTENER_MANAGER.md) for TCP, UDP, HTTP/1.1, HTTPS, WS and WSS. Use the built-in test client, monitor peers, inspect saved bytes, check [local connectivity](docs/CONNECTION_DOCTOR.md) and link observations to investigations. [Transport coverage](docs/SUPPORTED_PROTOCOLS.md) · [TLS identities](docs/TLS_CONFIGURATION.md) · [Measurements](docs/NETWORK_BENCHMARKS.md).
 - Export [privacy-filtered V8 summaries](docs/CODEX_V8.md). The [quick start walkthrough](TUTORIAL.md) covers the original TCP and HTTP tools.
 - Check Java, optional tool files and local port availability. Configure the dark or light theme.

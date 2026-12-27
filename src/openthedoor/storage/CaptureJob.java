@@ -40,7 +40,9 @@ public final class CaptureJob {
     private volatile Exception producerFailure;
     private long emittedBytes;
     private long skip;
-    private boolean registered;
+    private volatile boolean registered;
+    /** True once the capture ID is durable and safe to bookmark. */
+    public boolean registered(){return registered;}
     private long originalModified;
 
     CaptureJob(DiscoveryStore data,String source,Path path,String device,String filter,Options options,String resume){

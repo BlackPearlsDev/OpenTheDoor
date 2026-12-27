@@ -5,10 +5,10 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import java.awt.Desktop;
 import java.io.*;
-import java.net.*;
+import java.net.URI;
 import java.nio.file.*;
 import java.util.*;
-import static java.nio.charset.StandardCharsets.US_ASCII;
+import openthedoor.inspection.InvestigationPlanner;
 import openthedoor.diagnostic.LocalChecks;
 import openthedoor.discovery.Discovery.*;
 import openthedoor.discovery.nativecap.Npcap;
@@ -24,23 +24,8 @@ final class DiscoveryTools {
                 ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES)).getString(key);
     }
     private static String adb(){
-        try(var socket=new Socket(Proxy.NO_PROXY)){
-            socket.connect(new InetSocketAddress("127.0.0.1",5037),400);
-            socket.setSoTimeout(700);
-            socket.getOutputStream().write("000chost:devices".getBytes(US_ASCII));
-            var in=socket.getInputStream();
-            if("OKAY".equals(new String(in.readNBytes(4),US_ASCII))){
-                int length=Integer.parseInt(new String(in.readNBytes(4),US_ASCII),16);
-                if(length>=0 && length<=16384){
-                    var data=in.readNBytes(length);
-                    if(data.length==length){
-                        var ready=new String(data,US_ASCII).lines().filter(s->s.endsWith("\tdevice")).toList();
-                        return ready.size()+"  ·  Android Emulator  "+ready.stream().filter(s->s.matches("emulator-[0-9]+\\tdevice")).count();
-                    }
-                }
-            }
-        }catch(IOException|RuntimeException unavailable){/* optional local provider */}
-        return "—";
+        var counts=InvestigationPlanner.androidDevices();
+        return counts==null?"—":counts.authorized()+"  ·  Android Emulator  "+counts.emulators();
     }
     private static String nox(){
         try(var processes=ProcessHandle.allProcesses()){

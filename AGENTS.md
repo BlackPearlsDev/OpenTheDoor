@@ -1,6 +1,6 @@
 # OpenTheDoor contributor instructions
 
-Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_9.md) before changing behavior. Respond to the owner in plain French. Keep messages, messagesNetwork, messagesDiscovery, messagesTools, messagesObserve, messagesInspector, messagesActions, messagesLab, messagesResults, messagesServers and messagesScenario key sets paired in English and French. Use the [network guide](docs/NETWORK_ENGINE.md) for session boundaries and [transport matrix](docs/SUPPORTED_PROTOCOLS.md) for measured support. Verify facts and record evidence.
+Read [MISSION](MISSION.md), [ROADMAP](ROADMAP.md), [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md), [SECURITY](SECURITY.md) and the latest [delivery report](docs/DELIVERY_00_9_1.md) before changing behavior. Respond to the owner in plain French. Keep messages, messagesNetwork, messagesDiscovery, messagesTools, messagesObserve, messagesInspector, messagesActions, messagesLab, messagesResults, messagesServers, messagesScenario, messagesGuide and messagesEasy key sets paired in English and French. Use the [network guide](docs/NETWORK_ENGINE.md) for session boundaries and [transport matrix](docs/SUPPORTED_PROTOCOLS.md) for measured support. Verify facts and record evidence.
 
 Consult [capture mode boundaries](docs/CAPTURE_ENGINE.md) and [privacy controls](docs/CAPTURE_PRIVACY.md). Use generated data for tests. Keep native integration tests explicit and confined to owned loopback endpoints. Keep unknown loss statistics nullable.
 
@@ -9,6 +9,12 @@ Preserve the [inspection model](docs/PACKET_INSPECTOR.md), the distinction betwe
 Read the [lab contracts](docs/PROTOCOL_LAB.md), [schema](docs/PROTOCOL_DEFINITION_FORMAT.md), [test rules](docs/PROTOCOL_VALIDATION.md), [migration](docs/LAB_MIGRATION.md) and [Codex V7 exclusions](docs/CODEX_V7.md) for lab changes. Keep the profile language closed, limit decoding and preserve independent holdouts and immutable evidence. Re-run the synthesis and comparison workflows with the [benchmarks](docs/PROTOCOL_BENCHMARKS.md).
 
 For server work read [engine](docs/SCENARIO_ENGINE.md), [graph](docs/VISUAL_SERVER_BUILDER.md), [runtime limits](docs/SESSION_CONTEXT.md), [transports](docs/SCENARIO_TRANSPORTS.md), [storage](docs/SERVER_MIGRATION.md) and [Codex V8](docs/CODEX_V8.md). Keep the offline and live interpreter shared. Verify two simultaneous clients, a generated standalone project and the [benchmark cases](docs/SERVER_BENCHMARKS.md).
+
+## Simplicity is a release gate
+
+Every new feature must fit the [seven-step user journey](docs/USER_JOURNEY.md). Keep the existing sidebar and themes. Give the default simple mode one clear next action per situation, explain what happened, and keep specialist options in the full tools. Use the same services, the [design system](docs/DESIGN_SYSTEM.md) and paired French and English copy. Keep observations, demo traffic, hypotheses and missing evidence distinct. Never open a network source on import or resume.
+
+Preserve a maximum of two clicks from a completed analysis to a ready recommended observation, with the exact authorised scope visible before starting. Never waive a missing prerequisite to meet the click target. Run the [journeys](docs/USABILITY_TESTS.md) and inspect real before and after screenshots for affected pages, empty states and failures. Check keyboard, focus, resizing, both themes and 1280×720 through 2560×1440. A broken or unclear main journey blocks delivery even when the automated suite passes. Leave phase 00.10 paused until the owner validates 00.9.1.
 
 ## Coordination
 

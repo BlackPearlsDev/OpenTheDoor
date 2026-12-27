@@ -34,6 +34,21 @@ final class AnalyzerPane {
     private static final List<String> SECTIONS = List.of("summary", "artifacts", "technologies", "strings", "evidence");
     private final Workspace ui;
     private Task<Run> task;
+    private boolean guided;
+
+    void guided(Path file) {
+        if (!acceptsInput() || stopping) return;
+        guided=true;
+        launch(file,false);
+    }
+
+    void restore(Run result) { if (!busy()) show(result,null); }
+    Label progress() {
+        var count=GuideUi.caption("");
+        if(task!=null) count.textProperty().bind(task.messageProperty());
+        return count;
+    }
+    boolean stopping() { return stopping; }
     private volatile Thread worker;
     private boolean loading, stopping, closed;
     private record Restart(Path input) {}
@@ -49,6 +64,7 @@ final class AnalyzerPane {
 
     private String t(String key) { return ui.t(key); }
     private Research research() { return new Research(ui.store(), ui.project()); }
+    Run result() { return run; }
     boolean hasResults() { return task == null && run != null; }
     boolean busy() { return task != null || loading; }
 
@@ -174,8 +190,8 @@ final class AnalyzerPane {
         error = null;
         stopping = false;
         var source = research();
-        var settings = options;
-        var tool = approved;
+        var settings = guided ? Options.DEFAULT : options;
+        var tool = guided ? null : approved;
         approved = null;
         var next = new Task<Run>() {
             @Override protected Run call() throws Exception {
@@ -209,17 +225,21 @@ final class AnalyzerPane {
     }
 
     private void finished() {
+        boolean automatic=guided;
+        var completed=task.getValue();
+        guided=false;
         worker = null;
         task = null;
         stopping = false;
         var restart = pending;
         pending = null;
         if (closed) return;
+        if (automatic) ui.guide.finished(completed,error);
         if (restart == null) ui.refreshAnalysis();
         else launch(restart.input(), false);
     }
 
-    private void stop() {
+    void stop() {
         if (worker == null) return;
         // Keep the project locked until the scanner has closed its streams and left any transaction.
         stopping = true;

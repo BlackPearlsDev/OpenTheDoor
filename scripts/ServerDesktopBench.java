@@ -40,7 +40,8 @@ public final class ServerDesktopBench {
         Path root=Files.createDirectory(Path.of(args[0]).toAbsolutePath());
         Platform.startup(()->Platform.setImplicitExit(false));
         try{
-            fx(()->{ui=new Workspace(new Stage(),new Preferences(root.resolve("desktop.properties")));ui.show();return null;});
+            fx(()->{var prefs=new Preferences(root.resolve("desktop.properties"));prefs.layout("expert",true);
+                ui=new Workspace(new Stage(),prefs);ui.show();return null;});
             waitFor(()->ui.project()!=null&&ui.idle());
             press("nav-servers");press("sv-demo");
             waitFor(()->ui.stage.getScene().lookup("#sv-canvas")!=null);

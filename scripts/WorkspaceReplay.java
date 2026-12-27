@@ -44,6 +44,7 @@ public final class WorkspaceReplay {
         if (!Files.isRegularFile(dir.resolve("results.csv")) || !Files.isRegularFile(dir.resolve("CaptureBench.class"))
                 || !Files.isDirectory(dir.resolve("1000000/projects"))) throw new IllegalArgumentException("Expected a complete benchmark");
         var prefs=new Preferences(Files.createTempDirectory(dir,"ui-").resolve("desktop.properties"));
+        prefs.layout("expert",true);
         prefs.change(true,false);
         prefs.remember(dir.resolve("1000000"),"");
         long start=System.nanoTime();

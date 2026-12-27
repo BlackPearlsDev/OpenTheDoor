@@ -39,7 +39,8 @@ final class Workspace implements AutoCloseable {
     private final SplitPane mainSplit=new SplitPane();
     private final Button toggleLog = button("",this::toggleConsole,"link");
     private final VBox logs = new VBox();
-    private boolean collapsed;
+    private boolean collapsed, expert;
+    final GuidedPane guide = new GuidedPane(this);
     final AnalyzerPane analyzer = new AnalyzerPane(this);
     final ListenerPane listener = new ListenerPane(this);
     final DiscoveryPane discovery = new DiscoveryPane(this);
@@ -53,7 +54,7 @@ final class Workspace implements AutoCloseable {
     private volatile boolean closed;
     private int operations;
     private final Label busy = new Label();
-    private final Button active = button("", () -> navigate("projects"), "compact", "project-name");
+    private final Button active = button("", () -> menu("projects"), "compact", "project-name");
     private final Button share = button("", () -> projects.codex(), "compact");
     private final Label warning = label("", "warning");
     private VBox overviewStats;
@@ -72,6 +73,7 @@ final class Workspace implements AutoCloseable {
         discovery.refresh();
         inspector.refresh();
         servers.tools.tick();
+        if (!switching && project!=null) guide.tick();
         if (++refreshTicks % 3 == 0 && !switching && (listener.busy() || network.active()) && operations == 0) refreshOverview();
     }
     private ResourceBundle messages;
@@ -87,7 +89,8 @@ final class Workspace implements AutoCloseable {
         this.preferences = preferences;
         servers=new ServerPane(this);
         layout=new DesktopLayout(preferences,io,()->log(t("prefError")));
-        collapsed=layout.flag("consoleHidden",false);
+        expert=layout.flag("expert",false);
+        collapsed=layout.flag("consoleHidden",!expert);
     }
 
     void show() {
@@ -165,8 +168,8 @@ final class Workspace implements AutoCloseable {
 
     Project project() { return project; }
     ProjectStore store() { return store; }
-    boolean discoveryVisible() { return page.equals("discovery") && !switching && !closed; }
-    boolean networkVisible() { return page.equals("listener") && !switching; }
+    boolean discoveryVisible() { return expert && page.equals("discovery") && !switching && !closed; }
+    boolean networkVisible() { return expert && page.equals("listener") && !switching; }
     boolean idle() { return !switching && !analyzer.busy() && !listener.busy() && !network.active() && !discovery.active() && operations == 0; }
     boolean canSwitch() {
         if (!idle()) {
@@ -283,7 +286,8 @@ final class Workspace implements AutoCloseable {
         switching = false;
         if (!preferences.remember(store.root(),selected.id())) log(t("prefError"));
         log(t("activeProject") + "   " + selected.name());
-        navigate(destination);
+        guide.activate();
+        move(easy() ? "overview" : destination);
     }
 
     String t(String key) { return messages.getString(key); }
@@ -330,7 +334,7 @@ final class Workspace implements AutoCloseable {
         navigation.clear();
         for (String id : List.of("overview", "projects", "analysis", "endpoints", "investigation",
                 "comparison", "listener", "discovery", "inspector", "lab", "servers", "sessions", "doctor")) {
-            Button b = navButton(id, () -> navigate(id));
+            Button b = navButton(id, () -> menu(id));
             navigation.put(id, b);
             nav.getChildren().add(b);
         }
@@ -356,7 +360,7 @@ final class Workspace implements AutoCloseable {
         clear.setText(t("clear"));
         share.setText(t("codex"));
         activity.setText(t("activity"));
-        navigate(page);
+        move(page);
     }
 
     private Button navButton(String id, Runnable action) {
@@ -368,7 +372,38 @@ final class Workspace implements AutoCloseable {
         return b;
     }
 
+    boolean easy() { return !expert; }
+    boolean analysisPage() { return page.equals("analysis"); }
+    boolean onGuide() { return easy() && (page.equals("overview") || page.equals("analysis")); }
+    void goEasy(String id) { mode(false); menu(id); }
+    void expert(String id) { mode(true); move(id); }
+    private void mode(boolean value) {
+        expert=value;
+        layout.put("expert",value);
+    }
+    private void switchView() {
+        mode(!expert);
+        if (!expert && guide.hasSource() && page.equals("inspector")) guide.dashboard();
+        else {
+            if(easy() && page.equals("analysis"))guide.fromExpert(analyzer.result());
+            move(page);
+        }
+    }
+    private void menu(String id) {
+        if (easy()) guide.selected(id);
+        move(id);
+    }
+    // Deep links address controls of a particular expert tool. The explicit mode choice
+    // remains unchanged on disk until the user actually switches mode.
     void navigate(String id) {
+        expert=true;
+        move(id);
+    }
+    void guided() {
+        expert=false;
+        move("overview");
+    }
+    private void move(String id) {
         if (page.equals("inspector")) inspector.deactivate();
         if(page.equals("lab")) lab.deactivate(!id.equals("lab"));
         page = id;
@@ -392,10 +427,33 @@ final class Workspace implements AutoCloseable {
                     .then("-fx-font-size: 19px;").otherwise(""));
             heading.setMinWidth(Region.USE_PREF_SIZE);
         }
-        var header = new VBox(6, row(10, heading, space(), active, share, badge), note(t(hint)));
+        var mode=button(guide.t(expert?"simple":"expert"), this::switchView,"compact");
+        mode.setId("guide-mode");
+        mode.setTooltip(new Tooltip(guide.t(expert?"simpleHelp":"expertHelp")));
+        String guideLabel=guide.t(guide.active()?"live":"return");
+        var back=button((page.equals("inspector") && expert?"6 / 7   ·   ":"")+guideLabel,guide::resume,"compact","project-name");
+        back.setId("guide-return");
+        var tools=row(9,heading,space());
+        if (ready && !onGuide() && (guide.active() || expert && guide.hasSource())) tools.getChildren().add(back);
+        tools.getChildren().add(active);
+        if (expert) {
+            var compact=main.widthProperty().lessThan(890);
+            if(tools.getChildren().contains(back)){
+                badge.visibleProperty().bind(compact.not());
+                badge.managedProperty().bind(badge.visibleProperty());
+            } else {
+                badge.visibleProperty().unbind();
+                badge.setVisible(true);
+            }
+            tools.getChildren().addAll(share,badge);
+            badge.setMinWidth(0);
+        } else tools.getStyleClass().add("guide-header");
+        tools.getChildren().add(mode);
+        var header = new VBox(6,tools,note(t(hint)));
         boolean inspecting=page.equals("inspector")||page.equals("lab")||page.equals("servers");
         main.setPadding(inspecting ? new Insets(13,17,10,17) : new Insets(22,26,22,26));
-        if (inspecting) header.getChildren().removeLast();
+        if (inspecting || easy()) header.getChildren().removeLast();
+        if (easy()) main.setPadding(new Insets(14,24,8,24));
         warning.setText(store != null && store.unavailableProjects() > 0 ? t("unreadableProjects") + " " + store.unavailableProjects() : "");
         if (!warning.getText().isEmpty()) header.getChildren().add(warning);
         header.setPadding(new Insets(0, 0, inspecting ? 8 : 16, 0));
@@ -403,6 +461,11 @@ final class Workspace implements AutoCloseable {
         if (!ready) {
             main.setCenter(switching ? row(12,new ProgressIndicator(),note(t("openingWorkspace")))
                     : panel(16,note(t("folderUnavailable")), button(t("chooseWorkspace"), projects::folder)));
+            return;
+        }
+        if (easy()) {
+            main.setCenter(onGuide() ? guide.view() :
+                    page.equals("investigation") && (guide.hasRun() || guide.hasSource()) ? guide.reviewPage() : new EasyPages(this).view(page));
             return;
         }
         Node content = switch (page) {
@@ -474,7 +537,7 @@ final class Workspace implements AutoCloseable {
     }
 
     void refreshOverview() {
-        if (!"overview".equals(page) || store == null || project == null) return;
+        if (easy() || !"overview".equals(page) || store == null || project == null) return;
         var target = overviewStats;
         var current = project;
         var database = store;

@@ -65,8 +65,15 @@ public final class NetworkData {
         });
     }
     public void begin(String session,ListenerConfig c){
-        store.write(project,db->execute(db,"INSERT INTO listener_sessions VALUES(?,?,?,?,?)",
-                session,c.id(),c.transport().name(),c.port(),c.host()));
+        store.write(project,db->{
+            execute(db,"INSERT INTO listener_sessions VALUES(?,?,?,?,?)",
+                    session,c.id(),c.transport().name(),c.port(),c.host());
+            if(c.isNovaDemo() && execute(db,"""
+                    UPDATE sessions SET name=? || ' ' || substr(id,1,8)
+                    WHERE id=? AND project_id=? AND status='ACTIVE' AND mode='tcp-listen'""",
+                    c.name(),session,project.id())!=1)throw new SQLException("Missing demo session");
+            return null;
+        });
     }
     public void bound(String session,int port){
         store.write(project,db->execute(db,"UPDATE listener_sessions SET port=? WHERE session_id=?",port,session));

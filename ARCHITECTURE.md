@@ -1,5 +1,11 @@
 # Architecture
 
+## Guided investigation · 00.9.1
+
+Workspace routes explicit sidebar choices to GuidedPane and EasyPages or to the full tools. GuideUi defines the common components. A link to an individual proof or event addresses the existing detailed tool. No parallel scanner, parser, database or CLI was added. GuideMonitor controls only the session or capture it started. The workspace executor serializes reads and bookmark writes, and the dashboard requests a bounded projection at most once per second while active. Released sessions are identified by their own IDs even when a listener is reused.
+
+[GuidedInvestigation](docs/GUIDED_INVESTIGATION.md) keeps a private bookmark in schema 10. [InvestigationPlanner](docs/INVESTIGATION_PLANNER.md) separates static candidates, prior evidence, availability and the choice of action. The service layer has no JavaFX dependency. A synthetic Nova listener uses a system-assigned loopback port and labels the actual session at creation.
+
 ## Protocol Lab · 00.8
 
 [Protocol records](src/openthedoor/lab/Protocol.java) are shared by the desktop and CLI. LabService reads checked inspector selections, LabFraming emits only complete frames, LabPipeline retains a private trace, and LabCodec reads a bounded body. LabWorkbench pins the revision, corpus ids, hash proofs and computed outcomes. LabStore writes one report at a time with the existing project transaction mechanism. Profile import creates a fresh identity. The receiver never waits for a decode. See [integration boundaries](docs/PROTOCOL_LAB.md) and [V7](docs/CODEX_V7.md).

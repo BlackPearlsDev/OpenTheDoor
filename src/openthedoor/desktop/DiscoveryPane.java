@@ -98,12 +98,15 @@ final class DiscoveryPane {
         CaptureJob job;
         try { job = action.get(); }
         catch (IllegalStateException | IllegalArgumentException e) { ui.log(t("busy")); return; }
+        track(job);
+        ui.navigate("discovery");
+        refresh();
+    }
+    void track(CaptureJob job) {
         jobs.add(job);
         selected = job.progress().id();
         view = View.FLOWS;
         filter = Filter.all();
-        ui.navigate("discovery");
-        refresh();
     }
 
     private boolean showing(Screen target) { return ui.discoveryVisible() && screen == target; }

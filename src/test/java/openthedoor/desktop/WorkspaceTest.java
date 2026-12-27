@@ -43,7 +43,9 @@ class WorkspaceTest {
                     uiError.compareAndSet(null, error);
                     previous.uncaughtException(thread, error);
                 });
-                ui = new Workspace(new Stage(), new Preferences(prefs));
+                var settings = new Preferences(prefs);
+                settings.layout("expert", true); // Retain every original assertion on the full toolset.
+                ui = new Workspace(new Stage(), settings);
                 ui.show();
                 return null;
             });
