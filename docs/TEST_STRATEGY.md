@@ -1,5 +1,9 @@
 # Verification strategy
 
+## Phase 00.8
+
+Compare the 363 named dev.7 tests. Exercise [Lab validation](PROTOCOL_VALIDATION.md), closed JSON, round trips, gaps, ambiguous structures, cancellation, versioned outcomes, private interchange, real local clients, V7 filtering and [schema 9](LAB_MIGRATION.md). Run [profile and historical benchmarks](PROTOCOL_BENCHMARKS.md) and the desktop suite with an isolated home. Do not rely on synthetic corpus validation for field semantics.
+
 ## Phase 00.7
 
 Compare named tests with the 308 historical tests. Exercise both directions, conflicting overlap, wrapping, gaps, byte provenance, cancellation, limits, privacy, schema 8 and reopening. Include all desktop workflows. Use the [reconstruction benches](RECONSTRUCTION_BENCHMARKS.md), [restart campaign](SCANNER_RESTART_00_7.md) and [delivery gates](DELIVERY_00_7.md). Native acceptance is opt-in and restricted to owned loopback ports.

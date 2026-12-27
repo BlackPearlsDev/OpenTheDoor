@@ -1,10 +1,10 @@
 # OpenTheDoor
 
-**3.0.0-dev.7 · Phase 00.7 · Windows x64**
+**3.0.0-dev.8 · Phase 00.8 · Windows x64**
 
 A local workbench for authorized game preservation and interoperability experiments. Created by Black Pearl. [MIT license](LICENSE).
 
-[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_7.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
+[Guide français](docs/USER_GUIDE_FR.md) · [English guide](docs/USER_GUIDE_EN.md) · [CLI](docs/CLI_REFERENCE.md) · [Scanner audit](docs/AUDIT_00_3.md) · [Delivery report](docs/DELIVERY_00_8.md) · [Storage](docs/STORAGE_ARCHITECTURE.md) · [Static benchmarks](docs/ANALYSIS_BENCHMARKS.md) · [Capture benchmarks](docs/CAPTURE_BENCHMARKS_00_6.md)
 
 ## Run the portable build
 
@@ -31,9 +31,10 @@ Analyze [the sample settings](docs/examples/discovery-client.json), then open **
 
 - Analyze local files, nested archives, Android splits, DEX, Java class files, ELF, PE, managed assemblies and selected Unity metadata layouts. Check the [format matrix](docs/SUPPORTED_FORMATS.md) and [engine evidence](docs/ENGINE_DETECTION.md) for precise support.
 - Browse hashes, sizes and bounded previews. Inspect Unicode strings, address candidates and protocol hints with source offsets. Pin evidence, revisit decisions and [compare two runs](docs/VERSION_COMPARATOR.md).
-- Export privacy-filtered Markdown, HTML, JSON or CSV, or a local 51-file Codex review ZIP. Read [the evidence model](docs/EVIDENCE_MODEL.md) before sharing.
+- Open [Protocol Lab](docs/PROTOCOL_LAB.md) on selected bytes, design a profile, generate a synthetic fixture and [validate it](docs/PROTOCOL_VALIDATION.md) on independent samples. Try the [offline demo](docs/PROTOCOL_LAB_USER_GUIDE_FR.md) without a driver.
+- Export privacy-filtered Markdown, HTML, JSON or CSV, or a local 63-file Codex review ZIP. Read [the evidence model](docs/EVIDENCE_MODEL.md) before sharing.
 - Run multiple [local test servers](docs/LISTENER_MANAGER.md) for TCP, UDP, HTTP/1.1, HTTPS, WS and WSS. Use the built-in test client, monitor peers, inspect saved bytes, check [local connectivity](docs/CONNECTION_DOCTOR.md) and link observations to investigations. [Transport coverage](docs/SUPPORTED_PROTOCOLS.md) · [TLS identities](docs/TLS_CONFIGURATION.md) · [Measurements](docs/NETWORK_BENCHMARKS.md).
-- Export privacy-filtered V6 summaries. The [quick start walkthrough](TUTORIAL.md) covers the original TCP and HTTP tools.
+- Export privacy-filtered V7 summaries. The [quick start walkthrough](TUTORIAL.md) covers the original TCP and HTTP tools.
 - Check Java, optional tool files and local port availability. Configure the dark or light theme.
 - Use the classic English editor or CLI for existing properties, aliases, a TCP test proxy and explicitly authorized recording. Read the [protocol matrix](docs/PROTOCOL_ENGINE.md) before interpreting guesses.
 

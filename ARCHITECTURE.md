@@ -1,5 +1,9 @@
 # Architecture
 
+## Protocol Lab · 00.8
+
+[Protocol records](src/openthedoor/lab/Protocol.java) are shared by the desktop and CLI. LabService reads checked inspector selections, LabFraming emits only complete frames, LabPipeline retains a private trace, and LabCodec reads a bounded body. LabWorkbench pins the revision, corpus ids, hash proofs and computed outcomes. LabStore writes one report at a time with the existing project transaction mechanism. Profile import creates a fresh identity. The receiver never waits for a decode. See [integration boundaries](docs/PROTOCOL_LAB.md) and [V7](docs/CODEX_V7.md).
+
 ## Inspection · 00.7
 
 ObservationPlan derives an ordered set of possible targets from a saved analysis without DNS or execution. ObservePanel requires a user choice before calling a capture or local listener. The [inspection services](docs/PACKET_INSPECTOR.md) read existing SQLite sources and verified file references. Stream assembly uses independent directional indexes and private scratch files. A logical offset can include a hole. All decoding is bounded and local. InspectionBook verifies source coordinates and byte proofs when reopening annotations. The UI, CLI and tests call the same Java services. Schema 8 stores evidence links and summaries. Codex V6 withholds private material.

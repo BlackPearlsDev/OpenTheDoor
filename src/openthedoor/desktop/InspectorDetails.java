@@ -33,6 +33,7 @@ final class InspectorDetails extends SplitPane {
     private final TabPane tabs=new TabPane();
     private final Tab summary,structure,values,tools;
     private final Label overview=note(""),reason=note(""),suggestion=note(""),hint=note("");
+    private final Label association=note("");
     private final TextArea interpretations=output("numbers"),result=output("output");
     private final VBox hidden;
     private final InspectorHex hex;
@@ -104,7 +105,9 @@ final class InspectorDetails extends SplitPane {
         overview.getStyleClass().add("pi-lead");
         suggestion.getStyleClass().add("success");
         reason.setId("pi-integrity");
-        var intro=new VBox(6,overview,reason,suggestion,note(text.t("observed")));
+        association.setId("pi-association");
+        association.getStyleClass().add("mono");
+        var intro=new VBox(6,overview,association,reason,suggestion,note(text.t("observed")));
         intro.setPadding(new Insets(8));
         summary=tab("summary",scroll(intro));
         structure=tab("structure",tree);
@@ -147,6 +150,8 @@ final class InspectorDetails extends SplitPane {
         revision++;
         page=null;
         visible(cancel,false);
+        association.setText("");
+        visible(association,false);
         overview.setText(description);
         reason.setText(why);
         hint.setText(why);
@@ -174,6 +179,15 @@ final class InspectorDetails extends SplitPane {
         Tab previous=tabs.getSelectionModel().getSelectedItem();
         clear(description,info);
         page=slice;
+        int lookup=revision;
+        var serviceLab=new openthedoor.lab.LabService(text.ui.store(),text.ui.project());
+        text.ui.async(()->serviceLab.association(slice),link->{
+            if(lookup!=revision||link==null)return;
+            var words=LabResults.messages(text.ui);
+            var state=words.containsKey(link.decision())?words.getString(link.decision()):words.getString("UNKNOWN");
+            association.setText(text.ui.t("lab")+" · "+link.name()+" · v"+link.version()+" · "+state);
+            visible(association,true);
+        });
         encrypted=tls;
         structure.setDisable(false);
         tools.setDisable(data.length==0);

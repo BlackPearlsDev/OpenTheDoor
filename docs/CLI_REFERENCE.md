@@ -1,4 +1,20 @@
-# Command-line reference · 3.0.0-dev.7
+# Command-line reference · 3.0.0-dev.8
+
+## Protocol Lab
+
+Use the same workspace and project UUID as for inspection. Replace placeholders, keep the desktop closed and use a private terminal. These commands do not start a listener. The demo creates two revisions. A comparison always saves a new private report. Use 0 for no comparison.
+
+```text
+--inspect <root> <project> lab-demo --private
+--inspect <root> <project> profiles --private
+--inspect <root> <project> lab-add <profile> <range> DEVELOPMENT --private
+--inspect <root> <project> lab-apply <profile> 2 <range> --private
+--inspect <root> <project> lab-test <profile> 2 1 --private
+--inspect <root> <project> lab-export <profile> 2 <new.json> --private
+--inspect <root> <project> lab-import <profile.json-or-zip> --private
+```
+
+Other cohorts are VALIDATION, INCOMPATIBLE and COUNTEREXAMPLE. An import always creates a new local identity. Profile exports may contain private values. For redacted sharing use the existing codex command, now [V7](CODEX_V7.md).
 
 ## Client hints and inspection
 
@@ -33,7 +49,7 @@ Use `C/<capture-id>` or `L/<listener-session-uuid>` as the source. Append `/P/<s
 
 For `search`, flow 0 with P searches all events in one source. A and B require a positive flow. Select TEXT, HEX, BASE64, BITS, REGEX or a numeric kind such as UINT16_LE. Results include private context and stop at 500 hits. For `framing` use FIXED with a positive width or DELIMITER with a hex delimiter. For U16_BE, U16_LE, U32_BE, U32_LE and VARINT pass `1 00` for unused parameters. Supported annotation kinds are RANGE, PACKET, MESSAGE, FLOW, FIELD, DIFFERENCE, FRAMING and STRUCTURE.
 
-See the [decoder limits](DECODER_CAPABILITIES.md) and [workflow](PACKET_INSPECTOR.md). Reconstruction, expert detection, annotation and comparison save project metadata. The separate BIN export only writes a new file. Codex V6 omits raw data.
+See the [decoder limits](DECODER_CAPABILITIES.md) and [workflow](PACKET_INSPECTOR.md). Reconstruction, expert detection, annotation and comparison save project metadata. The separate BIN export only writes a new file. Codex V7 omits raw data.
 
 ## Capture and discovery
 

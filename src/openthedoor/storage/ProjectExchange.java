@@ -116,6 +116,7 @@ final class ProjectExchange {
             }
             if (!integrity(db)) throw new SQLException("Invalid backup");
             transaction(db, c -> {
+                execute(c,"UPDATE lab_bindings SET target=? WHERE scope='PROJECT' AND target=(SELECT id FROM projects)",id);
                 execute(c,"UPDATE projects SET id=?,name=?,archived=0,modified=?",id,name,System.currentTimeMillis());
                 execute(c,"UPDATE sessions SET project_id=?",id);
                 CaptureSchema.recover(c);

@@ -1,4 +1,6 @@
-# Environnement vérifié le 26 décembre 2026
+# Environnement vérifié le 27 décembre 2026
+
+Phase 00.8. JDK 21 et bibliothèques d’exécution inchangés. Validation sur données générées, tests de bouclage avec les seuls ports locaux réservés par les bancs et mesures JavaFX. Voir les [résultats du laboratoire](docs/PROTOCOL_BENCHMARKS.md).
 
 Phase 00.7. Même poste Windows et JDK que la phase 00.6. Aucun pilote, certificat ou outil de développement supplémentaire n’a été installé. Le banc de réassemblage utilise un oracle Java indépendant sur données générées. Voir les [campagnes de mesure](docs/RECONSTRUCTION_BENCHMARKS.md).
 

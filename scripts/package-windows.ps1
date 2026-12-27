@@ -84,7 +84,7 @@ try {
     Copy-Item -LiteralPath 'mocks/default.json' -Destination "$image/mocks"
     [void][IO.Directory]::CreateDirectory((Join-Path $image 'docs/examples'))
     Copy-Item -LiteralPath 'docs/examples/discovery-client.json' -Destination "$image/docs/examples"
-    Copy-Item -LiteralPath 'docs/USER_GUIDE_EN.md','docs/USER_GUIDE_FR.md','docs/PACKET_INSPECTOR_USER_GUIDE.md' -Destination "$image/docs"
+    Copy-Item -LiteralPath 'docs/USER_GUIDE_EN.md','docs/USER_GUIDE_FR.md','docs/PACKET_INSPECTOR_USER_GUIDE.md','docs/PROTOCOL_LAB_USER_GUIDE_FR.md','docs/PROTOCOL_DEFINITION_FORMAT.md','docs/PROTOCOL_LAB.md','docs/PROTOCOL_DESIGNER.md','docs/SUPPORTED_DECODERS.md','docs/FRAMING_ENGINE.md','docs/DECODER_ENGINE.md','docs/ENCODER_ENGINE.md','docs/PROTOCOL_VALIDATION.md','docs/CODEX_V7.md','docs/CLI_REFERENCE.md','docs/LAB_MIGRATION.md' -Destination "$image/docs"
     Copy-Item -LiteralPath "distribution/licenses/netty-$netty.txt","distribution/licenses/openjfx-$javafx.txt","distribution/licenses/storage.txt","distribution/licenses/re2j-1.9.txt","distribution/licenses/jna-5.17.0.txt" -Destination "$image/licenses"
     Copy-Item -LiteralPath "$Jdk/release" -Destination "$image/licenses/jdk-release.txt"
 

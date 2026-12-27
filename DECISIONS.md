@@ -1,7 +1,10 @@
-# Décisions techniques · 00.1 à 00.7
+# Décisions techniques · 00.1 à 00.8
 
 | Décision | Motivation et conséquence |
 | --- | --- |
+| 00.8 · Description | JSON fermé, références antérieures et tailles bornées. Les idées de séquence, de condition et de sous-structure de [Kaitai Struct](https://doc.kaitai.io/user_guide.html) guident la conception. Aucun compilateur, script, import de code ou module KSY chargé. |
+| 00.8 · Source | La lecture du laboratoire suit la persistance. Le flux, la session, l’écoute puis le projet déterminent la priorité des associations. L’analyse du client de test est explicite et séparée. |
+| 00.8 · Révisions | Profils et résultats privés dans le schéma 9. Une copie globale entre projets reçoit un nouvel identifiant à l’import. Les contre-exemples acceptés réfutent le résultat et les doublons ne renforcent pas la validation. Le ZIP V7 omet les noms, constantes, corps, libellés, notes et chemins privés. |
 | 00.7 · Observation | Analyse statique puis décision explicite. Capture par port et éventuellement IP numérique, écoute locale sur boucle locale ou import Android. Aucun lancement du client. |
 | 00.7 · Flux | Deux sens, premier octet observé retenu, preuve des conflits, fichier temporaire privé et index borné. Aucun remplissage des trous. [Règles](docs/STREAM_INTEGRITY.md) |
 | 00.7 · Données | Schéma 8, empreintes privées des plages et liens vers les enquêtes. V6 partage des résultats dérivés avec alias. [Architecture](docs/PACKET_INSPECTOR.md) |

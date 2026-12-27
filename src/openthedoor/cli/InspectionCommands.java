@@ -8,6 +8,7 @@ import openthedoor.inspection.ObservationPlan;
 import openthedoor.inspection.binary.BinaryTools;
 import openthedoor.scan.*;
 import openthedoor.storage.*;
+import openthedoor.lab.*;
 import openthedoor.storage.InspectionService.*;
 
 /** Explicit private output. Never execute an input, launch an adapter or echo an exception containing a secret. */
@@ -34,7 +35,9 @@ public final class InspectionCommands {
             int count=switch(cmd){
                 case "demo","list" -> 4;
                 case "codex" -> 5;
-                case "notes","groups","comparisons" -> 5;
+                case "lab-demo","profiles","notes","groups","comparisons" -> 5;
+                case "lab-import" -> 6;
+                case "lab-test","lab-apply","lab-add","lab-export" -> 8;
                 case "bytes","read","group" -> 6;
                 case "decode","inflate","follow","members","add","raw" -> 7;
                 case "compare","annotate" -> 8;
@@ -56,7 +59,32 @@ public final class InspectionCommands {
                             if(s.id().matches("[a-f0-9-]{1,40}"))out.println((s.capture()?"C/":"L/")+s.id()+" "+item.count());
                         }
                     }
-                    case "codex" -> ShareArchive.codexV6(store,project,local(args[4]));
+                    case "codex" -> ShareArchive.codexV7(store,project,local(args[4]));
+                    case "lab-demo" -> out.println(new LabService(store,project).installDemo().id());
+                    case "profiles" -> out.println(JSON.toJson(new LabService(store,project).db.profiles(false)));
+                    case "lab-import" -> out.println(LabFiles.importNew(new LabService(store,project),local(args[4])).id());
+                    case "lab-add" -> {
+                        var lab=new LabService(store,project);
+                        var sample=lab.selection(slice(svc,args[5]),()->false);
+                        out.println(lab.db.add(args[4],new Protocol.Sample(0,sample.name(),args[6],sample.sequence(),
+                                sample.direction(),sample.at(),sample.integrity(),sample.anchor(),null)).id());
+                    }
+                    case "lab-test","lab-apply","lab-export" -> {
+                        var lab=new LabService(store,project);
+                        var p=lab.db.get(args[4],Integer.parseInt(args[5]));
+                        if(cmd.equals("lab-test")){
+                            var run=new LabWorkbench(lab).run(p,Integer.parseInt(args[6]),lab.db.samples(p.id()),
+                                    "CLI","",()->false,n->{});
+                            out.println(JSON.toJson(run.report()));
+                        }else if(cmd.equals("lab-export"))LabFiles.write(local(args[6]),"JSON",p,List.of());
+                        else{
+                            var sample=lab.selection(slice(svc,args[6]),()->false);
+                            var trial=LabService.decode(p,"",sample.direction(),lab.bytes(sample,()->false),sample.integrity(),()->false);
+                            out.println(JSON.toJson(Map.of("proof",sample.anchor(),"status",trial.status(),"integrity",trial.integrity(),
+                                "remaining",trial.remaining(),"messages",trial.messages().stream().map(m->
+                                    Map.of("offset",m.offset(),"body",m.bodyOffset(),"decoded",m.decoded())).toList())));
+                        }
+                    }
                     case "notes" -> out.println(JSON.toJson(book.notes()));
                     case "groups" -> out.println(JSON.toJson(book.groups()));
                     case "comparisons" -> out.println(JSON.toJson(book.saved()));

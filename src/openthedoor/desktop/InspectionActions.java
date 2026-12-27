@@ -39,7 +39,7 @@ final class InspectionActions {
         return new InspectionActions(ui,service,selection,open).buttons();
     }
     private Node buttons(){
-        return actions(btn("search",()->use(this::search)),btn("compare",()->use(this::compare)),
+        return actions(btn("understand",()->use(ui.lab::open)),btn("search",()->use(this::search)),btn("compare",()->use(this::compare)),
                 btn("profile",()->use(this::explore)),btn("notes",this::notes),btn("groups",this::groups),btn("export",this::export));
     }
     private String t(String key){return texts.containsKey(key)?texts.getString(key):key;}

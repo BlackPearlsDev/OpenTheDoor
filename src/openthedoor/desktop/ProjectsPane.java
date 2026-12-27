@@ -319,7 +319,7 @@ final class ProjectsPane {
         if (!ui.canSwitch()) return;
         var p = ui.project();
         var store = ui.store();
-        if (confirm("codex", t("shareHint"))) save("codex","zip","exports",file -> ShareArchive.codexV6(store,p,file));
+        if (confirm("codex", t("shareHint"))) save("codex","zip","exports",file -> ShareArchive.codexV7(store,p,file));
     }
 
     private void style(Dialog<?> dialog,String title) {

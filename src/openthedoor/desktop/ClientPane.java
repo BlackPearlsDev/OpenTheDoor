@@ -132,6 +132,8 @@ final class ClientPane implements AutoCloseable {
             int token=generation;
             String selected=type.getValue(),text=input.getText(),path=route.getText(),verb=method.getValue();
             int limit=target.getValue().config().maxBytes();
+            String listener=target.getValue().config().id();
+            var lab=new openthedoor.lab.LabService(ui.store(),ui.project());
             Path source=file;
             busy=true;update();status.setText(t("wait"));reply.clear();
             ui.async(()->{
@@ -162,7 +164,16 @@ final class ClientPane implements AutoCloseable {
                     int size=Math.min(4096,body.length);
                     String content=selected.equals("HEX") || selected.equals("file")?
                             HexFormat.ofDelimiter(" ").formatHex(body,0,size):new String(body,0,size,StandardCharsets.UTF_8);
-                    return new Result(response,response.replied()?"REPLIED":"SENT",content+(body.length>size?" …":""));
+                    String info="";
+                    // A decoding failure can never turn a completed local exchange into a send failure.
+                    if(response.replied())try{
+                        var profile=lab.client(listener);
+                        if(profile!=null){
+                            var test=openthedoor.lab.LabService.decode(profile,"","B",body,"COMPLETE",()->false);
+                            info="\n"+profile.name()+" v"+profile.version()+" · "+test.status()+" · "+test.messages().size();
+                        }
+                    }catch(RuntimeException failure){info="\nProtocol Lab · UNAVAILABLE";}
+                    return new Result(response,response.replied()?"REPLIED":"SENT",content+(body.length>size?" …":"")+info);
                 }catch(Exception e){return new Result(null,failure(e),"");}
             },result->{
                 if(token!=generation)return;

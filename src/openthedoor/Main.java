@@ -45,6 +45,11 @@ public final class Main {
                       --inspect <workspace> <project-id> follow <C/id|L/id> <flow> --private
                       --inspect <workspace> <project-id> search <C/id|L/id> <flow> <P|A|B> <type> <pattern> --private
                       --inspect <workspace> <project-id> decode <range> <format> --private
+                      --inspect <workspace> <project-id> lab-demo | profiles | lab-import <file> --private
+                      --inspect <workspace> <project-id> lab-test <profile> <revision> <reference-or-0> --private
+                      --inspect <workspace> <project-id> lab-apply <profile> <revision> <range> --private
+                      --inspect <workspace> <project-id> lab-add <profile> <range> <cohort> --private
+                      --inspect <workspace> <project-id> lab-export <profile> <revision> <new.json> --private
                       --version
                     Modes: auto, tcp-listen, http-listen (plain HTTP), tcp-proxy, apk-scan
                     """);

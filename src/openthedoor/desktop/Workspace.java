@@ -33,6 +33,7 @@ final class Workspace implements AutoCloseable {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
     final Stage stage;
     final DesktopLayout layout;
+    final LabPane lab=new LabPane(this);
     final InspectorPane inspector=new InspectorPane(this);
     private final SplitPane mainSplit=new SplitPane();
     private final Button toggleLog = button("",this::toggleConsole,"link");
@@ -274,6 +275,7 @@ final class Workspace implements AutoCloseable {
         network.activate();
         discovery.activate();
         inspector.reset();
+        lab.reset();
         switching = false;
         if (!preferences.remember(store.root(),selected.id())) log(t("prefError"));
         log(t("activeProject") + "   " + selected.name());
@@ -321,7 +323,7 @@ final class Workspace implements AutoCloseable {
         nav.setMinWidth(218);
         navigation.clear();
         for (String id : List.of("overview", "projects", "analysis", "endpoints", "investigation",
-                "comparison", "listener", "discovery", "inspector", "sessions", "doctor")) {
+                "comparison", "listener", "discovery", "inspector", "lab", "sessions", "doctor")) {
             Button b = navButton(id, () -> navigate(id));
             navigation.put(id, b);
             nav.getChildren().add(b);
@@ -359,6 +361,7 @@ final class Workspace implements AutoCloseable {
 
     void navigate(String id) {
         if (page.equals("inspector")) inspector.deactivate();
+        if(page.equals("lab")) lab.deactivate(!id.equals("lab"));
         page = id;
         navigation.forEach((name, btn) -> {
             btn.getStyleClass().remove("selected");
@@ -375,13 +378,13 @@ final class Workspace implements AutoCloseable {
         share.setDisable(!ready);
         String hint = page.equals("analysis") && analyzer.hasResults() ? "resultsHint" : page + "Hint";
         var heading = label(t(page), "title");
-        if (page.equals("listener") || page.equals("discovery") || page.equals("inspector")) {
+        if (page.equals("listener") || page.equals("discovery") || page.equals("inspector") || page.equals("lab")) {
             heading.styleProperty().bind(javafx.beans.binding.Bindings.when(main.widthProperty().lessThan(840))
                     .then("-fx-font-size: 19px;").otherwise(""));
             heading.setMinWidth(Region.USE_PREF_SIZE);
         }
         var header = new VBox(6, row(10, heading, space(), active, share, badge), note(t(hint)));
-        boolean inspecting=page.equals("inspector");
+        boolean inspecting=page.equals("inspector")||page.equals("lab");
         main.setPadding(inspecting ? new Insets(13,17,10,17) : new Insets(22,26,22,26));
         if (inspecting) header.getChildren().removeLast();
         warning.setText(store != null && store.unavailableProjects() > 0 ? t("unreadableProjects") + " " + store.unavailableProjects() : "");
@@ -403,6 +406,7 @@ final class Workspace implements AutoCloseable {
             case "listener" -> network.view();
             case "discovery" -> discovery.view();
             case "inspector" -> inspector.view();
+            case "lab" -> lab.view();
             case "doctor" -> new VBox(10, button(t("netManage"),network::listeners), note(t("netEmulator")),
                     listener.diagnostics(environment()));
             default -> overview();
@@ -415,7 +419,7 @@ final class Workspace implements AutoCloseable {
             if (page.equals("analysis")) scroll.setId("analysisScroll");
             if (page.equals("listener")) scroll.setId("networkScroll");
             if (page.equals("discovery")) scroll.setId("discoveryScroll");
-            if (inspecting) scroll.setId("pi-scroll");
+            if (inspecting) scroll.setId(page.equals("lab")?"lab-scroll":"pi-scroll");
             scroll.setFitToWidth(true);
             scroll.setFitToHeight(true);
             main.setCenter(scroll);
@@ -517,6 +521,7 @@ final class Workspace implements AutoCloseable {
         timer.stop();
         layout.close();
         inspector.deactivate();
+        lab.reset();
         discovery.stopAll();
         analyzer.close();
         io.execute(() -> {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0-dev.8 · 2026-12-27 · Phase 00.8
+
+- Added visual protocol design, framing suggestions, bounded declarative codecs, synthetic generation, the Orbite offline demo and bilingual test tools.
+- Added revision comparisons, holdout and counterexample handling, private sample links, sequence views, profile associations and CLI access.
+- Added verified schema 9 migration, private profile interchange and 63-entry Codex V7 sharing. Existing projects and original observations stay separate from derived results.
+- See [release evidence](docs/DELIVERY_00_8.md) and [decoder limits](docs/SUPPORTED_DECODERS.md).
+
 ## 3.0.0-dev.7 · 2026-12-27 · Phase 00.7
 
 - Added guided EXE and APK observation, packet inspection, directional TCP reconstruction and an offline practice capture.

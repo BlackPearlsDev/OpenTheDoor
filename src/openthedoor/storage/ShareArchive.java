@@ -29,9 +29,10 @@ public final class ShareArchive {
 
     private static void create(Path file, Content content) throws SQLException, IOException {
         Path dest = file.toAbsolutePath().normalize();
-        if (!dest.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip") || Files.exists(dest))
-            throw new IOException("Choose a new ZIP file");
         WorkspaceFiles.rejectLinks(dest);
+        if (dest.getFileName()==null || !dest.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")
+                || Files.exists(dest,java.nio.file.LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("Choose a new ZIP file");
         Path temp = Files.createTempFile(dest.getParent(),".otd-", ".partial");
         try {
             try (var zip = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(temp)))) {
@@ -90,6 +91,10 @@ public final class ShareArchive {
 
     public static void codexV6(ProjectStore store,Project p,Path file) throws SQLException,IOException {
         codex(store,p,file,6);
+    }
+
+    public static void codexV7(ProjectStore store,Project p,Path file)throws SQLException,IOException {
+        codex(store,p,file,7);
     }
 
     private static void codex(ProjectStore store,Project p,Path file,int schema) throws SQLException,IOException {
@@ -259,7 +264,9 @@ public final class ShareArchive {
         if(schema>=4)NetworkShare.write(zip,store,p,sessions,hypotheses);
         if(schema>=5)try(var db=store.connect(p)){
             db.setAutoCommit(false);
-            new CaptureShare(db,zip,aliases,hypotheses,schema>=6?sessions:null).write(manifest);
+            var capture=new CaptureShare(db,zip,aliases,hypotheses,schema>=6?sessions:null);
+            capture.write(manifest);
+            if(schema>=7)capture.protocols(manifest);
             db.rollback();
             entry(zip,"MANIFEST.json",JSON.toJson(manifest));
         }

@@ -161,3 +161,25 @@
 #pi-screen .mono { -fx-font-size: 13px; }
 #pi-screen .muted { -fx-font-size: 12px; }
 #pi-reader { -fx-padding: 4 0 0 2; }
+/* Protocol Lab uses the same typography and keyboard focus as the inspector. */
+#lab-screen { -fx-font-size: 13px; }
+#lab-screen .button.compact, #lab-screen .text-field {
+    -fx-font-size: 12px; -fx-padding: 5 8;
+}
+#lab-screen .combo-box, #lab-screen .combo-box .list-cell {
+    -fx-font-size: 12px; -fx-padding: 2 4;
+}
+#lab-screen .table-view { -fx-fixed-cell-size: 27px; }
+#lab-screen .table-view .column-header, #lab-screen .table-view .column-header-background,
+#lab-screen .table-view .filler { -fx-size: 29px; }
+#lab-screen .table-cell, #lab-screen .table-view .column-header .label {
+    -fx-font-size: 12px; -fx-padding: 0 7;
+}
+#lab-screen .lab-name { -fx-text-fill: -current-text; -fx-font-weight: bold; }
+#lab-screen .muted, #lab-screen .tab-label { -fx-font-size: 12px; }
+#lab-status { -fx-text-fill: -signal; }
+#lab-screen .mono { -fx-font-size: 13px; }
+#lab-screen .titled-pane > .title {
+    -fx-background-color: -rail; -fx-border-color: -edge; -fx-font-size: 13px;
+}
+#lab-screen .titled-pane > .content { -fx-background-color: -surface; -fx-border-color: -edge; }

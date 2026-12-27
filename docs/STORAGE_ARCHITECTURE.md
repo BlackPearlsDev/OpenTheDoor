@@ -1,4 +1,8 @@
-# Persistent storage in 3.0.0-dev.7
+# Persistent storage in 3.0.0-dev.8
+
+## Schema 9
+
+[Protocol Lab migration](LAB_MIGRATION.md) adds six tables for private versioned definitions, corpus and interpretation. Historical results reference immutable sample ids. Removed samples referenced by earlier reports stay private until profile deletion. External data still needs its verified original to decode again. Only explicit copies go through the local protocols folder. No persistent derived cache.
 
 ## Schema 8
 

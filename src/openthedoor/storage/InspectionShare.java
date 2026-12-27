@@ -69,7 +69,7 @@ final class InspectionShare {
         return m;
     }
 
-    private Map<String,Object> anchor(String raw){
+    Map<String,Object> anchor(String raw){
         // Only accept the canonical project representation. Missing or extra fields
         // must never silently become new positions with default numeric values.
         if(raw!=null && raw.length()<=1024)try{

@@ -103,6 +103,33 @@ try {
         throw 'Unexpected report.'
     }
     Write-Host 'PASS | Bundled archive scan and Markdown export'
+    # Private checks use the project created by this extraction, without a network adapter.
+    $workspace = Join-Path $profileDir 'workspace'
+    $projectId = (Get-Item -LiteralPath $savedProject).Directory.Name
+    $lab = & $cli --inspect $workspace $projectId lab-demo --private
+    if ($LASTEXITCODE -or $lab -notmatch '^[a-f0-9-]{36}$') { throw 'Protocol demo failed.' }
+    $trial = & $cli --inspect $workspace $projectId lab-test $lab 2 1 --private
+    if ($LASTEXITCODE) { throw 'Protocol trial failed.' }
+    $trial = $trial | ConvertFrom-Json
+    if ($trial.decision -ne 'VALIDATED_ON_CORPUS' -or $trial.outcomes.Count -ne 9 -or
+        $trial.outcomes[0].detail -notmatch 'Nova' -or $trial.outcomes[5].status -ne 'INCOMPLETE' -or
+        $trial.outcomes[6].status -ne 'INVALID' -or $trial.other -ne 1) { throw 'Unexpected protocol trial.' }
+    & $cli --inspect $workspace $projectId lab-export $lab 2 "$test/orbite.json" --private
+    if ($LASTEXITCODE) { throw 'Profile export failed.' }
+    $copy = & $cli --inspect $workspace $projectId lab-import "$test/orbite.json" --private
+    if ($LASTEXITCODE -or $copy -eq $lab -or $copy -notmatch '^[a-f0-9-]{36}$') { throw 'Profile copy failed.' }
+    & $cli --inspect $workspace $projectId codex "$test/redacted.zip"
+    if ($LASTEXITCODE) { throw 'Codex export failed.' }
+    $study = [IO.Compression.ZipFile]::OpenRead("$test/redacted.zip")
+    try {
+        if ($study.Entries.Count -ne 63) { throw 'Incomplete Codex V7.' }
+        $reader = [IO.StreamReader]::new($study.GetEntry('PROTOCOL_TEST_RESULTS.json').Open())
+        try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if ($text.Contains('Nova') -or $text.Contains($lab) -or !$text.Contains('other_version')) {
+            throw 'Unexpected sharing content.'
+        }
+    } finally { $study.Dispose() }
+    Write-Host 'PASS | Offline Protocol Lab, 9 vectors, revision comparison, JSON copy, 63-entry Codex V7'
     Set-Content -LiteralPath 'bad.properties' -Encoding Ascii -Value 'port=70000'
     $result = & $cli --cli bad.properties 2>&1
     if ($LASTEXITCODE -eq 0) { throw 'Invalid config accepted.' }

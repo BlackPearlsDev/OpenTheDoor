@@ -1,4 +1,12 @@
-# OpenTheDoor 3.0.0-dev.7 · Windows guide
+# OpenTheDoor 3.0.0-dev.8 · Windows guide
+
+## Understand a message
+
+Open **Protocol Lab** and start the offline demo. The first Beacon is ten bytes. Its first two bytes announce an eight-byte body. Select the name field to highlight Nova in hex. Edit a field, undo the change, then generate a synthetic Beacon. Test all nine samples and compare version 2 with version 1. Two separate validation samples must pass and the expected counterexamples must fail. Each saved test retains its revision and results.
+
+In the packet inspector reveal and select authorized bytes, then open the lab. Define framing, select a body range and create a field. Save before adding the current selection or an inspector group in the test tab. Put different examples in validation. Bind a saved version to the flow to use it on the next inspection. An encrypted or unavailable source cannot be interpreted as clear text.
+
+Private profile files can contain names, constants and descriptions. Import a JSON or ZIP copy from the local library to reuse it in another project. Choose **Export for Codex** for a filtered study and review it before sharing.
 
 ## From a client to the first packets
 
@@ -111,7 +119,7 @@ In **Projects → Storage and transfers**, **Change workspace** opens a differen
 
 - **Export project** writes a private, unencrypted backup including recorded data. **Import project** restores an independent copy. Use trusted backups only. Client archives remain separate.
 - **Export settings** and **Import settings** transfer mode, port and limit into a new project. Always choose a fresh output filename.
-- **Export for Codex** creates a 51-file local V6 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and captures and review before sharing. Nothing is uploaded automatically.
+- **Export for Codex** creates a 63-file local V7 ZIP with a manifest, latest inventory, evidence, address aliases and counts of differences between the two latest detailed scans. It excludes free text, names, paths, clients and raw captures. The network summary includes transports, counts, checks, hypotheses and integrity. Stop listeners and captures and review before sharing. Nothing is uploaded automatically.
 
 ## Existing configurations
 

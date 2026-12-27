@@ -1,4 +1,10 @@
-# Protocol evidence · Phase 00.7
+# Protocol evidence · Phase 00.8
+
+## Protocol Lab
+
+The [framing engine](FRAMING_ENGINE.md) proposes boundaries before the [profile decoder](DECODER_ENGINE.md) interprets field values. One TCP read may straddle two frames, omit their boundaries or contain just part of a length prefix. The offline Orbite demo splits a 17-byte sequence into three fragments of 1, 5 and 11 bytes. Two complete messages should be available after contiguous assembly. The incomplete vector 00 08 01 11 cannot yield an eight-byte body. Missing or conflicting bytes must remain visible.
+
+A one-byte unconstrained signed integer and an unsigned integer both accept 07. The automatic result must expose both candidates. Even a unique success can be a false positive, especially with a catch-all byte field. Use [held-out examples](PROTOCOL_VALIDATION.md), explicit direction, discriminating constants and counterexamples before recording any conclusion. The [codec checks](../src/test/java/openthedoor/lab/LabCodecTest.java) exercise complete and partial ties, unsupported competitors, truncated bodies and unknown message variants. A [synthetic encoding](ENCODER_ENGINE.md) tests representation only.
 
 ## Passive and offline
 
@@ -51,7 +57,7 @@ The separate `EndpointRules` catalogue can be supplemented by up to 50 workspace
 
 `ProtocolHints` uses a fixed case-insensitive vocabulary of keywords, library names and class names. It recognizes TCP, UDP, HTTP, TLS, WebSocket, MQTT, AMF, gRPC, JSON, XML, Protocol Buffers, MessagePack, BSON, CBOR, GZIP, ZLIB, DEFLATE, LZ4 and Zstandard. An ambiguous socket namespace can produce both TCP and UDP hypotheses. A keyword alone is `POSSIBLE`. Library or URI markers may be `LIKELY`. Neither establishes actual network use. JSON and XML delimiter patterns are provisional.
 
-Header hints follow [GZIP](https://www.rfc-editor.org/rfc/rfc1952.html), [ZLIB](https://www.rfc-editor.org/rfc/rfc1950.html), [LZ4 frame](https://github.com/lz4/lz4/blob/dev/doc/lz4_Frame_format.md) and [Zstandard](https://www.rfc-editor.org/rfc/rfc8878.html) signatures. A wrapper can suggest DEFLATE. Header checks do not validate a complete stream or decompress a payload. Short prefixes and coincidental magic bytes can be ambiguous. Protocol Lab remains future work.
+Header hints follow [GZIP](https://www.rfc-editor.org/rfc/rfc1952.html), [ZLIB](https://www.rfc-editor.org/rfc/rfc1950.html), [LZ4 frame](https://github.com/lz4/lz4/blob/dev/doc/lz4_Frame_format.md) and [Zstandard](https://www.rfc-editor.org/rfc/rfc8878.html) signatures. A wrapper can suggest DEFLATE. Header checks do not validate a complete stream or decompress a payload. Short prefixes and coincidental magic bytes can be ambiguous. See [Protocol Lab](PROTOCOL_LAB.md) for controlled transformations of selected message bodies.
 
 `SignalsAccuracyTest` checks service signatures, source deduplication, malformed inputs, binary fragments, field boundaries, false negatives and ambiguous roles. `SignalsTest` uses generated fixtures for one-byte reads, mixed encodings, fragmented and malformed data, duplicate samples, ambiguous references, role rules, interrupted scans and a virtual 256 MiB zero-filled input followed by a UTF-16LE address.
 
@@ -82,4 +88,4 @@ The internal `ProtocolDetector.Probe` interface accepts one bounded input. A pro
 
 `ProtocolDetector.pretty(byte[])` accepts a complete input of up to 64 KiB on a worker. It returns an empty string on unsupported or invalid input. JSON and XML share the depth limit of 32 and an output budget of 262,144 UTF-16 code units. Indentation, XML declarations and escaping may differ from the source. Use the original bytes for evidence. Formatted text can contain sensitive material and is unsuitable for event metadata.
 
-The offline `PacketTypeDetectorTest` and `ProtocolDetectorTest` suites cover synthetic JVM TLS data, short reads, HTTP upgrades, JSON string validation, blocked XML declarations for entities, MQTT flags, AMF sizes, checksum failures, expansion limits and immutable source bytes. See the [test strategy](TEST_STRATEGY.md). Stateful decoders, reusable profiles and Protocol Lab remain future work.
+The offline `PacketTypeDetectorTest` and `ProtocolDetectorTest` suites cover synthetic JVM TLS data, short reads, HTTP upgrades, JSON string validation, blocked XML declarations for entities, MQTT flags, AMF sizes, checksum failures, expansion limits and immutable source bytes. See the [test strategy](TEST_STRATEGY.md). [Reusable profiles](PROTOCOL_DEFINITION_FORMAT.md) run independently of this listener-level detector.
